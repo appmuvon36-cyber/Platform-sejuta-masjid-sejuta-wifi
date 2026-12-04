@@ -1,0 +1,6 @@
+{
+  "name": "Sejuta Masjid, Sejuta WiFi",
+  "description": "Platform ekosistem internet komunitas berbasis gotong royong — Dari Umat, Untuk Umat.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,59 @@
+:root {
+  /* Core Brand Tokens Sejuta Masjid, Sejuta WiFi */
+  --color-brand-900: #102F60;
+  --color-brand-800: #133E82;
+  --color-brand-700: #1769C2;
+  --color-brand-500: #2993D1;
+  --color-brand-400: #56B8E8;
+  --color-brand-50: #EBF5FB;
+
+  /* Emerald Mosque Accent */
+  --color-emerald-800: #065F46;
+  --color-emerald-700: #0F766E;
+  --color-emerald-600: #15803D;
+  --color-emerald-500: #10B981;
+  --color-emerald-50: #ECFDF5;
+
+  /* Semantic Status Tokens */
+  --color-success-700: #15803D;
+  --color-success-50: #ECFDF5;
+  --color-warning-700: #B45309;
+  --color-warning-500: #F59E0B;
+  --color-warning-50: #FEF3C7;
+  --color-danger-700: #B91C1C;
+  --color-danger-50: #FEF2F2;
+
+  /* Neutrals & Surfaces */
+  --color-text-primary: #172033;
+  --color-text-secondary: #5B6474;
+  --color-text-muted: #64748B;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F5F7FA;
+  --color-surface-elevated: #FFFFFF;
+  --color-border: #E2E8F0;
+
+  /* Typography & Layout */
+  --font-sans: var(--font-plus-jakarta), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --content-max: 1200px;
+}
+
+.dark {
+  --color-text-primary: #F1F5F9;
+  --color-text-secondary: #CBD5E1;
+  --color-text-muted: #94A3B8;
+  --color-surface: #0A1628;
+  --color-surface-subtle: #0F1F3A;
+  --color-surface-elevated: #142646;
+  --color-border: #1E3A5F;
+}
