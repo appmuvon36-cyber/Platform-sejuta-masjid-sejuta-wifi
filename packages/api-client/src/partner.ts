@@ -188,3 +188,19 @@ export function startIspApplicationReview(applicationId: string): Promise<IspDec
     { method: 'POST', body: {}, idempotencyKey: newIdempotencyKey() },
   );
 }
+
+
+export interface PartnerDocumentDownloadLink {
+  url: string;
+  expires_at: string;
+}
+
+export function getIspPartnerDocumentDownload(
+  partnerId: string,
+  documentId: string,
+): Promise<PartnerDocumentDownloadLink> {
+  return apiRequest<PartnerDocumentDownloadLink>(
+    `/admin/isp/partners/${encodeURIComponent(partnerId)}/documents/${encodeURIComponent(documentId)}/download`,
+    { method: 'POST', body: {} },
+  );
+}
