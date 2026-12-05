@@ -347,3 +347,32 @@ async def submit_own_isp_application(
             resource_id=application_id,
         )
     return envelope(result)
+
+
+@router.post("/applications/{application_id}/start-review")
+async def start_isp_application_review(
+    application_id: uuid.UUID,
+    request: Request,
+    idempotency_key: IdempotencyKey,
+    services: ServicesDep,
+    actor: ApplicationReviewer,
+) -> Envelope[PartnerDecisionResult]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        result = await run_idempotent(
+            conn,
+            actor=actor,
+            endpoint="POST:/api/v1/admin/isp/applications/{application_id}/start-review",
+            key=idempotency_key,
+            body={},
+            model=PartnerDecisionResult,
+            command=lambda: service.start_application_review(
+                conn, partner_id=application_id, actor_id=actor.profile_id
+            ),
+        )
+        await record_success(
+            conn, services, request, actor,
+            action="isp_application.review_started",
+            resource_type="isp_partner",
+            resource_id=application_id,
+        )
+    return envelope(result)
