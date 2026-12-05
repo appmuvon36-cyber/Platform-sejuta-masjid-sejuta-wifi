@@ -1,0 +1,17 @@
+[project]
+name = "sejuta-worker"
+version = "0.1.0"
+description = "Durable background worker for Sejuta Masjid Sejuta WiFi"
+requires-python = ">=3.12"
+dependencies = [
+  "httpx>=0.29,<0.30",
+  "psycopg[binary]>=3.3,<3.4",
+  "psycopg-pool>=3.3,<3.4",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM"]
