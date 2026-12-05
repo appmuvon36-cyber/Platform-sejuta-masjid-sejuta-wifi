@@ -823,5 +823,26 @@ select tests.ok(app.current_organization_id() is null
                 'revoked session loses its selected ISP organization immediately');
 reset role;
 
+
+-- Dedicated login wrappers cannot bypass RLS and may only assume their group role.
+select tests.ok(
+  (select not rolcanlogin and not rolinherit and not rolbypassrls
+   from pg_roles where rolname = 'smsw_api')
+  and pg_has_role('smsw_api', 'api_runtime', 'SET'),
+  'API login wrapper is non-inheriting, non-bypass and can assume api_runtime'
+);
+select tests.ok(
+  (select not rolcanlogin and not rolinherit and not rolbypassrls
+   from pg_roles where rolname = 'smsw_worker')
+  and pg_has_role('smsw_worker', 'worker_runtime', 'SET'),
+  'worker login wrapper is non-inheriting, non-bypass and can assume worker_runtime'
+);
+select tests.ok(
+  (select not rolcanlogin and not rolinherit and not rolbypassrls
+   from pg_roles where rolname = 'smsw_reporting')
+  and pg_has_role('smsw_reporting', 'analytics_reader', 'SET'),
+  'reporting login wrapper is non-inheriting, non-bypass and can assume analytics_reader'
+);
+
 \o
 \echo 'ALL P0 DATABASE TESTS PASSED'
