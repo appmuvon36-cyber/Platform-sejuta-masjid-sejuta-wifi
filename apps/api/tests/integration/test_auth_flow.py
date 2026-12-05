@@ -36,6 +36,7 @@ async def test_login_sets_hardened_cookies_and_audits(api: httpx.AsyncClient, wo
         "email": email,
         "display_name": "Ahmad",
         "status": "active",
+        "active_organization_id": None,
     }
     assert data["me"]["capabilities"] == []
     assert data["redirect_to"] == "/mosque/dashboard"
@@ -240,9 +241,9 @@ async def test_isp_session_organization_context_is_session_bound_and_audited(
     org_not_member = uuid.UUID("10000000-0000-4000-8000-000000000003")
     world.execute(
         "insert into app.organizations (id, organization_type, legal_name, display_name, status)"
-        " values (%s, 'isp', 'ISP A PT', 'ISP A', 'approved'),"
-        "        (%s, 'isp', 'ISP B PT', 'ISP B', 'approved'),"
-        "        (%s, 'isp', 'ISP C PT', 'ISP C', 'approved')",
+        " values (%s, 'isp', 'ISP A PT', 'ISP A', 'pending'),"
+        "        (%s, 'isp', 'ISP B PT', 'ISP B', 'pending'),"
+        "        (%s, 'isp', 'ISP C PT', 'ISP C', 'pending')",
         (org_a, org_b, org_not_member),
     )
     world.execute(
