@@ -123,7 +123,7 @@ async def document_review_summary(conn: AsyncConnection[Row], partner_id: UUID) 
     )
     row = await cursor.fetchone()
     if row is None:
-        raise RuntimeError('ISP_DOCUMENT_REVIEW_SUMMARY_MISSING')
+        raise RuntimeError("ISP_DOCUMENT_REVIEW_SUMMARY_MISSING")
     return dict(row)
 
 
@@ -192,7 +192,7 @@ async def insert_partner_document(
     )
     row = await cursor.fetchone()
     if row is None:
-        raise RuntimeError('ISP_DOCUMENT_INSERT_RETURNED_NO_ROW')
+        raise RuntimeError("ISP_DOCUMENT_INSERT_RETURNED_NO_ROW")
     await conn.execute(
         "select integration.enqueue(%s, %s, %s, jsonb_build_object('document_id', %s))",
         ("isp_partner_document", row["id"], "isp.document.scan_requested", str(row["id"])),
@@ -274,7 +274,6 @@ async def create_application(
     )
     organization = await cursor.fetchone()
     if organization is None:
-
         raise Conflict(
             "The ISP organization could not be registered.",
             code="ORGANIZATION_REGISTRATION_FAILED",
@@ -294,7 +293,6 @@ async def create_application(
     )
     partner = await cursor.fetchone()
     if partner is None:
-
         raise Conflict(
             "The ISP application could not be created.",
             code="ISP_APPLICATION_CREATE_FAILED",
@@ -305,7 +303,7 @@ async def create_application(
     )
     org = await cursor.fetchone()
     if org is None:
-        raise RuntimeError('ISP_APPLICATION_ORGANIZATION_MISSING')
+        raise RuntimeError("ISP_APPLICATION_ORGANIZATION_MISSING")
     return {**partner, "organization_name": org["display_name"]}
 
 
@@ -342,13 +340,10 @@ async def submit_application_for_review(
     )
     partner = await cursor.fetchone()
     if partner is None:
-
         raise NotFound()
     if partner["created_by"] != actor_id:
-
         raise Forbidden()
     if partner["application_status"] not in ("draft", "changes_required"):
-
         raise Conflict(
             "Only draft or changes-required applications can be submitted.",
             code="INVALID_STATE_TRANSITION",
@@ -365,9 +360,8 @@ async def submit_application_for_review(
     )
     documents = await cursor.fetchone()
     if documents is None:
-        raise RuntimeError('ISP_APPLICATION_DOCUMENT_COUNT_MISSING')
+        raise RuntimeError("ISP_APPLICATION_DOCUMENT_COUNT_MISSING")
     if documents["required_count"] < 3:
-
         raise Conflict(
             "Upload the deed, business license and telecom license before submission.",
             code="PARTNER_DOCUMENTS_INCOMPLETE",
@@ -397,10 +391,8 @@ async def start_application_review(
     )
     row = await cursor.fetchone()
     if row is None:
-
         raise NotFound()
     if row["application_status"] != "submitted":
-
         raise Conflict(
             "Only submitted applications can enter review.",
             code="INVALID_STATE_TRANSITION",
@@ -680,6 +672,5 @@ async def update_isp_job(
     )
     row = await cursor.fetchone()
     if row is None:
-
         raise NotFound()
     return row
