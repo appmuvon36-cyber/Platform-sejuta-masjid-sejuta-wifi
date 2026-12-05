@@ -31,9 +31,6 @@ create table partner.isp_capacity_records (
   period_start                    date not null,
   period_end                      date not null,
   max_concurrent_installations    integer not null check (max_concurrent_installations between 1 and 10000),
-  committed_installations         integer not null default 0 check (committed_installations >= 0),
-  available_installations         integer generated always as
-                                    (max_concurrent_installations - committed_installations) stored,
   average_installation_lead_days  integer not null check (average_installation_lead_days between 0 and 365),
   evidence_document_id            uuid references partner.isp_partner_documents(id) on delete restrict,
   status                          text not null default 'proposed'
@@ -45,10 +42,8 @@ create table partner.isp_capacity_records (
   created_at                      timestamptz not null default now(),
   updated_at                      timestamptz not null default now(),
   check (period_end >= period_start),
-  check (committed_installations <= max_concurrent_installations),
   check ((status = 'verified') = (verified_by is not null and verified_at is not null)),
   check (verified_by is null or verified_by is distinct from created_by),
-  unique (isp_partner_id, coverage_zone_id, period_start, period_end)
 );
 select app.make_mutable('partner.isp_capacity_records');
 create index isp_capacity_eligibility_idx
@@ -89,7 +84,6 @@ create table partner.isp_sla_metrics (
   check (valid_until >= period_end),
   check ((status = 'verified') = (verified_by is not null and verified_at is not null)),
   check (verified_by is null or verified_by is distinct from created_by),
-  unique (isp_partner_id, contract_id, period_start, period_end)
 );
 select app.make_mutable('partner.isp_sla_metrics');
 create index isp_sla_eligibility_idx
@@ -109,16 +103,16 @@ create table partner.isp_conflict_disclosures (
   disclosed_by                uuid not null references app.profiles(id),
   reviewed_by                 uuid references app.profiles(id),
   reviewed_at                 timestamptz,
-  valid_until                 date,
+  valid_until                 date not null,
   created_at                  timestamptz not null default now(),
   updated_at                  timestamptz not null default now(),
-  check ((status = 'pending') = (reviewed_by is null and reviewed_at is null)),
+  check ((status = 'pending' and reviewed_by is null and reviewed_at is null)
+      or (status <> 'pending' and reviewed_by is not null and reviewed_at is not null)),
   check (reviewed_by is null or reviewed_by <> disclosed_by),
-  unique (isp_partner_id, campaign_id)
 );
 select app.make_mutable('partner.isp_conflict_disclosures');
 create index isp_conflict_campaign_idx
-  on partner.isp_conflict_disclosures (campaign_id, status, valid_until);
+  on partner.isp_conflict_disclosures (isp_partner_id, campaign_id, created_at desc);
 
 alter table partner.isp_capacity_records enable row level security;
 alter table partner.isp_sla_metrics enable row level security;
