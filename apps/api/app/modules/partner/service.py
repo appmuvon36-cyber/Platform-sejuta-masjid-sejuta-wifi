@@ -1,0 +1,35 @@
+"""ISP registry read use-cases."""
+
+from __future__ import annotations
+
+import uuid
+
+from psycopg import AsyncConnection
+
+from app.core.database import Row
+from app.core.errors import NotFound
+from app.modules.partner import repository
+from app.modules.partner.schemas import PartnerRegistryItem
+
+
+async def review_queue(
+    conn: AsyncConnection[Row], *, status: str | None, limit: int
+) -> list[PartnerRegistryItem]:
+    rows = await repository.list_applications(conn, status=status, limit=limit)
+    return [PartnerRegistryItem.model_validate(row) for row in rows]
+
+
+async def registry(
+    conn: AsyncConnection[Row], *, query: str | None, limit: int
+) -> list[PartnerRegistryItem]:
+    rows = await repository.list_partners(conn, query=query, limit=limit)
+    return [PartnerRegistryItem.model_validate(row) for row in rows]
+
+
+async def partner_detail(
+    conn: AsyncConnection[Row], partner_id: uuid.UUID
+) -> PartnerRegistryItem:
+    row = await repository.get_partner(conn, partner_id)
+    if row is None:
+        raise NotFound()
+    return PartnerRegistryItem.model_validate(row)
