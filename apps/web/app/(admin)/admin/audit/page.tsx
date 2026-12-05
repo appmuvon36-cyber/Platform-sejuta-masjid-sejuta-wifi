@@ -1,374 +1,173 @@
 'use client';
 
 import { AdminShell } from '@/components/admin/AdminShell';
-import { useApp } from '@/lib/store/AppContext';
-import type { AdminControlAuditLog } from '@sejuta/schemas';
+import { ApiErrorPanel, EmptyPanel, LoadMoreButton, LoadingPanel } from '@/components/portal/ApiStates';
+import { formatDateTime } from '@/lib/api/labels';
+import { usePagedList } from '@/lib/api/usePagedList';
+import { useDebounced } from '@/lib/api/useDebounced';
+import { searchAuditEvents, type AuditEventView, type AuditFilters } from '@sejuta/api-client';
 import { ModalCard } from '@sejuta/ui/ModalCard';
-import {
-  CheckCircle2,
-  ChevronRight,
-  ClipboardCheck,
-  Download,
-  History,
-  Lock,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-} from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
+import React, { useState } from 'react';
+
+const OUTCOME_LABELS: Record<string, string> = {
+  success: 'Berhasil',
+  denied: 'Ditolak',
+  failure: 'Gagal',
+};
+
+const OUTCOME_STYLES: Record<string, string> = {
+  success: 'bg-emerald-50 text-[#15803D] dark:bg-emerald-950/60 dark:text-emerald-300',
+  denied: 'bg-amber-50 text-[#B45309] dark:bg-amber-950/60 dark:text-amber-300',
+  failure: 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300',
+};
+
+const inputClass =
+  'min-h-[40px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-xs';
 
 export default function AdminAuditPage() {
-  const { adminAudits, dsrRequests, resolveDsrRequest, recordAdminAuditExport, showToast } =
-    useApp();
-  const [tab, setTab] = useState<'Audit' | 'Keamanan' | 'Kepatuhan'>('Audit');
-  const [query, setQuery] = useState('');
-  const [severityFilter, setSeverityFilter] = useState<'ALL' | AdminControlAuditLog['severity']>(
-    'ALL'
-  );
+  const [action, setAction] = useState('');
+  const [resourceType, setResourceType] = useState('');
+  const [outcome, setOutcome] = useState<AuditFilters['outcome'] | ''>('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [selected, setSelected] = useState<AuditEventView | null>(null);
+  const debouncedAction = useDebounced(action.trim(), 400);
+  const debouncedResource = useDebounced(resourceType.trim(), 400);
 
-  const [modalTitle, setModalTitle] = useState<string | null>(null);
-  const [exportOpen, setExportOpen] = useState(false);
-  const [exportFormat, setExportFormat] = useState<'CSV' | 'PDF'>('CSV');
-  const [exportReason, setExportReason] = useState('');
-  const [stepUpConfirmed, setStepUpConfirmed] = useState(false);
-
-  const [dsrOpen, setDsrOpen] = useState(false);
-  const [dsrReason, setDsrReason] = useState('Permintaan hak subjek data diverifikasi oleh DPO.');
-
-  const cards = [
-    {
-      title: 'Log Aktivitas',
-      sub: 'Riwayat semua aktivitas pengguna',
-      domain: 'Audit' as const,
-      icon: History,
-    },
-    {
-      title: 'Akses & Keamanan',
-      sub: '2FA, sesi, dan kebijakan akses',
-      domain: 'Keamanan' as const,
-      icon: Lock,
-    },
-    {
-      title: 'Kepatuhan & Kebijakan',
-      sub: 'Kebijakan privasi, data, dan regulasi',
-      domain: 'Kepatuhan' as const,
-      icon: ShieldCheck,
-    },
-    {
-      title: 'Audit Sistem',
-      sub: 'Pemeriksaan dan temuan berkala',
-      domain: 'Audit' as const,
-      icon: ClipboardCheck,
-    },
-  ];
-
-  const tabAudits = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return adminAudits.filter((a) => {
-      const matchTab = a.domain === tab;
-      const matchSev = severityFilter === 'ALL' ? true : a.severity === severityFilter;
-      const matchQ =
-        !q ||
-        a.action.toLowerCase().includes(q) ||
-        a.actor.toLowerCase().includes(q) ||
-        a.reason.toLowerCase().includes(q);
-      return matchTab && matchSev && matchQ;
-    });
-  }, [adminAudits, tab, severityFilter, query]);
-
-  const handleExportSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!exportReason.trim() || !stepUpConfirmed) {
-      showToast('Isi alasan ekspor dan konfirmasi persetujuan step-up keamanan.');
-      return;
-    }
-    recordAdminAuditExport(`Domain ${tab}`, exportFormat, exportReason.trim());
-    if (exportFormat === 'CSV' && typeof window !== 'undefined') {
-      const rows = [
-        ['Waktu', 'Domain', 'Aksi', 'Aktor', 'Tingkat', 'Alasan'].join(','),
-        ...tabAudits.map((a) =>
-          [a.timestamp, a.domain, `"${a.action}"`, a.actor, a.severity, `"${a.reason}"`].join(',')
-        ),
-      ].join('\n');
-      const blob = new Blob([rows], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `audit-log-${tab.toLowerCase()}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
-    } else if (typeof window !== 'undefined') {
-      window.print();
-    }
-    setExportReason('');
-    setStepUpConfirmed(false);
-    setExportOpen(false);
+  const filters: AuditFilters = {
+    action: debouncedAction || undefined,
+    resourceType: debouncedResource || undefined,
+    outcome: outcome || undefined,
+    occurredFrom: from ? new Date(`${from}T00:00:00`).toISOString() : undefined,
+    occurredTo: to ? new Date(`${to}T23:59:59`).toISOString() : undefined,
   };
+  const list = usePagedList((cursor, signal) => searchAuditEvents(filters, cursor, signal), [filters]);
 
   return (
     <AdminShell title="Audit & Keamanan" showBack backHref="/admin/dashboard">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-1 gap-1">
-            {(['Audit', 'Keamanan', 'Kepatuhan'] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setTab(t)}
-                className={`px-3.5 py-2 rounded-lg text-xs font-bold ${
-                  tab === t ? 'bg-[#15803D] text-white' : 'text-[#5B6474] dark:text-slate-300'
-                }`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setDsrOpen(true)}
-              className="min-h-[40px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-white dark:bg-[#142646] text-xs font-bold inline-flex items-center gap-1.5"
-            >
-              <ShieldAlert className="w-4 h-4 text-[#B45309]" />
-              Privasi DSR ({dsrRequests.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setExportOpen(true)}
-              className="min-h-[40px] px-3 rounded-xl bg-[#102F60] text-white text-xs font-bold inline-flex items-center gap-1.5"
-            >
-              <Download className="w-4 h-4" />
-              Ekspor Log
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {cards.map((c) => {
-            const Icon = c.icon;
-            return (
-              <button
-                key={c.title}
-                type="button"
-                onClick={() => {
-                  setTab(c.domain);
-                  setModalTitle(c.title);
-                }}
-                className="w-full rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 flex items-center justify-between gap-3 text-left hover:border-[#15803D]"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/50 text-[#15803D] flex items-center justify-center shrink-0">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-extrabold text-[#102F60] dark:text-white">{c.title}</p>
-                    <p className="text-xs text-[#5B6474] dark:text-slate-300 truncate">{c.sub}</p>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-[#5B6474] shrink-0" />
-              </button>
-            );
-          })}
-        </div>
-
         <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 space-y-3">
-          <div className="flex flex-col sm:flex-row gap-2">
-            <div className="relative flex-1">
+          <div>
+            <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Log Audit</h2>
+            <p className="text-xs text-[#5B6474] dark:text-slate-300">
+              Catatan permanen setiap tindakan sensitif. Metadata pribadi sudah disamarkan oleh server.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+            <div className="relative lg:col-span-2">
               <Search className="w-4 h-4 text-[#5B6474] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Cari log aksi, aktor, atau alasan..."
-                className="w-full min-h-[40px] pl-9 pr-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-xs"
+                value={action}
+                onChange={(e) => setAction(e.target.value)}
+                placeholder="Aksi, mis. finance.transaction.record"
+                aria-label="Filter aksi"
+                className={`${inputClass} w-full pl-9`}
               />
             </div>
+            <input
+              type="text"
+              value={resourceType}
+              onChange={(e) => setResourceType(e.target.value)}
+              placeholder="Jenis sumber daya"
+              aria-label="Filter jenis sumber daya"
+              className={inputClass}
+            />
             <select
-              value={severityFilter}
-              onChange={(e) =>
-                setSeverityFilter(e.target.value as 'ALL' | AdminControlAuditLog['severity'])
-              }
-              aria-label="Filter tingkat log audit"
-              className="min-h-[40px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-xs font-bold"
+              value={outcome}
+              onChange={(e) => setOutcome(e.target.value as AuditFilters['outcome'] | '')}
+              aria-label="Filter hasil"
+              className={`${inputClass} font-bold`}
             >
-              <option value="ALL">Semua Tingkat</option>
-              <option value="Info">Info</option>
-              <option value="Peringatan">Peringatan</option>
-              <option value="Sensitif">Sensitif</option>
+              <option value="">Semua Hasil</option>
+              <option value="success">Berhasil</option>
+              <option value="denied">Ditolak</option>
+              <option value="failure">Gagal</option>
             </select>
-          </div>
-
-          <div className="space-y-2 text-xs">
-            {tabAudits.length === 0 ? (
-              <p className="text-center py-4 text-[#5B6474] dark:text-slate-300">
-                Tidak ada log pada filter saat ini.
-              </p>
-            ) : (
-              tabAudits.map((entry) => (
-                <div
-                  key={entry.id}
-                  className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] space-y-1"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <strong className="text-[#102F60] dark:text-white">{entry.action}</strong>
-                    <span className="px-2 py-0.5 rounded-md bg-amber-50 text-[#B45309] dark:bg-amber-950/60 dark:text-amber-300 text-[10px] font-bold shrink-0">
-                      {entry.severity}
-                    </span>
-                  </div>
-                  <p className="text-[#5B6474] dark:text-slate-300">{entry.reason}</p>
-                  <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
-                    {entry.actor} • {entry.timestamp}
-                  </p>
-                </div>
-              ))
-            )}
+            <div className="flex gap-2">
+              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Dari tanggal" className={`${inputClass} flex-1 min-w-0`} />
+              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="Sampai tanggal" className={`${inputClass} flex-1 min-w-0`} />
+            </div>
           </div>
         </section>
 
-        <div className="rounded-2xl bg-[#ECFDF5] dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 p-4 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#15803D] text-white flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5" />
+        {list.error ? (
+          <ApiErrorPanel error={list.error} onRetry={list.reload} />
+        ) : list.loading && list.items.length === 0 ? (
+          <LoadingPanel />
+        ) : list.items.length === 0 ? (
+          <EmptyPanel title="Tidak ada log pada filter saat ini." />
+        ) : (
+          <div className="space-y-2 text-xs">
+            {list.items.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => setSelected(entry)}
+                className="w-full text-left p-3 rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] hover:border-[#15803D] space-y-1"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <strong className="text-[#102F60] dark:text-white break-all">{entry.action}</strong>
+                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${OUTCOME_STYLES[entry.outcome] ?? ''}`}>
+                    {OUTCOME_LABELS[entry.outcome] ?? entry.outcome}
+                  </span>
+                </div>
+                <p className="text-[#5B6474] dark:text-slate-300">
+                  {entry.resource_type}
+                  {entry.reason_code ? ` • ${entry.reason_code}` : ''}
+                </p>
+                <p className="text-[11px] text-[#5B6474] dark:text-slate-400">{formatDateTime(entry.occurred_at)}</p>
+              </button>
+            ))}
+            {list.hasMore && <LoadMoreButton onClick={list.loadMore} loading={list.loading} />}
           </div>
-          <div>
-            <p className="text-xs font-semibold text-[#5B6474] dark:text-slate-300">Status Kepatuhan</p>
-            <p className="text-sm font-extrabold text-[#15803D] dark:text-emerald-300">
-              Sesuai Ketentuan
-            </p>
-            <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
-              Terakhir diperbarui: 10 Okt 2026
-            </p>
-          </div>
-        </div>
+        )}
       </div>
 
       <ModalCard
-        open={modalTitle !== null}
-        onClose={() => setModalTitle(null)}
-        title={modalTitle || 'Log Audit Control Plane'}
-        subtitle={`Domain: ${tab}`}
+        open={selected !== null}
+        onClose={() => setSelected(null)}
+        title={selected?.action ?? ''}
+        subtitle={selected ? formatDateTime(selected.occurred_at) : undefined}
       >
-        <div className="space-y-2.5 text-xs">
-          {tabAudits.map((entry) => (
-            <div key={entry.id} className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <strong className="text-[#102F60] dark:text-white">{entry.action}</strong>
-                <span className="px-2 py-0.5 rounded-md bg-amber-50 text-[#B45309] dark:bg-amber-950/60 dark:text-amber-300 text-[10px] font-bold">
-                  {entry.severity}
-                </span>
-              </div>
-              <p className="text-[#5B6474] dark:text-slate-300">{entry.reason}</p>
-              <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
-                {entry.actor} • {entry.timestamp}
-              </p>
-            </div>
-          ))}
-        </div>
-      </ModalCard>
-
-      <ModalCard
-        open={exportOpen}
-        onClose={() => setExportOpen(false)}
-        title="Ekspor Log Audit Terkendali (PRI-010)"
-        subtitle={`Domain: ${tab} (${tabAudits.length} entri)`}
-      >
-        <form onSubmit={handleExportSubmit} className="space-y-3 text-xs">
-          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] leading-relaxed">
-            Setiap ekspor log keamanan &amp; audit wajib mencantumkan tujuan pemeriksaan resmi dan konfirmasi step-up otorisasi admin.
-          </div>
-          <div>
-            <label className="block font-bold mb-1">Format File</label>
-            <select
-              value={exportFormat}
-              onChange={(e) => setExportFormat(e.target.value as 'CSV' | 'PDF')}
-              className="w-full min-h-[42px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A]"
-            >
-              <option value="CSV">CSV (Dataset Audit Terstruktur)</option>
-              <option value="PDF">PDF (Cetak Laporan Audit)</option>
-            </select>
-          </div>
-          <div>
-            <label className="block font-bold mb-1">Alasan Ekspor Wajib *</label>
-            <textarea
-              rows={3}
-              value={exportReason}
-              onChange={(e) => setExportReason(e.target.value)}
-              placeholder="Contoh: Pemeriksaan kepatuhan internal Triwulan IV..."
-              className="w-full p-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A]"
-              required
-            />
-          </div>
-          <label className="flex items-start gap-2 text-[11px] font-semibold">
-            <input
-              type="checkbox"
-              checked={stepUpConfirmed}
-              onChange={(e) => setStepUpConfirmed(e.target.checked)}
-              className="mt-0.5 rounded accent-[#15803D]"
-            />
-            Saya mengonfirmasi otorisasi step-up admin dan menjaga kerahasiaan data hasil ekspor.
-          </label>
-          <button
-            type="submit"
-            className="w-full min-h-[44px] rounded-xl bg-[#102F60] text-white font-bold text-sm"
-          >
-            Sahkan &amp; Unduh Log Audit
-          </button>
-        </form>
-      </ModalCard>
-
-      <ModalCard
-        open={dsrOpen}
-        onClose={() => setDsrOpen(false)}
-        title="Permintaan Privasi Subjek Data (DSR / ADM-012)"
-        subtitle="Penarikan minat, pencabutan persetujuan & ekspor data warga"
-      >
-        <div className="space-y-3 text-xs">
-          <div>
-            <label className="block font-bold mb-1">Catatan Audit Penyelesaian</label>
-            <input
-              type="text"
-              value={dsrReason}
-              onChange={(e) => setDsrReason(e.target.value)}
-              className="w-full min-h-[40px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A]"
-            />
-          </div>
-          {dsrRequests.map((req) => (
-            <div
-              key={req.id}
-              className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] space-y-2"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <strong className="text-[#102F60] dark:text-white">
-                  {req.trackingCode} • {req.requestType}
-                </strong>
-                <span
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                    req.status === 'Selesai'
-                      ? 'bg-emerald-50 text-[#15803D]'
-                      : 'bg-amber-50 text-[#B45309]'
-                  }`}
-                >
-                  {req.status}
-                </span>
-              </div>
-              <p className="text-[#5B6474] dark:text-slate-300">{req.note}</p>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-[#5B6474] dark:text-slate-400">
-                  {req.submittedAt}
-                </span>
-                {req.status !== 'Selesai' && (
-                  <button
-                    type="button"
-                    onClick={() => resolveDsrRequest(req.id, 'Selesai', dsrReason.trim() || 'Diselesaikan oleh Super Admin')}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#15803D] text-white text-[11px] font-bold"
-                  >
-                    Tandai Selesai
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+        {selected && (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
+            <dt className="font-bold">Hasil</dt>
+            <dd>{OUTCOME_LABELS[selected.outcome] ?? selected.outcome}</dd>
+            <dt className="font-bold">Sumber daya</dt>
+            <dd className="break-all">
+              {selected.resource_type}
+              {selected.resource_id ? ` • ${selected.resource_id}` : ''}
+            </dd>
+            <dt className="font-bold">Aktor</dt>
+            <dd className="break-all">{selected.actor_profile_id ?? 'Sistem'}</dd>
+            {selected.reason_code && (
+              <>
+                <dt className="font-bold">Kode alasan</dt>
+                <dd>{selected.reason_code}</dd>
+              </>
+            )}
+            {selected.user_agent_summary && (
+              <>
+                <dt className="font-bold">Perangkat</dt>
+                <dd>{selected.user_agent_summary}</dd>
+              </>
+            )}
+            {selected.request_id && (
+              <>
+                <dt className="font-bold">ID permintaan</dt>
+                <dd className="break-all font-mono">{selected.request_id}</dd>
+              </>
+            )}
+            <dt className="font-bold col-span-2 mt-2">Metadata</dt>
+            <dd className="col-span-2">
+              <pre className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] overflow-x-auto text-[11px]">
+                {JSON.stringify(selected.metadata_redacted, null, 2)}
+              </pre>
+            </dd>
+          </dl>
+        )}
       </ModalCard>
     </AdminShell>
   );

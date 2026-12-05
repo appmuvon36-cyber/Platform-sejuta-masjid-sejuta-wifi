@@ -139,3 +139,24 @@ async function apiEnvelope<T>(path: string, options: RequestOptions): Promise<En
 export function newIdempotencyKey(): string {
   return crypto.randomUUID();
 }
+
+/** Health probes answer with a bare JSON body (200 ready, 503 degraded) instead of an envelope. */
+export async function apiProbe<T>(path: string, signal?: AbortSignal): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      headers: { accept: 'application/json' },
+      credentials: 'same-origin',
+      cache: 'no-store',
+      redirect: 'error',
+      signal,
+    });
+  } catch (cause) {
+    if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+    throw new ApiError(0, 'NETWORK_ERROR', 'Tidak dapat terhubung ke server. Periksa koneksi Anda.', [], null);
+  }
+  if (response.status !== 200 && response.status !== 503) {
+    throw new ApiError(response.status, 'SERVICE_UNAVAILABLE', 'Layanan sedang tidak tersedia.', [], null);
+  }
+  return (await response.json()) as T;
+}

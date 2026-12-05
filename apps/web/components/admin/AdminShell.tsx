@@ -47,8 +47,10 @@ function AdminShellContent({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, adminSession } = useApp();
-  const { logout } = useAuth();
+  const { theme, toggleTheme } = useApp();
+  const { logout, me } = useAuth();
+  const adminName = me?.actor.display_name || me?.actor.email || 'Admin';
+  const adminEmail = me?.actor.email ?? '';
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
@@ -147,8 +149,8 @@ function AdminShellContent({
             <p className="text-[11px] font-semibold text-[#56B8E8] uppercase tracking-wider">
               Super Admin Plane
             </p>
-            <p className="font-bold text-sm truncate">{adminSession.adminName}</p>
-            <p className="text-xs text-slate-300 truncate">{adminSession.email}</p>
+            <p className="font-bold text-sm truncate">{adminName}</p>
+            <p className="text-xs text-slate-300 truncate">{adminEmail}</p>
           </div>
 
           <nav className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-2 space-y-1">
@@ -210,8 +212,8 @@ function AdminShellContent({
             <div>
               <div className="p-5 border-b border-white/15 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-bold text-sm truncate">{adminSession.adminName}</p>
-                  <p className="text-xs text-emerald-300 truncate">{adminSession.email}</p>
+                  <p className="font-bold text-sm truncate">{adminName}</p>
+                  <p className="text-xs text-emerald-300 truncate">{adminEmail}</p>
                 </div>
                 <button
                   type="button"

@@ -1,85 +1,106 @@
 'use client';
 
 import { AdminShell } from '@/components/admin/AdminShell';
-import { ModalCard } from '@sejuta/ui/ModalCard';
-import { AreaTrendChart } from '@sejuta/ui/PortalCharts';
-import { Activity, Cloud, CreditCard, Database, Network, Server } from 'lucide-react';
-import React, { useState } from 'react';
+import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
+import { formatDateTime } from '@/lib/api/labels';
+import { useResource } from '@/lib/api/useResource';
+import { getReadiness, listOperationalQueues } from '@sejuta/api-client';
+import { ChevronRight, Database, KeyRound, RefreshCw, Server } from 'lucide-react';
+import Link from 'next/link';
+import React, { useEffect } from 'react';
 
-const OPS_NODES = [
-  { id: 'op-1', name: 'Layanan Platform', status: 'Normal', latency: '42 ms', uptime: '99,98%', icon: Activity },
-  { id: 'op-2', name: 'API Gateway', status: 'Normal', latency: '28 ms', uptime: '99,99%', icon: Server },
-  { id: 'op-3', name: 'Integrasi ISP', status: 'Normal', latency: '64 ms', uptime: '99,92%', icon: Network },
-  { id: 'op-4', name: 'Payment', status: 'Normal', latency: '75 ms', uptime: '99,95%', icon: CreditCard },
-  { id: 'op-5', name: 'Storage', status: 'Normal', latency: '31 ms', uptime: '99,99%', icon: Database },
-  { id: 'op-6', name: 'Realtime', status: 'Normal', latency: '19 ms', uptime: '99,96%', icon: Cloud },
-];
+const REFRESH_MS = 30_000;
+
+function StatusTile({ label, ok, icon: Icon }: { label: string; ok: boolean; icon: typeof Server }) {
+  return (
+    <div
+      className={`rounded-2xl border p-4 flex flex-col items-center text-center gap-2 ${
+        ok
+          ? 'bg-[#ECFDF5] dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-900'
+          : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800'
+      }`}
+    >
+      <div className={`w-10 h-10 rounded-xl bg-white dark:bg-[#142646] flex items-center justify-center shadow-xs ${ok ? 'text-[#15803D]' : 'text-red-600'}`}>
+        <Icon className="w-5 h-5" />
+      </div>
+      <p className="text-xs font-extrabold text-[#102F60] dark:text-white">{label}</p>
+      <span className={`text-[11px] font-bold ${ok ? 'text-[#15803D] dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}`}>
+        {ok ? 'Normal' : 'Terganggu'}
+      </span>
+    </div>
+  );
+}
 
 export default function AdminOperationsPage() {
-  const [selected, setSelected] = useState<(typeof OPS_NODES)[number] | null>(null);
+  const readiness = useResource(
+    async (signal) => ({ ...(await getReadiness(signal)), checkedAt: new Date().toISOString() }),
+    [],
+  );
+  const queues = useResource((signal) => listOperationalQueues(signal), []);
+  const { reload } = readiness;
+
+  useEffect(() => {
+    const timer = setInterval(reload, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [reload]);
+
+  const checkedAt = readiness.data?.checkedAt ?? null;
 
   return (
     <AdminShell title="Monitoring Operasional" showBack backHref="/admin/dashboard">
       <div className="space-y-4">
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {OPS_NODES.map((node) => {
-            const Icon = node.icon;
-            return (
-              <button
-                key={node.id}
-                type="button"
-                onClick={() => setSelected(node)}
-                className="rounded-2xl bg-[#ECFDF5] dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-900 p-4 flex flex-col items-center text-center gap-2 hover:border-[#15803D]"
-              >
-                <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#142646] text-[#15803D] flex items-center justify-center shadow-xs">
-                  <Icon className="w-5 h-5" />
-                </div>
-                <p className="text-xs font-extrabold text-[#102F60] dark:text-white">{node.name}</p>
-                <span className="text-[11px] font-bold text-[#15803D] dark:text-emerald-300">
-                  {node.status}
-                </span>
-              </button>
-            );
-          })}
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-[#5B6474] dark:text-slate-300">
+            Pemeriksaan kesiapan langsung dari API, diperbarui tiap 30 detik.
+            {checkedAt ? ` Terakhir: ${formatDateTime(checkedAt)}.` : ''}
+          </p>
+          <button
+            type="button"
+            onClick={reload}
+            className="min-h-[40px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-white dark:bg-[#142646] text-xs font-bold inline-flex items-center gap-1.5"
+          >
+            <RefreshCw className={`w-4 h-4 ${readiness.loading ? 'animate-spin' : ''}`} />
+            Periksa
+          </button>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">
-              Traffic Platform (24 jam)
-            </h2>
-            <span className="text-[11px] font-bold text-[#15803D]">Stabil</span>
-          </div>
-          <AreaTrendChart
-            points={[32, 45, 38, 62, 58, 74, 82, 79, 91, 88]}
-            labels={['00:00', '06:00', '12:00', '18:00', '24:00']}
-          />
-        </div>
-      </div>
-
-      <ModalCard
-        open={selected !== null}
-        onClose={() => setSelected(null)}
-        title={selected?.name || 'Detail Node'}
-        subtitle="Telemetri Kesehatan Sistem"
-      >
-        {selected && (
-          <div className="space-y-2 text-xs">
-            <div className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] flex justify-between">
-              <span>Status</span>
-              <strong className="text-[#15803D]">{selected.status}</strong>
-            </div>
-            <div className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] flex justify-between">
-              <span>Latensi Rata-rata</span>
-              <strong className="tabular-nums">{selected.latency}</strong>
-            </div>
-            <div className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] flex justify-between">
-              <span>Ketersediaan (30 hari)</span>
-              <strong className="tabular-nums">{selected.uptime}</strong>
-            </div>
+        {readiness.error ? (
+          <ApiErrorPanel error={readiness.error} onRetry={reload} />
+        ) : !readiness.data ? (
+          <LoadingPanel label="Memeriksa layanan..." />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <StatusTile label="API Platform" ok={readiness.data.status === 'ok'} icon={Server} />
+            <StatusTile label="Database" ok={readiness.data.checks.database} icon={Database} />
+            <StatusTile label="Kunci Identitas (JWKS)" ok={readiness.data.checks.identity_keys} icon={KeyRound} />
           </div>
         )}
-      </ModalCard>
+
+        <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 space-y-3">
+          <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Antrean Kerja</h2>
+          {queues.error ? (
+            <ApiErrorPanel error={queues.error} onRetry={queues.reload} />
+          ) : !queues.data ? (
+            <p className="text-xs text-[#5B6474] dark:text-slate-300">Memuat antrean...</p>
+          ) : (
+            <div className="space-y-2">
+              {queues.data.map((q) => (
+                <Link
+                  key={q.key}
+                  href={q.link_path}
+                  className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] flex items-center justify-between gap-2 text-xs hover:ring-1 hover:ring-[#15803D]"
+                >
+                  <span className="font-semibold text-[#102F60] dark:text-white">{q.label}</span>
+                  <span className="inline-flex items-center gap-1">
+                    <strong className={`tabular-nums ${q.count > 0 ? 'text-[#B45309]' : 'text-[#15803D]'}`}>{q.count}</strong>
+                    <ChevronRight className="w-4 h-4 text-[#5B6474]" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
     </AdminShell>
   );
 }

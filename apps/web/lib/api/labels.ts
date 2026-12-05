@@ -88,3 +88,27 @@ export function formatDate(value: string | null | undefined): string {
   if (!value) return '-';
   return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value));
 }
+
+export function formatDateTime(value: string | null | undefined): string {
+  if (!value) return '-';
+  return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+}
+
+/** API amounts are decimal strings; format them without float rounding of the cents. */
+export function formatRupiah(value: string | number | null | undefined, currency = 'IDR'): string {
+  if (value === null || value === undefined || value === '') return '-';
+  const text = typeof value === 'number' ? value.toFixed(2) : value;
+  const negative = text.startsWith('-');
+  const [whole, cents = ''] = text.replace('-', '').split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const fraction = cents.replace(/0+$/, '');
+  const prefix = currency === 'IDR' ? 'Rp' : `${currency} `;
+  return `${negative ? '-' : ''}${prefix}${grouped}${fraction ? `,${fraction.padEnd(2, '0')}` : ''}`;
+}
+
+/** Today in the browser's time zone as an ISO date (yyyy-mm-dd) for date inputs. */
+export function todayIso(): string {
+  const now = new Date();
+  const offset = now.getTimezoneOffset() * 60_000;
+  return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+}

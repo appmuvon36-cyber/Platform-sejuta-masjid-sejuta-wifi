@@ -9,6 +9,7 @@ export interface PagedList<T> {
   loading: boolean;
   hasMore: boolean;
   loadMore: () => void;
+  reload: () => void;
 }
 
 interface Pages<T> {
@@ -27,7 +28,8 @@ export function usePagedList<T>(
   loader: (cursor: string | null, signal: AbortSignal) => Promise<Page<T>>,
   deps: readonly unknown[],
 ): PagedList<T> {
-  const depsKey = JSON.stringify(deps);
+  const [nonce, setNonce] = useState(0);
+  const depsKey = JSON.stringify([...deps, nonce]);
   const [state, setState] = useState<Pages<T> | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const loaderRef = useRef(loader);
@@ -76,11 +78,14 @@ export function usePagedList<T>(
       });
   }, [current, loadingMore, depsKey]);
 
+  const reload = useCallback(() => setNonce((n) => n + 1), []);
+
   return {
     items: current?.items ?? [],
     error: current?.error ?? null,
     loading: current === null || loadingMore,
     hasMore: Boolean(current?.cursor),
     loadMore,
+    reload,
   };
 }

@@ -1,4 +1,4 @@
-import { apiPage, apiRequest, query, type Page } from './http';
+import { apiPage, apiProbe, apiRequest, query, type Page } from './http';
 import type {
   AuditEventView,
   QueueItem,
@@ -86,4 +86,14 @@ export function searchAuditEvents(
     })}`,
     signal,
   );
+}
+
+export interface Readiness {
+  status: 'ok' | 'degraded';
+  checks: { database: boolean; identity_keys: boolean };
+}
+
+/** Live readiness of the API, its database and the identity signing keys. */
+export function getReadiness(signal?: AbortSignal): Promise<Readiness> {
+  return apiProbe<Readiness>('/health/ready', signal);
 }

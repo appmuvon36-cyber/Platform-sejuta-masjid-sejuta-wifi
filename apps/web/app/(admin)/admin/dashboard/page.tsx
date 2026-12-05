@@ -1,13 +1,16 @@
 'use client';
 
 import { AdminShell } from '@/components/admin/AdminShell';
-import { useApp } from '@/lib/store/AppContext';
-import { DonutGauge } from '@sejuta/ui/PortalCharts';
+import { ApiErrorPanel } from '@/components/portal/ApiStates';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { useResource } from '@/lib/api/useResource';
+import { getPlatformStats, listOperationalQueues } from '@sejuta/api-client';
 import {
   Activity,
   BarChart3,
   Bell,
   Building2,
+  ChevronRight,
   Compass,
   FolderKanban,
   Handshake,
@@ -22,15 +25,13 @@ import {
 import Link from 'next/link';
 import React from 'react';
 
-export default function AdminDashboardPage() {
-  const { adminSession } = useApp();
+const numberFormat = new Intl.NumberFormat('id-ID');
 
-  const segments = [
-    { label: 'Aktif', value: 1820, color: '#15803D' },
-    { label: 'Instalasi', value: 366, color: '#1769C2' },
-    { label: 'Proses', value: 286, color: '#F59E0B' },
-    { label: 'Rencana', value: 315, color: '#94A3B8' },
-  ];
+export default function AdminDashboardPage() {
+  const { me } = useAuth();
+  const stats = useResource((signal) => getPlatformStats(signal), []);
+  const queues = useResource((signal) => listOperationalQueues(signal), []);
+  const value = (n: number | undefined) => (n === undefined ? '-' : numberFormat.format(n));
 
   const modules = [
     { href: '/admin/users', label: 'Pengguna & Akses', icon: Users },
@@ -52,7 +53,7 @@ export default function AdminDashboardPage() {
       <div className="space-y-5">
         <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 sm:p-5">
           <h1 className="text-lg sm:text-xl font-extrabold text-[#102F60] dark:text-white">
-            Halo, {adminSession.adminName}
+            Halo, {me?.actor.display_name || me?.actor.email || 'Admin'}
           </h1>
           <p className="text-xs text-[#5B6474] dark:text-slate-300 mt-0.5">
             Berikut ringkasan seluruh platform.
@@ -61,10 +62,10 @@ export default function AdminDashboardPage() {
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: 'Masjid', value: '7.200', icon: Building2, href: '/admin/organizations' },
-            { label: 'Rumah Tangga', value: '28.400', icon: Home, href: '/admin/campaigns' },
-            { label: 'Kampanye', value: '2.350', icon: Send, href: '/admin/campaigns' },
-            { label: 'WiFi Aktif', value: '1.820', icon: Wifi, href: '/admin/allocations' },
+            { label: 'Masjid Terverifikasi', value: value(stats.data?.verified_mosques), icon: Building2, href: '/admin/organizations' },
+            { label: 'Minat Warga Valid', value: value(stats.data?.valid_interests), icon: Home, href: '/admin/campaigns' },
+            { label: 'Kampanye Terbuka', value: value(stats.data?.open_campaigns), icon: Send, href: '/admin/campaigns' },
+            { label: 'WiFi Aktif', value: value(stats.data?.active_services), icon: Wifi, href: '/admin/allocations' },
           ].map((kpi) => {
             const Icon = kpi.icon;
             return (
@@ -85,30 +86,34 @@ export default function AdminDashboardPage() {
           })}
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 sm:p-5 space-y-3">
-          <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">
-            Progres Program (Nasional)
-          </h2>
-          <div className="flex flex-col sm:flex-row items-center gap-5">
-            <DonutGauge centerValue="76%" centerLabel="Nasional" segments={segments} />
-            <div className="flex-1 w-full space-y-2 text-xs">
-              {[
-                { label: 'Aktif', count: '1.820', color: 'bg-[#15803D]' },
-                { label: 'Instalasi', count: '366', color: 'bg-[#1769C2]' },
-                { label: 'Proses', count: '286', color: 'bg-[#F59E0B]' },
-                { label: 'Rencana', count: '315', color: 'bg-slate-400' },
-              ].map((row) => (
-                <div key={row.label} className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 font-semibold text-[#5B6474] dark:text-slate-300">
-                    <span className={`w-2.5 h-2.5 rounded-full ${row.color}`} />
-                    {row.label}
+        {stats.error ? <ApiErrorPanel error={stats.error} onRetry={stats.reload} /> : null}
+
+        <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 sm:p-5 space-y-3">
+          <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Antrean Kerja</h2>
+          {queues.error ? (
+            <ApiErrorPanel error={queues.error} onRetry={queues.reload} />
+          ) : !queues.data ? (
+            <p className="text-xs text-[#5B6474] dark:text-slate-300">Memuat antrean...</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {queues.data.map((q) => (
+                <Link
+                  key={q.key}
+                  href={q.link_path}
+                  className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] flex items-center justify-between gap-2 text-xs hover:ring-1 hover:ring-[#15803D]"
+                >
+                  <span className="font-semibold text-[#102F60] dark:text-white">{q.label}</span>
+                  <span className="inline-flex items-center gap-1">
+                    <strong className={`tabular-nums ${q.count > 0 ? 'text-[#B45309]' : 'text-[#15803D]'}`}>
+                      {numberFormat.format(q.count)}
+                    </strong>
+                    <ChevronRight className="w-4 h-4 text-[#5B6474]" />
                   </span>
-                  <strong className="text-[#102F60] dark:text-white tabular-nums">{row.count}</strong>
-                </div>
+                </Link>
               ))}
             </div>
-          </div>
-        </div>
+          )}
+        </section>
 
         <section className="space-y-2.5">
           <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">

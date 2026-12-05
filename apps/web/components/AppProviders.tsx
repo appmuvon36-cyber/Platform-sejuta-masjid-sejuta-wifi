@@ -1,5 +1,6 @@
 'use client';
 
+import { StepUpProvider } from '@/components/auth/StepUpProvider';
 import { AuthProvider } from '@/lib/auth/AuthContext';
 import { NotificationsProvider } from '@/lib/notifications/NotificationsContext';
 import { AppProvider } from '@/lib/store/AppContext';
