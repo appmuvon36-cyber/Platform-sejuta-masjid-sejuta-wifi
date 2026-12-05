@@ -391,3 +391,78 @@ async def get_partner_document_storage(
         (partner_id, document_id),
     )
     return await cursor.fetchone()
+
+
+async def list_provider_candidates(
+    conn: AsyncConnection[Row], campaign_id: UUID
+) -> list[dict[str, Any]]:
+    cursor = await conn.execute(
+        """
+        with campaign_context as (
+            select c.id, c.status
+              from campaign.campaigns c
+             where c.id = %s
+        ),
+        campaign_scope as (
+            select a.province_code, a.city_code, a.district_code, a.village_code
+              from campaign.campaign_eligibility_areas a
+              join campaign_context c on c.id = a.campaign_id
+            union all
+            select a.province_code, a.city_code, a.district_code, a.village_code
+              from campaign_context c
+              join mosque.mosques m on m.id = (
+                  select campaign.mosque_id from campaign.campaigns campaign where campaign.id = c.id
+              )
+              join app.addresses a on a.id = m.address_id
+             where not exists (
+                 select 1 from campaign.campaign_eligibility_areas ea where ea.campaign_id = c.id
+             )
+        )
+        select distinct
+               p.id as partner_id,
+               p.partner_code,
+               o.display_name as organization_name,
+               z.id as coverage_zone_id,
+               z.source as coverage_source,
+               z.capacity_notes,
+               pkg.id as package_id,
+               pkg.package_code,
+               pkg.name as package_name,
+               pkg.download_speed_mbps,
+               pkg.upload_speed_mbps,
+               pkg.monthly_price,
+               pkg.installation_fee,
+               pkg.currency,
+               contract.id as contract_id,
+               (contract.sla_reference is not null) as sla_reference_available
+          from campaign_context context
+          join campaign_scope area on true
+          join partner.isp_coverage_zones z
+            on z.province_code = area.province_code
+           and (z.city_code is null or z.city_code = area.city_code)
+           and (z.district_code is null or z.district_code = area.district_code)
+           and (z.village_code is null or z.village_code = area.village_code)
+           and z.verification_status = 'verified'
+           and (z.valid_until is null or z.valid_until >= current_date)
+          join partner.isp_partners p
+            on p.id = z.isp_partner_id
+           and p.application_status = 'approved'
+           and p.operational_status = 'active'
+          join app.organizations o on o.id = p.organization_id
+          join partner.isp_packages pkg
+            on pkg.isp_partner_id = p.id
+           and pkg.availability_status = 'available'
+           and pkg.verified_by_platform
+           and pkg.valid_from <= current_date
+           and (pkg.valid_until is null or pkg.valid_until >= current_date)
+          join partner.isp_contracts contract
+            on contract.isp_partner_id = p.id
+           and contract.status = 'active'
+           and contract.start_date <= current_date
+           and (contract.end_date is null or contract.end_date >= current_date)
+         order by pkg.monthly_price, o.display_name, pkg.id
+         limit 200
+        """,
+        (campaign_id,),
+    )
+    return list(await cursor.fetchall())
