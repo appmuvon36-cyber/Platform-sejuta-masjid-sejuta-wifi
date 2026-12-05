@@ -95,14 +95,14 @@ select ('00000000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid, k || '@te
 from (values (1, 'u_mosque_a'), (2, 'u_mosque_b'), (3, 'campaign_op'), (4, 'alloc_op'), (5, 'partner_op'),
              (6, 'service_verifier'), (7, 'service_activator'), (8, 'privacy'), (9, 'identity'),
              (10, 'security'), (11, 'isp_a_admin'), (12, 'isp_a_op'), (13, 'isp_b_admin'), (14, 'isp_b_op'),
-             (15, 'platform_admin'), (16, 'household_user'), (17, 'household_op')) v(n, k);
+             (15, 'platform_admin'), (16, 'household_user'), (17, 'household_op'), (18, 'isp_probe_admin')) v(n, k);
 
 do $$
 declare k text; n int := 0;
 begin
   foreach k in array array['u_mosque_a', 'u_mosque_b', 'campaign_op', 'alloc_op', 'partner_op', 'service_verifier',
                            'service_activator', 'privacy', 'identity', 'security', 'isp_a_admin', 'isp_a_op',
-                           'isp_b_admin', 'isp_b_op', 'platform_admin', 'household_user', 'household_op'] loop
+                           'isp_b_admin', 'isp_b_op', 'platform_admin', 'household_user', 'household_op', 'isp_probe_admin'] loop
     n := n + 1;
     perform tests.put(k, ('00000000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid);
   end loop;
@@ -420,7 +420,7 @@ begin
 end $$;
 
 -- Applicant cannot approve itself.
-select tests.login(tests.id('isp_a_admin'));
+select tests.login(tests.id('isp_probe_admin'));
 set role api_runtime;
 select tests.put('org_isp_probe', app.register_organization('isp', 'Probe ISP PT', 'Probe ISP'));
 select tests.ok(app.set_session_organization(tests.id('org_isp_probe')),
