@@ -788,75 +788,68 @@ reset role;
 -- ---------------------------------------------------------------------------
 -- Session-bound ISP organization context
 -- ---------------------------------------------------------------------------
-select tests.login(tests.id('identity'));
+select tests.login(tests.id('isp_context_op'));
 set role api_runtime;
-insert into app.organization_members (organization_id, profile_id, role_id, status, activated_at)
-values
-  (tests.id('org_isp_a'), tests.id('isp_context_op'), tests.id('role_isp_operator'), 'active', now()),
-  (tests.id('org_isp_b'), tests.id('isp_context_op'), tests.id('role_isp_operator'), 'active', now());
+select tests.put('org_isp_context_a',
+                 app.register_organization('isp', 'Context ISP A PT', 'Context ISP A'));
+select tests.ok(app.set_session_organization(tests.id('org_isp_context_a')),
+                'new ISP organization can be selected by its creator');
 reset role;
 
-select m.organization_id, m.status as membership_status, o.status as organization_status,
-       r.key as role_key, r.scope_type
-from app.organization_members m
-join app.organizations o on o.id = m.organization_id
-join app.roles r on r.id = m.role_id
-where m.profile_id = tests.id('isp_context_op')
-order by m.organization_id;
+insert into app.organization_members (organization_id, profile_id, role_id, status, activated_at)
+values (tests.id('org_isp_probe'), tests.id('isp_context_op'),
+        tests.id('role_isp_admin'), 'active', now());
 
 select tests.login(tests.id('isp_context_op'));
 set role api_runtime;
-select app.current_organization_id() as active_organization_id,
-       app.has_org_permission(tests.id('org_isp_a'), 'job.assigned.execute') as can_a,
-       app.has_org_permission(tests.id('org_isp_b'), 'job.assigned.execute') as can_b;
 select tests.ok(app.current_organization_id() is null,
                 'multiple ISP memberships do not silently choose an organization');
-select tests.ok(not app.has_org_permission(tests.id('org_isp_a'), 'job.assigned.execute')
-                and not app.has_org_permission(tests.id('org_isp_b'), 'job.assigned.execute'),
+select tests.ok(not app.has_org_permission(tests.id('org_isp_context_a'), 'job.assigned.read')
+                and not app.has_org_permission(tests.id('org_isp_probe'), 'job.assigned.read'),
                 'multiple ISP memberships do not merge organization permissions');
 reset role;
 
-select tests.login(tests.id('isp_context_op'), tests.id('org_isp_a'));
+select tests.login(tests.id('isp_context_op'), tests.id('org_isp_context_a'));
 set role api_runtime;
-select tests.ok(app.current_organization_id() = tests.id('org_isp_a'),
+select tests.ok(app.current_organization_id() = tests.id('org_isp_context_a'),
                 'session resolves the explicitly selected ISP organization');
-select tests.ok(app.has_org_permission(tests.id('org_isp_a'), 'job.assigned.execute')
-                and not app.has_org_permission(tests.id('org_isp_b'), 'job.assigned.execute'),
+select tests.ok(app.has_org_permission(tests.id('org_isp_context_a'), 'job.assigned.read')
+                and not app.has_org_permission(tests.id('org_isp_probe'), 'job.assigned.read'),
                 'ISP organization grants are restricted to the session context');
-select tests.ok(app.is_org_member(tests.id('org_isp_a'), array['isp_operator'])
-                and not app.is_org_member(tests.id('org_isp_b'), array['isp_operator']),
+select tests.ok(app.is_org_member(tests.id('org_isp_context_a'), array['isp_admin'])
+                and not app.is_org_member(tests.id('org_isp_probe'), array['isp_admin']),
                 'ISP membership checks expose only the selected organization');
 reset role;
 
-select tests.login(tests.id('isp_context_op'), tests.id('org_isp_b'));
+select tests.login(tests.id('isp_context_op'), tests.id('org_isp_probe'));
 set role api_runtime;
-select tests.ok(app.current_organization_id() = tests.id('org_isp_b')
-                and app.has_org_permission(tests.id('org_isp_b'), 'job.assigned.execute')
-                and not app.has_org_permission(tests.id('org_isp_a'), 'job.assigned.execute'),
+select tests.ok(app.current_organization_id() = tests.id('org_isp_probe')
+                and app.has_org_permission(tests.id('org_isp_probe'), 'job.assigned.read')
+                and not app.has_org_permission(tests.id('org_isp_context_a'), 'job.assigned.read'),
                 'the same actor can switch context without merging ISP tenants');
 reset role;
 
-select tests.login(tests.id('isp_context_op'), tests.id('org_isp_a'));
+select tests.login(tests.id('isp_context_op'), tests.id('org_isp_context_a'));
 set role api_runtime;
 select tests.fails(
   $query$update app.user_sessions
-      set active_organization_id = tests.id('org_isp_b')
+      set active_organization_id = tests.id('org_isp_probe')
       where session_id = app.current_session_id()$query$,
   'permission denied',
   'runtime cannot change active organization outside the audited context function'
 );
 reset role;
 
-select tests.fails($query$select tests.login(tests.id('isp_context_op'), tests.id('org_isp_probe'))$query$,
+select tests.fails($query$select tests.login(tests.id('isp_context_op'), tests.id('org_isp_a'))$query$,
                    'SESSION_ORGANIZATION_INVALID',
                    'a session cannot select an ISP organization without active membership');
 
-select tests.login(tests.id('isp_context_op'), tests.id('org_isp_a'));
+select tests.login(tests.id('isp_context_op'), tests.id('org_isp_context_a'));
 update app.user_sessions set revoked_at = now(), revoked_reason = 'test'
  where session_id = app.current_session_id();
 set role api_runtime;
 select tests.ok(app.current_organization_id() is null
-                and not app.has_org_permission(tests.id('org_isp_a'), 'job.assigned.execute'),
+                and not app.has_org_permission(tests.id('org_isp_context_a'), 'job.assigned.read'),
                 'revoked session loses its selected ISP organization immediately');
 reset role;
 
