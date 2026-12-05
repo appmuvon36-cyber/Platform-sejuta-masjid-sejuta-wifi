@@ -13,10 +13,10 @@ from functools import lru_cache
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, HttpUrl, PostgresDsn, SecretStr, field_validator
+from pydantic import Field, HttpUrl, PostgresDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-_HOSTNAME = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
+_HOSTNAME = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}")
 
 
 def _parse_origin(value: str) -> str:
@@ -92,6 +92,12 @@ class Settings(BaseSettings):
     # Hostnames an ad creative may link to (exact match, https only). Empty
     # means no creative can be saved: the allow-list fails closed.
     ad_landing_allowed_hosts: Annotated[tuple[str, ...], NoDecode] = ()
+
+    @model_validator(mode="after")
+    def _validate_database_pool_bounds(self) -> "Settings":
+        if self.database_pool_min > self.database_pool_max:
+            raise ValueError("database_pool_min must be less than or equal to database_pool_max")
+        return self
 
     @field_validator("cors_allowed_origins", mode="before")
     @classmethod
