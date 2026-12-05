@@ -867,8 +867,12 @@ select tests.ok(
        where schemaname = 'mosque' and tablename = 'mosque_members'
          and cmd in ('INSERT', 'UPDATE', 'DELETE'))
   and not exists (select 1 from pg_policies
-                  where schemaname = 'mosque' and tablename = 'mosque_members' and cmd = 'ALL'),
-  'mosque member write policies are separate from the public/read projection'
+                  where schemaname = 'mosque' and tablename = 'mosque_members' and cmd = 'ALL')
+  and exists (select 1 from pg_policies
+              where schemaname = 'mosque' and tablename = 'mosque_members'
+                and policyname = 'mosque_members_select'
+                and qual like '%mosque.member.manage%'),
+  'mosque member read policy preserves manager access without an ALL policy'
 );
 
 \o

@@ -238,6 +238,25 @@ $fn$;
 
 drop policy mosque_members_write on mosque.mosque_members;
 
+alter policy mosque_members_select on mosque.mosque_members
+  using (
+    mosque.can_read(mosque_id)
+    or (
+      public_visible
+      and status = 'active'
+      and exists (
+        select 1 from mosque.mosques m
+        where m.id = mosque_members.mosque_id and m.public_visibility
+      )
+    )
+    or exists (
+      select 1 from mosque.mosques m
+      where m.id = mosque_members.mosque_id
+        and (app.has_org_permission(m.organization_id, 'mosque.member.manage')
+             or app.has_permission('mosque.update_scoped', m.region_id))
+    )
+  );
+
 create policy mosque_members_insert on mosque.mosque_members for insert to api_runtime
   with check (exists (
     select 1 from mosque.mosques m
