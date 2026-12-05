@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import uuid
 
-import uuid
-
 import httpx
 
 from tests.integration.conftest import World, pytestmark  # noqa: F401
