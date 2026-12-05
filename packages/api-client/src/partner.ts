@@ -83,3 +83,92 @@ export function rejectIspApplication(
     },
   );
 }
+
+
+export interface PartnerApplicationCreate {
+  legal_name: string;
+  display_name: string;
+  registration_number: string;
+  license_reference: string;
+  primary_contact: string;
+  support_contact?: string | null;
+}
+
+export interface PartnerApplicationReceipt {
+  id: string;
+  organization_id: string;
+  organization_name: string;
+  application_status: IspApplicationStatus;
+  operational_status: IspOperationalStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export type PartnerDocumentType =
+  | 'deed_of_establishment'
+  | 'business_license'
+  | 'telecom_license'
+  | 'tax_registration'
+  | 'director_identity'
+  | 'data_processing_agreement'
+  | 'sla_document'
+  | 'other';
+
+export interface PartnerDocumentView {
+  id: string;
+  document_type: PartnerDocumentType;
+  original_filename: string;
+  mime_type: 'application/pdf' | 'image/jpeg' | 'image/png';
+  file_size_bytes: number;
+  scan_status: 'pending' | 'clean' | 'infected' | 'failed';
+  review_status: 'pending' | 'approved' | 'rejected' | 'expired';
+  review_note: string | null;
+  reviewed_at: string | null;
+  valid_until: string | null;
+  created_at: string;
+}
+
+export function submitIspApplication(body: PartnerApplicationCreate): Promise<PartnerApplicationReceipt> {
+  return apiRequest<PartnerApplicationReceipt>('/isp/applications', {
+    method: 'POST',
+    body,
+    idempotencyKey: newIdempotencyKey(),
+  });
+}
+
+export function listMyIspApplications(signal?: AbortSignal): Promise<PartnerApplicationReceipt[]> {
+  return apiRequest<PartnerApplicationReceipt[]>('/isp/applications', { signal });
+}
+
+export function listIspPartnerDocuments(
+  partnerId: string,
+  signal?: AbortSignal,
+): Promise<PartnerDocumentView[]> {
+  return apiRequest<PartnerDocumentView[]>(
+    `/admin/isp/partners/${encodeURIComponent(partnerId)}/documents`,
+    { signal },
+  );
+}
+
+export function uploadIspPartnerDocument(
+  partnerId: string,
+  documentType: PartnerDocumentType,
+  file: File,
+): Promise<PartnerDocumentView> {
+  const params = new URLSearchParams({ document_type: documentType, filename: file.name });
+  return apiRequest<PartnerDocumentView>(
+    `/admin/isp/partners/${encodeURIComponent(partnerId)}/documents?${params.toString()}`,
+    { method: 'POST', file },
+  );
+}
+
+export function reviewIspPartnerDocument(
+  partnerId: string,
+  documentId: string,
+  body: { decision: 'approved' | 'rejected' | 'expired'; reason: string },
+): Promise<PartnerDocumentView> {
+  return apiRequest<PartnerDocumentView>(
+    `/admin/isp/partners/${encodeURIComponent(partnerId)}/documents/${encodeURIComponent(documentId)}/review`,
+    { method: 'POST', body, idempotencyKey: newIdempotencyKey() },
+  );
+}
