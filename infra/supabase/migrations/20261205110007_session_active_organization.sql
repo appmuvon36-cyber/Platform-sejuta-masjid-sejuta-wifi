@@ -14,7 +14,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $fn$$
 begin
   if new.active_organization_id is null then
     return new;
@@ -48,7 +48,7 @@ returns uuid
 language plpgsql
 stable
 set search_path = ''
-as $$
+as $fn$$
 declare
   v_session text := app.current_claims() ->> 'session_id';
 begin
@@ -66,20 +66,20 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $fn$
   select s.active_organization_id
   from app.user_sessions s
   where s.session_id = app.current_session_id()
     and s.profile_id = app.current_profile_id()
     and s.revoked_at is null
-$;
+$fn$;
 
 create or replace function app.resolve_session_organization()
 returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $fn$
 declare
   v_session uuid := app.current_session_id();
   v_profile uuid := app.current_profile_id();
@@ -134,14 +134,14 @@ begin
   end if;
   return v_active;
 end
-$;
+$fn$;
 
 create or replace function app.set_session_organization(p_organization_id uuid)
 returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $fn$
 declare
   v_session uuid := app.current_session_id();
   v_profile uuid := app.current_profile_id();
@@ -165,7 +165,7 @@ begin
   where session_id = v_session and profile_id = v_profile and revoked_at is null;
   return found;
 end
-$;
+$fn$;
 
 revoke all on function app.enforce_session_active_organization(),
   app.current_session_id(), app.current_organization_id(),
@@ -179,7 +179,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $fn$$
   select app.actor_is_active() and exists (
     select 1
     from app.organization_members om
@@ -201,7 +201,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $fn$$
   select app.actor_is_active() and exists (
     select 1
     from app.organization_members om
@@ -222,7 +222,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $fn$$
   select p.id
   from partner.isp_partners p
   where app.is_org_member(p.organization_id, array['isp_admin', 'isp_operator'])

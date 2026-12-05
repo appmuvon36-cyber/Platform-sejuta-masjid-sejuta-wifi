@@ -17,7 +17,7 @@ grant usage on schema tests to api_runtime, worker_runtime;
 
 drop function tests.login(uuid);
 create function tests.login(p_profile uuid, p_active_organization uuid default null)
-returns void language plpgsql as $
+returns void language plpgsql as $test$
 declare
   v_session uuid := gen_random_uuid();
   v_active uuid := p_active_organization;
@@ -49,7 +49,7 @@ begin
   end if;
   perform set_config('request.id', 'test-' || gen_random_uuid(), false);
   perform set_config('app.reason_code', '', false);
-end $;
+end $test$;
 
 create function tests.ok(p_cond boolean, p_msg text) returns void language plpgsql as $$
 begin
@@ -810,7 +810,7 @@ select tests.ok(app.current_organization_id() = tests.id('org_isp_b')
                 'the same actor can switch context without merging ISP tenants');
 reset role;
 
-select tests.fails($select tests.login(tests.id('isp_a_op'), tests.id('org_isp_probe'))$,
+select tests.fails($query$select tests.login(tests.id('isp_a_op'), tests.id('org_isp_probe'))$query$,
                    'SESSION_ORGANIZATION_INVALID',
                    'a session cannot select an ISP organization without active membership');
 
