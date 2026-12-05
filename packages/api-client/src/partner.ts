@@ -251,3 +251,53 @@ export function listAllocationCampaigns(
   const suffix = params.size ? `?${params.toString()}` : '';
   return apiRequest<AdminCampaignView[]>(`/admin/campaigns${suffix}`, { signal });
 }
+
+
+export interface IspJobView {
+  id: string;
+  job_type: 'mosque_installation';
+  mosque_id: string;
+  mosque_name: string;
+  status: 'assigned' | 'accepted' | 'declined' | 'scheduled' | 'in_progress' | 'completion_submitted' | 'returned' | 'verified' | 'cancelled' | 'expired';
+  priority: number;
+  scheduled_at: string | null;
+  due_at: string | null;
+  access_expires_at: string;
+  completed_at: string | null;
+  verified_at: string | null;
+  created_at: string;
+}
+
+export function listMyIspJobs(signal?: AbortSignal): Promise<IspJobView[]> {
+  return apiRequest<IspJobView[]>('/isp/jobs', { signal });
+}
+
+export function getMyIspJob(jobId: string, signal?: AbortSignal): Promise<IspJobView> {
+  return apiRequest<IspJobView>(`/isp/jobs/${encodeURIComponent(jobId)}`, { signal });
+}
+
+export function acceptIspJob(jobId: string): Promise<IspJobView> {
+  return apiRequest<IspJobView>(`/isp/jobs/${encodeURIComponent(jobId)}/accept`, {
+    method: 'POST', body: {}, idempotencyKey: newIdempotencyKey(),
+  });
+}
+
+export function declineIspJob(jobId: string, reason: string): Promise<IspJobView> {
+  return apiRequest<IspJobView>(`/isp/jobs/${encodeURIComponent(jobId)}/decline`, {
+    method: 'POST', body: { reason }, idempotencyKey: newIdempotencyKey(),
+  });
+}
+
+export function scheduleIspJob(jobId: string, scheduledAt: string): Promise<IspJobView> {
+  return apiRequest<IspJobView>(`/isp/jobs/${encodeURIComponent(jobId)}/schedule`, {
+    method: 'POST', body: { scheduled_at: scheduledAt }, idempotencyKey: newIdempotencyKey(),
+  });
+}
+
+export function setIspJobInProgress(jobId: string, reason?: string): Promise<IspJobView> {
+  return apiRequest<IspJobView>(`/isp/jobs/${encodeURIComponent(jobId)}/status`, {
+    method: 'POST',
+    body: { status: 'in_progress', reason: reason ?? null },
+    idempotencyKey: newIdempotencyKey(),
+  });
+}
