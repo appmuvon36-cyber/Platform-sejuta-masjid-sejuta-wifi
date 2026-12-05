@@ -152,3 +152,12 @@ async def submit_application_for_review(
         conn, partner_id=partner_id, actor_id=actor_id
     )
     return PartnerDecisionResult.model_validate(row)
+
+
+async def start_application_review(
+    conn: AsyncConnection[Row], *, partner_id: uuid.UUID, actor_id: uuid.UUID
+) -> PartnerDecisionResult:
+    row = await repository.start_application_review(
+        conn, partner_id=partner_id, actor_id=actor_id
+    )
+    return PartnerDecisionResult.model_validate(row)
