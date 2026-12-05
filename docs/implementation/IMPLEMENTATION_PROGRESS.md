@@ -42,3 +42,6 @@ Railway API lacks SMSW_DATABASE_URL and SMSW_SUPABASE_SECRET_KEY. smsw_api wrapp
 8. Build worker/outbox processing.
 9. Complete real-data sponsor, ads, finance and reports.
 10. E2E/security verification for every role and failure case.
+
+
+PWA verification note: manifest and referenced icons exist; no service worker or browser E2E suite was found. Offline cache, install flow and push behavior remain future work and must be implemented/tested without redesigning existing UI.

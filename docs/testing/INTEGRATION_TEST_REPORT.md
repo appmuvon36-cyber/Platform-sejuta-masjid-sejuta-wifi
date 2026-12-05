@@ -20,3 +20,7 @@ Recent fixes:
 Production tests remain blocked: no Auth users/profiles, smsw_api remains NOLOGIN, Railway SMSW_DATABASE_URL absent, API deployment failed, no live DB transaction, no live cross-ISP RLS tests, no business rows, no worker/outbox consumer.
 
 CI success proves source and disposable database tests pass; it does not prove production API health or end-to-end business readiness. Overall integration remains BLOCKED.
+
+
+## Browser/PWA coverage gap
+No Playwright/Cypress/browser E2E suite or service-worker implementation was found. The manifest and 192/512/maskable icons exist, but offline caching, install prompt behavior and push notification lifecycle have not been verified.

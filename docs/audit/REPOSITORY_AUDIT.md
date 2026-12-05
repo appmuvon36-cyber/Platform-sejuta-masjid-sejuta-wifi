@@ -25,3 +25,7 @@ Public catalog, identity/session, mosque, campaign review, geography, sponsorshi
 6. Supabase has no Auth users or operational business records.
 
 No bulk dead-code/seed deletion was performed because replacement API flows must be implemented per module to avoid breaking existing UI. No local fresh-clone build was run. Branch protection cannot be inspected with the current GitHub integration (HTTP 403).
+
+
+## PWA and browser QA
+The web app has a Next.js manifest and all three referenced PWA icons exist. No service-worker/Workbox/Serwist registration or browser E2E suite (Playwright/Cypress) was found in the recursive tree. Install prompt, offline caching, push notifications and browser-level end-to-end behavior therefore remain unverified.
