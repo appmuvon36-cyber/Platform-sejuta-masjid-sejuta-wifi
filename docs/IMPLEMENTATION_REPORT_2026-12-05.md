@@ -28,7 +28,7 @@ Continuation on the existing main branch. No staging environment, production tra
 - apps/api/app/modules/partner/repository.py
 - apps/api/app/workers/__init__.py
 - apps/api/app/workers/isp_document_scanner.py
-- infra/supabase/migrations/20261205180000_isp_document_scan_pipeline.sql
+- infra/supabase/migrations/20261205180100_isp_document_scan_pipeline.sql
 - AGENTS.md
 - docs/API_CONTRACTS_v1.1.md
 - apps/api/README.md
