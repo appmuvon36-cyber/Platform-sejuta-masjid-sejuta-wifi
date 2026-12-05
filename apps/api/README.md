@@ -130,13 +130,7 @@ uv run python -m scripts.export_openapi   # regenerasi packages/api-client
 
 ## ISP document scanning worker
 
-Run the dedicated ISP document scanner from this application package with:
-
-```bash
-uv run python -m app.workers.isp_document_scanner
-```
-
-The worker requires a dedicated smsw_worker database login, private Supabase Storage credentials, and a reachable ClamAV daemon. Configure SMSW_WORKER_DATABASE_URL, SMSW_SUPABASE_URL, SMSW_SUPABASE_SECRET_KEY, SMSW_CLAMD_HOST, and optionally SMSW_CLAMD_PORT, SMSW_WORKER_ID, SMSW_WORKER_POLL_SECONDS, and SMSW_WORKER_BATCH_SIZE. Do not run this worker until the ISP document scanning migration is applied and the private quarantine bucket, role grants, and RLS policies are verified. It claims only ISP document scan events and does not consume other outbox event types.
+The canonical background worker lives in `apps/worker` and shares the platform's durable outbox runtime. Build it from the repository root using `apps/worker/Dockerfile`. Do not create a second scanner process inside the FastAPI package. It claims only `isp.document.scan_requested` events through the event-scoped database claim function. See `apps/worker/README.md` for required Railway secrets, ClamAV networking and dedicated database role provisioning.
 
 
 ### Scanner database login provisioning

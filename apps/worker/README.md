@@ -1,7 +1,7 @@
 # Sejuta worker
 
-Dedicated durable outbox consumer. The first registered handler processes
-`isp.document.uploaded` events through private quarantine storage and ClamAV.
+Dedicated durable outbox consumer. The ISP document handler processes
+`isp.document.scan_requested` events through private quarantine storage and ClamAV.
 
 ## Required Railway service configuration
 
@@ -18,7 +18,7 @@ Required environment variables (set in Railway secret manager, never commit valu
 - `SMSW_CLAMAV_HOST`: private network hostname of a ClamAV daemon.
 
 Optional: `SMSW_CLAMAV_PORT` (3310), `SMSW_WORKER_ID`,
-`SMSW_WORKER_LOGIN_ROLE` (default `smsw_worker_login`),
+`SMSW_WORKER_LOGIN_ROLE` (default `smsw_worker`),
 `SMSW_WORKER_POLL_SECONDS` (3), `SMSW_WORKER_BATCH_SIZE` (10),
 `SMSW_WORKER_LEASE_SECONDS` (180), and
 `SMSW_WORKER_MAX_DOCUMENT_BYTES` (20971520).

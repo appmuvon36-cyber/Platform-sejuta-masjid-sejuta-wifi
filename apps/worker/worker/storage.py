@@ -29,17 +29,24 @@ class PrivateStorage:
 
     async def download(self, bucket: str, path: str, max_bytes: int) -> bytes:
         _validate_location(bucket, path)
-        response = await self.http.get(
-            f"{self.base_url}/object/{bucket}/{path}",
-            headers=self.headers,
-            timeout=60,
-        )
-        if response.status_code == 404:
-            raise StorageNotFound()
-        response.raise_for_status()
-        if len(response.content) > max_bytes:
-            raise ValueError("OBJECT_SIZE_LIMIT")
-        return response.content
+        try:
+            async with self.http.stream(
+                "GET",
+                f"{self.base_url}/object/{bucket}/{path}",
+                headers=self.headers,
+                timeout=60,
+            ) as response:
+                if response.status_code == 404:
+                    raise StorageNotFound()
+                response.raise_for_status()
+                body = bytearray()
+                async for chunk in response.aiter_bytes():
+                    if len(body) + len(chunk) > max_bytes:
+                        raise ValueError("OBJECT_SIZE_LIMIT")
+                    body.extend(chunk)
+                return bytes(body)
+        except httpx.HTTPError:
+            raise
 
     async def copy(
         self, source_bucket: str, source: str, destination_bucket: str, destination: str

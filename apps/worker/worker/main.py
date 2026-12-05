@@ -79,7 +79,7 @@ class WorkerDatabase:
         async with self.pool.connection() as conn, conn.transaction():
             await self.activate(conn)
             cur = await conn.execute(
-                "select * from integration.claim_outbox_events(%s, %s, (%s || ' seconds')::interval)",
+                "select * from integration.claim_isp_document_scan_events(%s, %s, (%s || ' seconds')::interval)",
                 (worker_id, limit, lease_seconds),
             )
             return list(await cur.fetchall())
@@ -98,6 +98,20 @@ class WorkerDatabase:
             )
             return await cur.fetchone()
 
+    async def mark_scan_started(self, document_id: uuid.UUID) -> None:
+        async with self.pool.connection() as conn, conn.transaction():
+            await self.activate(conn)
+            await conn.execute(
+                """
+                update partner.isp_partner_documents
+                   set scan_started_at = coalesce(scan_started_at, now()),
+                       scan_engine = 'clamd'
+                 where id = %s and scan_status = 'pending'
+                   and storage_bucket = 'isp-document-quarantine'
+                """,
+                (document_id,),
+            )
+
     async def settle(
         self,
         worker_id: str,
@@ -115,10 +129,13 @@ class WorkerDatabase:
                     await conn.execute(
                         """
                         update partner.isp_partner_documents
-                           set scan_status = %s
+                           set scan_status = %s,
+                               scan_completed_at = now(),
+                               scan_engine = 'clamd',
+                               scan_error_code = %s
                          where id = %s and scan_status = 'pending'
                         """,
-                        (status, document_id),
+                        (status, "MALWARE_DETECTED" if status == "infected" else None, document_id),
                     )
                 else:
                     await conn.execute(
@@ -126,7 +143,10 @@ class WorkerDatabase:
                         update partner.isp_partner_documents
                            set scan_status = 'clean',
                                storage_bucket = %s,
-                               storage_object_path = %s
+                               storage_object_path = %s,
+                               scan_completed_at = now(),
+                               scan_engine = 'clamd',
+                               scan_error_code = null
                          where id = %s and scan_status = 'pending'
                         """,
                         (VERIFIED_BUCKET, destination, document_id),
@@ -147,8 +167,35 @@ class WorkerDatabase:
                 (event_id, worker_id, success, error_code),
             )
 
-    async def settle_error(self, worker_id: str, event_id: uuid.UUID, code: str) -> None:
-        await self.settle(worker_id, event_id, success=False, error_code=code)
+    async def settle_error(
+        self, worker_id: str, event_id: uuid.UUID, code: str, *,
+        document_id: uuid.UUID | None = None, terminal: bool = False,
+    ) -> None:
+        async with self.pool.connection() as conn, conn.transaction():
+            await self.activate(conn)
+            if terminal and document_id is not None:
+                cur = await conn.execute(
+                    """
+                    update partner.isp_partner_documents
+                       set scan_status = 'failed',
+                           scan_completed_at = now(),
+                           scan_engine = 'clamd',
+                           scan_error_code = %s
+                     where id = %s and scan_status = 'pending'
+                       and storage_bucket = 'isp-document-quarantine'
+                    """,
+                    (code[:64], document_id),
+                )
+                if cur.rowcount:
+                    await conn.execute(
+                        "select audit.record('isp_partner.document.scan_failed', "
+                        "'isp_partner_document', %s, 'failure', %s, '{}'::jsonb)",
+                        (document_id, code[:64]),
+                    )
+            await conn.execute(
+                "select integration.settle_outbox_event(%s, %s, false, %s)",
+                (event_id, worker_id, code[:64]),
+            )
 
 
 class DocumentProcessor:
@@ -160,43 +207,46 @@ class DocumentProcessor:
         self.storage = storage
         self.worker_id = worker_id
 
+    async def _settle_failure(
+        self, event: dict[str, Any], event_id: uuid.UUID, code: str,
+        document_id: uuid.UUID | None = None,
+    ) -> None:
+        terminal = event["attempts"] >= event["max_attempts"]
+        await self.db.settle_error(
+            self.worker_id, event_id, code,
+            document_id=document_id, terminal=terminal,
+        )
+
     async def process(self, event: dict[str, Any]) -> None:
         event_id = event["id"]
         payload = event["payload_minimized"]
         if isinstance(payload, str):
             payload = json.loads(payload)
-        if event["event_type"] != "isp.document.uploaded":
-            await self.db.settle_error(
-                self.worker_id, event_id, "UNSUPPORTED_EVENT_TYPE"
-            )
+        if event["event_type"] != "isp.document.scan_requested":
+            await self._settle_failure(event, event_id, "UNSUPPORTED_EVENT_TYPE")
             return
         try:
             document_id = uuid.UUID(str(payload["document_id"]))
         except (KeyError, ValueError, TypeError):
-            await self.db.settle_error(
-                self.worker_id, event_id, "INVALID_DOCUMENT_EVENT"
-            )
+            await self._settle_failure(event, event_id, "INVALID_DOCUMENT_EVENT")
             return
 
         document = await self.db.document(document_id)
-        if document is None or document["scan_status"] in {"clean", "infected"}:
+        if document is None or document["scan_status"] in {"clean", "infected", "failed"}:
             await self.db.settle(
                 self.worker_id, event_id, success=True
             )
             return
         if document["mime_type"] not in ALLOWED_MIME:
-            await self.db.settle_error(
-                self.worker_id, event_id, "UNSUPPORTED_DOCUMENT_MIME"
-            )
+            await self._settle_failure(event, event_id, "UNSUPPORTED_DOCUMENT_MIME", document_id)
             return
         if document["storage_bucket"] != QUARANTINE_BUCKET:
-            await self.db.settle_error(
-                self.worker_id, event_id, "DOCUMENT_NOT_IN_QUARANTINE"
-            )
+            await self._settle_failure(event, event_id, "DOCUMENT_NOT_IN_QUARANTINE", document_id)
             return
 
         source = document["storage_object_path"]
         destination = source.replace("quarantine/", "verified/", 1)
+        await self.db.mark_scan_started(document_id)
         try:
             try:
                 data = await self.storage.download(
@@ -242,21 +292,15 @@ class DocumentProcessor:
                 scan_result=(document_id, "infected", None),
             )
         except ScanUnavailable:
-            await self.db.settle_error(
-                self.worker_id, event_id, "MALWARE_SCANNER_UNAVAILABLE"
-            )
+            await self._settle_failure(event, event_id, "MALWARE_SCANNER_UNAVAILABLE", document_id)
         except (httpx.HTTPError, StorageNotFound):
-            await self.db.settle_error(
-                self.worker_id, event_id, "PRIVATE_STORAGE_UNAVAILABLE"
-            )
+            await self._settle_failure(event, event_id, "PRIVATE_STORAGE_UNAVAILABLE", document_id)
         except ValueError as exc:
             code = str(exc) if str(exc).startswith("DOCUMENT_") else "DOCUMENT_VALIDATION_FAILED"
-            await self.db.settle_error(self.worker_id, event_id, code)
+            await self._settle_failure(event, event_id, code, document_id)
         except Exception:
             logger.exception("document scan processing failed", extra={"event_id": str(event_id)})
-            await self.db.settle_error(
-                self.worker_id, event_id, "DOCUMENT_SCAN_PROCESSING_FAILED"
-            )
+            await self._settle_failure(event, event_id, "DOCUMENT_SCAN_PROCESSING_FAILED", document_id)
 
 
 async def run() -> None:

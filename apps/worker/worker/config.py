@@ -47,7 +47,7 @@ class Settings:
             raise ValueError("SMSW_CLAMAV_PORT is out of range")
         if not 0.5 <= poll_seconds <= 60:
             raise ValueError("SMSW_WORKER_POLL_SECONDS is out of range")
-        if not 1 <= batch_size <= 100:
+        if not 1 <= batch_size <= 50:
             raise ValueError("SMSW_WORKER_BATCH_SIZE is out of range")
         if not 10 <= lease_seconds <= 1800:
             raise ValueError("SMSW_WORKER_LEASE_SECONDS is out of range")

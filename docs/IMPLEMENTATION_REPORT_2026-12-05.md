@@ -66,3 +66,13 @@ Review the non-destructive migration, provision a private ClamAV endpoint and de
 - Removed a duplicate quarantine bucket constant.
 - Static source review found that the applied runtime-role migration leaves `smsw_worker` as NOLOGIN while the scanner verifies it as its session login. Added a forward migration to enable the dedicated login; a password must still be provisioned out-of-band. No migration was applied.
 - No real upload, ClamAV scan, worker execution, staging database, or production mutation was run.
+
+
+## Architecture reconciliation
+
+- Reused the canonical monorepo worker at `apps/worker`; removed the duplicate API-package scanner implementation.
+- Aligned the ISP upload object prefix with the existing worker's quarantine/verified Storage key layout.
+- Aligned the outbox event contract to `isp.document.scan_requested` and switched the worker to the event-scoped claim function so it does not lease unrelated integration events.
+- Extended the canonical worker to persist scan start/completion, engine, error code and terminal failure state.
+- Changed worker Storage downloads to bounded streaming under the configured document size limit.
+- The worker service remains unprovisioned in Railway; no live scan or database migration was run.
