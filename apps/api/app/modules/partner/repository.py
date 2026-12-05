@@ -508,3 +508,83 @@ async def mark_application_changes_required(
         """,
         (reason_code, reason, partner_id),
     )
+
+
+_JOB_VIEW = """
+select j.id, j.job_type, j.mosque_id, m.name as mosque_name, j.status, j.priority,
+       j.scheduled_at, j.due_at, j.access_expires_at, j.completed_at, j.verified_at, j.created_at
+  from dispatch.service_jobs j
+  join dispatch.isp_assignments a on a.id = j.assignment_id
+  join mosque.mosques m on m.id = j.mosque_id
+ where j.job_type = 'mosque_installation'
+   and j.isp_partner_id in (select partner.actor_operational_partner_ids())
+   and dispatch.job_is_open(j.status)
+   and j.access_expires_at > now()
+   and a.status = 'active'
+   and a.access_expires_at > now()
+"""
+
+
+async def list_isp_jobs(
+    conn: AsyncConnection[Row], *, limit: int
+) -> list[dict[str, Any]]:
+    cursor = await conn.execute(
+        _JOB_VIEW + " order by j.due_at nulls last, j.priority, j.created_at desc limit %s",
+        (limit,),
+    )
+    return list(await cursor.fetchall())
+
+
+async def get_isp_job(
+    conn: AsyncConnection[Row], job_id: UUID
+) -> dict[str, Any] | None:
+    cursor = await conn.execute(_JOB_VIEW + " and j.id = %s", (job_id,))
+    return await cursor.fetchone()
+
+
+async def lock_isp_job(
+    conn: AsyncConnection[Row], job_id: UUID
+) -> dict[str, Any] | None:
+    cursor = await conn.execute(
+        """
+        select j.id, j.status
+          from dispatch.service_jobs j
+          join dispatch.isp_assignments a on a.id = j.assignment_id
+         where j.id = %s
+           and j.job_type = 'mosque_installation'
+           and j.isp_partner_id in (select partner.actor_operational_partner_ids())
+           and dispatch.job_is_open(j.status)
+           and j.access_expires_at > now()
+           and a.status = 'active'
+           and a.access_expires_at > now()
+         for update of j
+        """,
+        (job_id,),
+    )
+    return await cursor.fetchone()
+
+
+async def update_isp_job(
+    conn: AsyncConnection[Row],
+    *,
+    job_id: UUID,
+    status: str,
+    reason_code: str,
+    scheduled_at: Any | None = None,
+) -> dict[str, Any]:
+    await conn.execute("select set_config('app.reason_code', %s, true)", (reason_code,))
+    cursor = await conn.execute(
+        """
+        update dispatch.service_jobs
+           set status = %s,
+               scheduled_at = coalesce(%s, scheduled_at)
+         where id = %s
+         returning id
+        """,
+        (status, scheduled_at, job_id),
+    )
+    row = await cursor.fetchone()
+    if row is None:
+        from app.core.errors import NotFound
+        raise NotFound()
+    return await get_isp_job(conn, job_id)
