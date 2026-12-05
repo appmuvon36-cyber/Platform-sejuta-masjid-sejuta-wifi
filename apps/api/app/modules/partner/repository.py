@@ -256,56 +256,36 @@ async def create_application(
     support_contact: str | None,
 ) -> dict[str, Any]:
     cursor = await conn.execute(
-        """
-        with applicant_role as (
-            select id from app.roles where key = 'isp_applicant'
-        ),
-        new_org as (
-            insert into app.organizations (
-                organization_type, legal_name, display_name, registration_number,
-                status, primary_contact_profile_id, created_by, updated_by
-            )
-            select 'isp', %s, %s, %s, 'pending', %s, %s, %s
-              from applicant_role
-            returning id, display_name
-        ),
-        new_partner as (
-            insert into partner.isp_partners (
-                organization_id, license_reference, primary_contact, support_contact,
-                created_by, updated_by
-            )
-            select id, %s, %s, %s, %s, %s from new_org
-            returning id, organization_id, application_status, operational_status,
-                      created_at, updated_at
-        ),
-        new_membership as (
-            insert into app.organization_members (
-                organization_id, profile_id, role_id, status, activated_at, created_by, updated_by
-            )
-            select new_org.id, %s, applicant_role.id, 'active', now(), %s, %s
-              from new_org cross join applicant_role
-            returning organization_id
-        )
-        select p.id, p.organization_id, o.display_name as organization_name,
-               p.application_status, p.operational_status, p.created_at, p.updated_at
-          from new_partner p
-          join new_org o on o.id = p.organization_id
-          join new_membership m on m.organization_id = p.organization_id
-        """,
-        (
-            legal_name, display_name, registration_number, actor_id, actor_id, actor_id,
-            license_reference, primary_contact, support_contact, actor_id, actor_id,
-            actor_id, actor_id, actor_id,
-        ),
+        "select app.register_organization(%s, %s, %s, %s) as organization_id",
+        ("isp", legal_name, display_name, registration_number),
     )
-    row = await cursor.fetchone()
-    if row is None:
+    organization = await cursor.fetchone()
+    if organization is None:
         from app.core.errors import Conflict
-        raise Conflict(
-            "ISP applicant role is not configured for registration.",
-            code="ROLE_CONFIGURATION_MISSING",
+        raise Conflict("The ISP organization could not be registered.", code="ORGANIZATION_REGISTRATION_FAILED")
+    organization_id = organization["organization_id"]
+    cursor = await conn.execute(
+        """
+        insert into partner.isp_partners (
+            organization_id, license_reference, primary_contact, support_contact,
+            created_by, updated_by
         )
-    return row
+        values (%s, %s, %s, %s, %s, %s)
+        returning id, organization_id, application_status, operational_status,
+                  created_at, updated_at
+        """,
+        (organization_id, license_reference, primary_contact, support_contact, actor_id, actor_id),
+    )
+    partner = await cursor.fetchone()
+    if partner is None:
+        from app.core.errors import Conflict
+        raise Conflict("The ISP application could not be created.", code="ISP_APPLICATION_CREATE_FAILED")
+    cursor = await conn.execute(
+        "select display_name from app.organizations where id = %s",
+        (organization_id,),
+    )
+    org = await cursor.fetchone()
+    return {**partner, "organization_name": org["display_name"]}
 
 
 async def list_own_applications(
