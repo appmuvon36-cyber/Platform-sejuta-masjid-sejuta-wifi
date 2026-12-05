@@ -16,8 +16,8 @@ from app.modules.mosque.schemas import (
     CampaignCreateRequest,
     CampaignDetailView,
     CampaignUpdateRequest,
-    CampaignView,
     EligibilityAreasRequest,
+    MosqueCampaignView,
     MosqueMembershipView,
     MosqueProfile,
     MosqueRegistrationRequest,
@@ -116,7 +116,7 @@ async def remove_board_member(
 @router.get("/mosques/{mosque_id}/campaigns")
 async def list_campaigns(
     mosque_id: uuid.UUID, services: ServicesDep, actor: ActorDep
-) -> Envelope[list[CampaignView]]:
+) -> Envelope[list[MosqueCampaignView]]:
     return envelope(await service.list_campaigns(services, actor, mosque_id))
 
 

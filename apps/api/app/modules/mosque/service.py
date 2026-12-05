@@ -37,7 +37,7 @@ from app.modules.mosque.schemas import (
     CampaignDetailView,
     CampaignEventView,
     CampaignUpdateRequest,
-    CampaignView,
+    MosqueCampaignView,
     MosqueMembershipView,
     MosqueProfile,
     MosqueRegistrationRequest,
@@ -344,8 +344,8 @@ async def remove_board_member(
 # --- campaigns ----------------------------------------------------------------
 
 
-def _campaign(row: Row) -> CampaignView:
-    return CampaignView(**{name: row[name] for name in CampaignView.model_fields})
+def _campaign(row: Row) -> MosqueCampaignView:
+    return MosqueCampaignView(**{name: row[name] for name in MosqueCampaignView.model_fields})
 
 
 async def _campaign_detail(
@@ -375,7 +375,7 @@ async def _load_campaign_scope(
 
 async def list_campaigns(
     services: Services, actor: Actor, mosque_id: uuid.UUID
-) -> list[CampaignView]:
+) -> list[MosqueCampaignView]:
     async with services.db.transaction(actor.token.claims) as conn:
         await _load_mosque(conn, mosque_id)
         return [_campaign(r) for r in await repo.list_campaigns(conn, mosque_id)]

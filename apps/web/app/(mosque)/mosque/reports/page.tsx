@@ -6,7 +6,7 @@ import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/Api
 import { campaignStatusLabel, formatDate } from '@/lib/api/labels';
 import { useResource } from '@/lib/api/useResource';
 import { useApp } from '@/lib/store/AppContext';
-import { listMosqueCampaigns, type CampaignView, type MosqueProfile } from '@sejuta/api-client';
+import { listMosqueCampaigns, type MosqueCampaignView, type MosqueProfile } from '@sejuta/api-client';
 import { Download, Printer } from 'lucide-react';
 
 /** Quote a CSV cell and neutralise spreadsheet formula injection. */
@@ -18,7 +18,7 @@ function csvCell(value: string): string {
 function ReportsBody({ mosque }: { mosque: MosqueProfile }) {
   const { showToast } = useApp();
   const campaigns = useResource((signal) => listMosqueCampaigns(mosque.id, signal), [mosque.id]);
-  const items: CampaignView[] = campaigns.data ?? [];
+  const items: MosqueCampaignView[] = campaigns.data ?? [];
   const published = items.filter((c) => c.published_at !== null);
   const totalValid = published.reduce((sum, c) => sum + c.valid_interest_count, 0);
   const reached = published.filter((c) => c.target_reached_at !== null).length;

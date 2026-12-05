@@ -118,7 +118,7 @@ class CampaignSummary(BaseModel):
     area: AreaView
 
 
-class CampaignDetail(CampaignSummary):
+class PublicCampaignDetail(CampaignSummary):
     eligibility_areas: list[AreaView]
 
 
@@ -324,7 +324,7 @@ async def list_campaigns(
 @router.get("/campaigns/{campaign_ref}")
 async def campaign_detail(
     campaign_ref: Ref, request: Request, services: ServicesDep
-) -> Envelope[CampaignDetail]:
+) -> Envelope[PublicCampaignDetail]:
     await _throttle(services, request)
     async with services.db.transaction() as conn:
         row = await repo.get_campaign(conn, campaign_ref)
@@ -333,5 +333,5 @@ async def campaign_detail(
         areas = await repo.eligibility_areas(conn, row["campaign_id"])
     summary = _campaign_summary(row)
     return envelope(
-        CampaignDetail(**summary.model_dump(), eligibility_areas=[_area(a) for a in areas])
+        PublicCampaignDetail(**summary.model_dump(), eligibility_areas=[_area(a) for a in areas])
     )

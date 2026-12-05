@@ -1,7 +1,7 @@
 import { apiPage, apiRequest, query, type Page } from './http';
 import type {
   AreaItem,
-  CampaignDetail,
+  PublicCampaignDetail,
   CampaignSummary,
   MosqueDetail,
   MosqueSummary,
@@ -64,8 +64,8 @@ export function listPublicCampaigns(
   );
 }
 
-export function getPublicCampaign(ref: string, signal?: AbortSignal): Promise<CampaignDetail> {
-  return apiRequest<CampaignDetail>(`/public/campaigns/${encodeURIComponent(ref)}`, { signal });
+export function getPublicCampaign(ref: string, signal?: AbortSignal): Promise<PublicCampaignDetail> {
+  return apiRequest<PublicCampaignDetail>(`/public/campaigns/${encodeURIComponent(ref)}`, { signal });
 }
 
 export function listProvinces(signal?: AbortSignal): Promise<AreaItem[]> {

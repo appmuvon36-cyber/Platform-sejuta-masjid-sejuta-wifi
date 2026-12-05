@@ -7,7 +7,7 @@ import type {
   CampaignCreateRequest,
   CampaignDetailView,
   CampaignUpdateRequest,
-  CampaignView,
+  MosqueCampaignView,
   MosqueMembershipView,
   MosqueProfile,
   MosqueRegistrationRequest,
@@ -59,8 +59,8 @@ export function removeBoardMember(mosqueId: string, memberId: string): Promise<n
   return apiRequest<null>(`/mosques/${id(mosqueId)}/board-members/${id(memberId)}`, { method: 'DELETE' });
 }
 
-export function listMosqueCampaigns(mosqueId: string, signal?: AbortSignal): Promise<CampaignView[]> {
-  return apiRequest<CampaignView[]>(`/mosques/${id(mosqueId)}/campaigns`, { signal });
+export function listMosqueCampaigns(mosqueId: string, signal?: AbortSignal): Promise<MosqueCampaignView[]> {
+  return apiRequest<MosqueCampaignView[]>(`/mosques/${id(mosqueId)}/campaigns`, { signal });
 }
 
 export function createCampaign(mosqueId: string, body: CampaignCreateRequest): Promise<CampaignDetailView> {

@@ -152,7 +152,7 @@ class CampaignEventView(BaseModel):
     occurred_at: datetime
 
 
-class CampaignView(BaseModel):
+class MosqueCampaignView(BaseModel):
     id: uuid.UUID
     mosque_id: uuid.UUID
     slug: str
@@ -173,6 +173,6 @@ class CampaignView(BaseModel):
     editable: bool
 
 
-class CampaignDetailView(CampaignView):
+class CampaignDetailView(MosqueCampaignView):
     eligibility_areas: list[AreaView]
     events: list[CampaignEventView]

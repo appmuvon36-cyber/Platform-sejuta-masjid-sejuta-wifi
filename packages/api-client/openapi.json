@@ -2666,6 +2666,34 @@
         "title": "CampaignCreateRequest",
         "type": "object"
       },
+      "CampaignDetail": {
+        "properties": {
+          "campaign": {
+            "$ref": "#/components/schemas/CampaignView"
+          },
+          "creatives": {
+            "items": {
+              "$ref": "#/components/schemas/CreativeView"
+            },
+            "title": "Creatives",
+            "type": "array"
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignPlacementView"
+            },
+            "title": "Placements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "campaign",
+          "creatives",
+          "placements"
+        ],
+        "title": "CampaignDetail",
+        "type": "object"
+      },
       "CampaignDetailView": {
         "properties": {
           "approved_at": {
@@ -3245,6 +3273,193 @@
         "title": "CampaignUpdateRequest",
         "type": "object"
       },
+      "CampaignView": {
+        "properties": {
+          "advertiser_id": {
+            "format": "uuid",
+            "title": "Advertiser Id",
+            "type": "string"
+          },
+          "advertiser_name": {
+            "title": "Advertiser Name",
+            "type": "string"
+          },
+          "advertiser_verified": {
+            "title": "Advertiser Verified",
+            "type": "boolean"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "budget": {
+            "title": "Budget",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/CampaignMetrics"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "objective": {
+            "enum": [
+              "awareness",
+              "traffic",
+              "announcement"
+            ],
+            "title": "Objective",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note"
+          },
+          "sponsored_label": {
+            "title": "Sponsored Label",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "in_review",
+              "changes_required",
+              "approved",
+              "published",
+              "paused",
+              "completed",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "submitted_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted By"
+          }
+        },
+        "required": [
+          "id",
+          "advertiser_id",
+          "advertiser_name",
+          "advertiser_verified",
+          "name",
+          "objective",
+          "status",
+          "start_at",
+          "end_at",
+          "budget",
+          "currency",
+          "sponsored_label",
+          "submitted_by",
+          "submitted_at",
+          "approved_by",
+          "approved_at",
+          "review_note",
+          "published_at",
+          "created_by",
+          "created_at",
+          "metrics"
+        ],
+        "title": "CampaignView",
+        "type": "object"
+      },
       "CategoryTotal": {
         "properties": {
           "amount": {
@@ -3746,6 +3961,22 @@
         "title": "Envelope[CampaignDetailView]",
         "type": "object"
       },
+      "Envelope_CampaignDetail_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CampaignDetail"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[CampaignDetail]",
+        "type": "object"
+      },
       "Envelope_ChallengeView_": {
         "properties": {
           "data": {
@@ -4016,6 +4247,22 @@
           "meta"
         ],
         "title": "Envelope[PublicArticleView]",
+        "type": "object"
+      },
+      "Envelope_PublicCampaignDetail_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PublicCampaignDetail"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[PublicCampaignDetail]",
         "type": "object"
       },
       "Envelope_SessionEstablished_": {
@@ -4382,6 +4629,26 @@
         "title": "Envelope[list[CampaignSummary]]",
         "type": "object"
       },
+      "Envelope_list_CampaignView__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignView"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[list[CampaignView]]",
+        "type": "object"
+      },
       "Envelope_list_ImpactReportView__": {
         "properties": {
           "data": {
@@ -4440,6 +4707,26 @@
           "meta"
         ],
         "title": "Envelope[list[JournalView]]",
+        "type": "object"
+      },
+      "Envelope_list_MosqueCampaignView__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/MosqueCampaignView"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[list[MosqueCampaignView]]",
         "type": "object"
       },
       "Envelope_list_MosqueMembershipView__": {
@@ -6003,6 +6290,162 @@
         "title": "MonthlyFlow",
         "type": "object"
       },
+      "MosqueCampaignView": {
+        "properties": {
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "collection_deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Deadline"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "editable": {
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mosque_id": {
+            "format": "uuid",
+            "title": "Mosque Id",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "target_interest_count": {
+            "title": "Target Interest Count",
+            "type": "integer"
+          },
+          "target_reached_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Reached At"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "valid_interest_count": {
+            "title": "Valid Interest Count",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "mosque_id",
+          "slug",
+          "title",
+          "summary",
+          "description",
+          "status",
+          "target_interest_count",
+          "valid_interest_count",
+          "submitted_at",
+          "approved_at",
+          "published_at",
+          "collection_deadline",
+          "target_reached_at",
+          "closed_at",
+          "created_at",
+          "version",
+          "editable"
+        ],
+        "title": "MosqueCampaignView",
+        "type": "object"
+      },
       "MosqueDetail": {
         "properties": {
           "address_line": {
@@ -7443,6 +7886,127 @@
           "published_at"
         ],
         "title": "PublicArticleView",
+        "type": "object"
+      },
+      "PublicCampaignDetail": {
+        "properties": {
+          "accepting_interest": {
+            "title": "Accepting Interest",
+            "type": "boolean"
+          },
+          "area": {
+            "$ref": "#/components/schemas/AreaView"
+          },
+          "collection_deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Deadline"
+          },
+          "eligibility_areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaView"
+            },
+            "title": "Eligibility Areas",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mosque_id": {
+            "format": "uuid",
+            "title": "Mosque Id",
+            "type": "string"
+          },
+          "mosque_name": {
+            "title": "Mosque Name",
+            "type": "string"
+          },
+          "mosque_slug": {
+            "title": "Mosque Slug",
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/CampaignProgress"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "target_reached_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Reached At"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "summary",
+          "status",
+          "published_at",
+          "collection_deadline",
+          "target_reached_at",
+          "progress",
+          "accepting_interest",
+          "mosque_id",
+          "mosque_slug",
+          "mosque_name",
+          "region",
+          "area",
+          "eligibility_areas"
+        ],
+        "title": "PublicCampaignDetail",
         "type": "object"
       },
       "PublicSponsorView": {
@@ -9689,570 +10253,6 @@
         ],
         "title": "VoidInvoice",
         "type": "object"
-      },
-      "app__core__envelope__Envelope_CampaignDetail___1": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/app__modules__public_catalog__router__CampaignDetail"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
-          }
-        },
-        "required": [
-          "data",
-          "meta"
-        ],
-        "title": "Envelope[CampaignDetail]",
-        "type": "object"
-      },
-      "app__core__envelope__Envelope_CampaignDetail___2": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/app__modules__advertising__schemas__CampaignDetail"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
-          }
-        },
-        "required": [
-          "data",
-          "meta"
-        ],
-        "title": "Envelope[CampaignDetail]",
-        "type": "object"
-      },
-      "app__core__envelope__Envelope_list_CampaignView____1": {
-        "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/app__modules__mosque__schemas__CampaignView"
-            },
-            "title": "Data",
-            "type": "array"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
-          }
-        },
-        "required": [
-          "data",
-          "meta"
-        ],
-        "title": "Envelope[list[CampaignView]]",
-        "type": "object"
-      },
-      "app__core__envelope__Envelope_list_CampaignView____2": {
-        "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/app__modules__advertising__schemas__CampaignView"
-            },
-            "title": "Data",
-            "type": "array"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
-          }
-        },
-        "required": [
-          "data",
-          "meta"
-        ],
-        "title": "Envelope[list[CampaignView]]",
-        "type": "object"
-      },
-      "app__modules__advertising__schemas__CampaignDetail": {
-        "properties": {
-          "campaign": {
-            "$ref": "#/components/schemas/app__modules__advertising__schemas__CampaignView"
-          },
-          "creatives": {
-            "items": {
-              "$ref": "#/components/schemas/CreativeView"
-            },
-            "title": "Creatives",
-            "type": "array"
-          },
-          "placements": {
-            "items": {
-              "$ref": "#/components/schemas/CampaignPlacementView"
-            },
-            "title": "Placements",
-            "type": "array"
-          }
-        },
-        "required": [
-          "campaign",
-          "creatives",
-          "placements"
-        ],
-        "title": "CampaignDetail",
-        "type": "object"
-      },
-      "app__modules__advertising__schemas__CampaignView": {
-        "properties": {
-          "advertiser_id": {
-            "format": "uuid",
-            "title": "Advertiser Id",
-            "type": "string"
-          },
-          "advertiser_name": {
-            "title": "Advertiser Name",
-            "type": "string"
-          },
-          "advertiser_verified": {
-            "title": "Advertiser Verified",
-            "type": "boolean"
-          },
-          "approved_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approved At"
-          },
-          "approved_by": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approved By"
-          },
-          "budget": {
-            "title": "Budget",
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "created_by": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created By"
-          },
-          "currency": {
-            "title": "Currency",
-            "type": "string"
-          },
-          "end_at": {
-            "format": "date-time",
-            "title": "End At",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "metrics": {
-            "$ref": "#/components/schemas/CampaignMetrics"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "objective": {
-            "enum": [
-              "awareness",
-              "traffic",
-              "announcement"
-            ],
-            "title": "Objective",
-            "type": "string"
-          },
-          "published_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Published At"
-          },
-          "review_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Note"
-          },
-          "sponsored_label": {
-            "title": "Sponsored Label",
-            "type": "string"
-          },
-          "start_at": {
-            "format": "date-time",
-            "title": "Start At",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "draft",
-              "in_review",
-              "changes_required",
-              "approved",
-              "published",
-              "paused",
-              "completed",
-              "rejected"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "submitted_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Submitted At"
-          },
-          "submitted_by": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Submitted By"
-          }
-        },
-        "required": [
-          "id",
-          "advertiser_id",
-          "advertiser_name",
-          "advertiser_verified",
-          "name",
-          "objective",
-          "status",
-          "start_at",
-          "end_at",
-          "budget",
-          "currency",
-          "sponsored_label",
-          "submitted_by",
-          "submitted_at",
-          "approved_by",
-          "approved_at",
-          "review_note",
-          "published_at",
-          "created_by",
-          "created_at",
-          "metrics"
-        ],
-        "title": "CampaignView",
-        "type": "object"
-      },
-      "app__modules__mosque__schemas__CampaignView": {
-        "properties": {
-          "approved_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approved At"
-          },
-          "closed_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closed At"
-          },
-          "collection_deadline": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Collection Deadline"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "editable": {
-            "title": "Editable",
-            "type": "boolean"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "mosque_id": {
-            "format": "uuid",
-            "title": "Mosque Id",
-            "type": "string"
-          },
-          "published_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Published At"
-          },
-          "slug": {
-            "title": "Slug",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "submitted_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Submitted At"
-          },
-          "summary": {
-            "title": "Summary",
-            "type": "string"
-          },
-          "target_interest_count": {
-            "title": "Target Interest Count",
-            "type": "integer"
-          },
-          "target_reached_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Reached At"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "valid_interest_count": {
-            "title": "Valid Interest Count",
-            "type": "integer"
-          },
-          "version": {
-            "title": "Version",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "mosque_id",
-          "slug",
-          "title",
-          "summary",
-          "description",
-          "status",
-          "target_interest_count",
-          "valid_interest_count",
-          "submitted_at",
-          "approved_at",
-          "published_at",
-          "collection_deadline",
-          "target_reached_at",
-          "closed_at",
-          "created_at",
-          "version",
-          "editable"
-        ],
-        "title": "CampaignView",
-        "type": "object"
-      },
-      "app__modules__public_catalog__router__CampaignDetail": {
-        "properties": {
-          "accepting_interest": {
-            "title": "Accepting Interest",
-            "type": "boolean"
-          },
-          "area": {
-            "$ref": "#/components/schemas/AreaView"
-          },
-          "collection_deadline": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Collection Deadline"
-          },
-          "eligibility_areas": {
-            "items": {
-              "$ref": "#/components/schemas/AreaView"
-            },
-            "title": "Eligibility Areas",
-            "type": "array"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "mosque_id": {
-            "format": "uuid",
-            "title": "Mosque Id",
-            "type": "string"
-          },
-          "mosque_name": {
-            "title": "Mosque Name",
-            "type": "string"
-          },
-          "mosque_slug": {
-            "title": "Mosque Slug",
-            "type": "string"
-          },
-          "progress": {
-            "$ref": "#/components/schemas/CampaignProgress"
-          },
-          "published_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Published At"
-          },
-          "region": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RegionRef"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "slug": {
-            "title": "Slug",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "summary": {
-            "title": "Summary",
-            "type": "string"
-          },
-          "target_reached_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Reached At"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "slug",
-          "title",
-          "summary",
-          "status",
-          "published_at",
-          "collection_deadline",
-          "target_reached_at",
-          "progress",
-          "accepting_interest",
-          "mosque_id",
-          "mosque_slug",
-          "mosque_name",
-          "region",
-          "area",
-          "eligibility_areas"
-        ],
-        "title": "CampaignDetail",
-        "type": "object"
       }
     }
   },
@@ -10315,7 +10315,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_list_CampaignView____2"
+                  "$ref": "#/components/schemas/Envelope_list_CampaignView__"
                 }
               }
             },
@@ -10484,7 +10484,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_CampaignDetail___2"
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
                 }
               }
             },
@@ -10657,7 +10657,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_CampaignDetail___2"
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
                 }
               }
             },
@@ -10838,7 +10838,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_CampaignDetail___2"
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
                 }
               }
             },
@@ -11011,7 +11011,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_CampaignDetail___2"
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
                 }
               }
             },
@@ -11184,7 +11184,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_CampaignDetail___2"
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
                 }
               }
             },
@@ -11365,7 +11365,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_CampaignDetail___2"
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
                 }
               }
             },
@@ -11538,7 +11538,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_CampaignDetail___2"
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
                 }
               }
             },
@@ -11721,7 +11721,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_CampaignDetail___2"
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
                 }
               }
             },
@@ -11894,7 +11894,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_CampaignDetail___2"
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
                 }
               }
             },
@@ -12077,7 +12077,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_CampaignDetail___2"
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
                 }
               }
             },
@@ -12250,7 +12250,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_CampaignDetail___2"
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
                 }
               }
             },
@@ -12433,7 +12433,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_CampaignDetail___2"
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
                 }
               }
             },
@@ -12606,7 +12606,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_CampaignDetail___2"
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
                 }
               }
             },
@@ -28739,7 +28739,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_list_CampaignView____1"
+                  "$ref": "#/components/schemas/Envelope_list_MosqueCampaignView__"
                 }
               }
             },
@@ -30969,7 +30969,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__core__envelope__Envelope_CampaignDetail___1"
+                  "$ref": "#/components/schemas/Envelope_PublicCampaignDetail_"
                 }
               }
             },

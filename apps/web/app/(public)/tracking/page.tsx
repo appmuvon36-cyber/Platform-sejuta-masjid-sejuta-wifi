@@ -4,7 +4,7 @@ import { PublicShell } from '@/components/portal/PublicShell';
 import { formatDate, interestStatusLabel } from '@/lib/api/labels';
 import { apiErrorMessage } from '@/lib/api/messages';
 import { REFERENCE_PATTERN, useStoredReceipt } from '@/lib/api/receipt';
-import { getInterestStatus, getPublicCampaign, type CampaignDetail, type InterestStatus } from '@sejuta/api-client';
+import { getInterestStatus, getPublicCampaign, type PublicCampaignDetail, type InterestStatus } from '@sejuta/api-client';
 import { CampaignProgress } from '@sejuta/ui/CampaignProgress';
 import { AlertCircle, Check, Info, Search } from 'lucide-react';
 import Link from 'next/link';
@@ -17,7 +17,7 @@ export default function TrackingPage() {
   const [typed, setTyped] = useState<string | null>(null);
   const lookup = typed ?? receipt?.reference ?? '';
   const [result, setResult] = useState<InterestStatus | null>(null);
-  const [campaign, setCampaign] = useState<CampaignDetail | null>(null);
+  const [campaign, setCampaign] = useState<PublicCampaignDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
