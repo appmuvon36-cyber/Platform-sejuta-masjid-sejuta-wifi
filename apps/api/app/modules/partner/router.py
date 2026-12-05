@@ -201,7 +201,8 @@ async def upload_isp_document(
     )
     object_path = f"isp/{partner_id}/{uuid.uuid4()}.{upload.extension}"
     await services.storage.upload(
-        ISP_DOCUMENTS_BUCKET, object_path, upload.data, upload.mime_type
+        ISP_DOCUMENTS_BUCKET, object_path, upload.data, upload.mime_type,
+        cache_control="max-age=0",
     )
     try:
         async with services.db.transaction(actor.token.claims) as conn:
