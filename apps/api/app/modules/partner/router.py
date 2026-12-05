@@ -21,8 +21,8 @@ from app.modules.identity.dependencies import (
     require_permission,
     require_recent_mfa,
 )
-from app.modules.partner import service
 from app.modules.partner import repository as partner_repository
+from app.modules.partner import service
 from app.modules.partner.schemas import (
     IspJobDecline,
     IspJobSchedule,
