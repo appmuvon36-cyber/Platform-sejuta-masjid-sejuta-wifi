@@ -467,3 +467,18 @@ async def list_provider_candidates(
         (campaign_id,),
     )
     return list(await cursor.fetchall())
+
+
+async def get_campaign_allocation_scope(
+    conn: AsyncConnection[Row], campaign_id: UUID
+) -> dict[str, Any] | None:
+    cursor = await conn.execute(
+        """
+        select c.id, c.status, m.region_id
+          from campaign.campaigns c
+          join mosque.mosques m on m.id = c.mosque_id
+         where c.id = %s
+        """,
+        (campaign_id,),
+    )
+    return await cursor.fetchone()
