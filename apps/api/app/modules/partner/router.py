@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import uuid
 from typing import Annotated, Literal
+import uuid
 
 from fastapi import APIRouter, Depends, Query, Request, status
 
@@ -14,23 +14,29 @@ from app.core.storage import ISP_DOCUMENT_QUARANTINE_BUCKET
 from app.core.uploads import clean_filename, read_upload
 from app.modules.audit.service import record_success
 from app.modules.identity.actor import Actor
-from app.modules.identity.dependencies import ActorDep, ServicesDep, ensure_permission, require_permission, require_recent_mfa
+from app.modules.identity.dependencies import (
+    ActorDep,
+    ServicesDep,
+    ensure_permission,
+    require_permission,
+    require_recent_mfa,
+)
 from app.modules.partner import service
 from app.modules.partner.schemas import (
-    PartnerDecision,
-    PartnerDecisionResult,
-    PartnerRejection,
-    PartnerRegistryItem,
-    PartnerDocumentReview,
-    PartnerDocumentView,
-    PartnerApplicationCreate,
-    PartnerApplicationReceipt,
-    PartnerDocumentDownloadLink,
-    ProviderCandidateView,
-    IspJobView,
     IspJobDecline,
     IspJobSchedule,
     IspJobStatusChange,
+    IspJobView,
+    PartnerApplicationCreate,
+    PartnerApplicationReceipt,
+    PartnerDecision,
+    PartnerDecisionResult,
+    PartnerDocumentDownloadLink,
+    PartnerDocumentReview,
+    PartnerDocumentView,
+    PartnerRegistryItem,
+    PartnerRejection,
+    ProviderCandidateView,
 )
 
 router = APIRouter(prefix="/admin/isp", tags=["isp-registry"])
@@ -417,7 +423,10 @@ async def download_isp_document(
         )
     if document["scan_status"] != "clean" or document["storage_bucket"] != "isp-documents":
         from app.core.errors import Conflict
-        raise Conflict("The document is not available until malware scanning is complete.", code="DOCUMENT_SCAN_REQUIRED")
+        raise Conflict(
+            "The document is not available until malware scanning is complete.",
+            code="DOCUMENT_SCAN_REQUIRED",
+        )
     signed = await services.storage.signed_url(
         document["storage_bucket"], document["storage_object_path"], expires_in=120
     )
