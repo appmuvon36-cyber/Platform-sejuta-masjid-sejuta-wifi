@@ -55,3 +55,14 @@ Read-only repository, branch, migration-history, schema metadata and Railway ser
 ## Next priority
 
 Review the non-destructive migration, provision a private ClamAV endpoint and dedicated Railway worker service, then complete static validation and worker deployment readiness before proceeding to ISP capacity/SLA and conflict-of-interest evidence.
+
+
+## Follow-up static hardening — c2ccff1f
+
+- Corrected ClamAV `zINSTREAM` response framing: the worker now reads the null-terminated response rather than waiting for a newline.
+- Bounded Storage response streaming to the 20 MiB upload limit, avoiding unbounded in-memory response reads.
+- Restricted worker object paths to the exact ISP UUID object layout.
+- Removed the unused `isp.document.uploaded` outbox event and made the document repository emit the single `isp.document.scan_requested` event in the same metadata transaction. This prevents orphan events and keeps scanning dispatch atomic.
+- Removed a duplicate quarantine bucket constant.
+- Static source review found that the applied runtime-role migration leaves `smsw_worker` as NOLOGIN while the scanner verifies it as its session login. Added a forward migration to enable the dedicated login; a password must still be provisioned out-of-band. No migration was applied.
+- No real upload, ClamAV scan, worker execution, staging database, or production mutation was run.

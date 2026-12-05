@@ -137,3 +137,8 @@ uv run python -m app.workers.isp_document_scanner
 ```
 
 The worker requires a dedicated smsw_worker database login, private Supabase Storage credentials, and a reachable ClamAV daemon. Configure SMSW_WORKER_DATABASE_URL, SMSW_SUPABASE_URL, SMSW_SUPABASE_SECRET_KEY, SMSW_CLAMD_HOST, and optionally SMSW_CLAMD_PORT, SMSW_WORKER_ID, SMSW_WORKER_POLL_SECONDS, and SMSW_WORKER_BATCH_SIZE. Do not run this worker until the ISP document scanning migration is applied and the private quarantine bucket, role grants, and RLS policies are verified. It claims only ISP document scan events and does not consume other outbox event types.
+
+
+### Scanner database login provisioning
+
+The scanner's database session login is `smsw_worker`, which is a `NOINHERIT` / `NOBYPASSRLS` member of `worker_runtime`. Apply the forward migration `20261205180200_isp_worker_login_provisioning.sql` only after review/approval, then provision a strong password for `smsw_worker` through the secured Supabase database control plane. Put the resulting connection string only in Railway's `SMSW_WORKER_DATABASE_URL` secret. The worker checks both `session_user = smsw_worker` and `current_user = worker_runtime`; it will fail closed if either identity or RLS bypass setting is wrong.
