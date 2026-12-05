@@ -294,6 +294,27 @@ A consent withdrawal must trigger a policy evaluation for downstream processing 
 
 ISP registration does not grant access to household records or work orders. Partner approval and operational assignment are separate controls.
 
+### 6.1 Implemented onboarding and document API details
+
+The initial application submission requires an authenticated Supabase session. The API creates the ISP organization through `app.register_organization`, creates its `partner.isp_partners` record, and grants the submitting profile the `isp_applicant` organization membership. It does not create an ISP operational account or activate the partner.
+
+| Method | Endpoint | Purpose | Access |
+|---|---|---|---|
+| GET | `/isp/applications` | List the current actor's own ISP applications | Authenticated applicant/member |
+| POST | `/isp/applications` | Create an ISP application in draft state | Authenticated applicant |
+| POST | `/isp/applications/{application_id}/submit` | Submit draft/changes-required application after required document uploads | Own ISP applicant; idempotent |
+| POST | `/admin/isp/applications/{application_id}/start-review` | Move submitted application into review | `isp_partner.review`; idempotent |
+| GET | `/admin/isp/partners/{partner_id}/documents` | Read own document metadata or reviewer metadata | Own ISP applicant or document reviewer |
+| POST | `/admin/isp/partners/{partner_id}/documents` | Upload legal document bytes and metadata | Own ISP applicant; rate-limited |
+| POST | `/admin/isp/partners/{partner_id}/documents/{document_id}/download` | Issue a 120-second signed URL for a private document | Own ISP applicant or document reviewer |
+| POST | `/admin/isp/partners/{partner_id}/documents/{document_id}/review` | Approve/reject/expire document after scan gate | `isp_partner.document.review`; step-up MFA; idempotent |
+
+The required submission document categories are deed of establishment, business license, and telecom license. Uploads are bounded, MIME-sniffed, SHA-256 hashed, and stored in the private `isp-documents` bucket. Browser clients never receive a Storage service key. Signed URLs expire after two minutes.
+
+A document may be approved only when `scan_status = clean`, and the uploader cannot review their own document. ISP approval requires all uploaded documents to be reviewed and clean, plus the three required categories to be approved and not expired. Until a malware-scanning worker is configured and operational, uploaded documents remain pending and approval fails closed.
+
+Partner approval is independent from operational activation. The database trigger records the approval timestamp and approver; the API generates a platform partner code. Approval does not activate the ISP or grant assignments.
+
 ---
 
 ## 7. Provider selection, allocation and assigned jobs
