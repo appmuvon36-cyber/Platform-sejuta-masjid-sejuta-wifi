@@ -125,7 +125,6 @@ async def set_partner_decision(
     *,
     partner_id: UUID,
     status: str,
-    actor_id: UUID,
     reason_code: str,
     reason: str | None,
     partner_code: str | None,
@@ -140,11 +139,11 @@ async def set_partner_decision(
            set application_status = %s,
                status_reason_code = %s,
                review_note = %s,
-               partner_code = coalesce(partner_code, %s),
+               partner_code = coalesce(partner_code, %s)
          where id = %s
          returning id, application_status, operational_status, approval_at, updated_at
         """,
-        (status, reason_code, reason, partner_code, actor_id, partner_id),
+        (status, reason_code, reason, partner_code, partner_id),
     )
     return await cursor.fetchone()
 
@@ -354,7 +353,7 @@ async def submit_application_for_review(
 
 
 async def start_application_review(
-    conn: AsyncConnection[Row], *, partner_id: UUID, actor_id: UUID
+    conn: AsyncConnection[Row], *, partner_id: UUID
 ) -> dict[str, Any]:
     cursor = await conn.execute(
         "select application_status from partner.isp_partners where id = %s for update",
