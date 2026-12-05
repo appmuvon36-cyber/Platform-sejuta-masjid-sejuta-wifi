@@ -63,7 +63,7 @@ export default function CaraKerjaPage() {
         <div className="rounded-2xl bg-sky-50 dark:bg-[#0F1F3A] border border-sky-200 dark:border-[#1E3A5F] p-4 flex items-start gap-3 text-xs sm:text-sm">
           <FileText className="w-5 h-5 text-[#1769C2] shrink-0 mt-0.5" />
           <p className="text-[#172033] dark:text-slate-200 leading-relaxed">
-            <strong>Perlindungan Privasi Data:</strong> Pengurus masjid tidak melihat nama, nomor WhatsApp, ataupun titik lokasi persis rumah Anda. Data hanya dibuka kepada ISP mitra yang ditugaskan secara resmi sesuai persetujuan Anda.
+            <strong>Perlindungan Privasi Data:</strong> Pengurus masjid tidak melihat nama, nomor WhatsApp, ataupun titik lokasi persis rumah Anda. Data hanya dikelola tim resmi platform dan tidak diteruskan ke ISP atau pihak lain.
           </p>
         </div>
 

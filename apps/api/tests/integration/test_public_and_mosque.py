@@ -59,7 +59,6 @@ def _interest(
         "consents": consents
         or {
             "platform_processing": True,
-            "provider_contact_if_assigned": True,
             "program_updates": False,
         },
         "campaign_terms_acknowledged": True,
@@ -127,15 +126,15 @@ async def test_interest_submission_is_encrypted_deduplicated_and_receipted(
     fixture = _published(world)
     path = f"/api/v1/public/campaigns/{fixture['campaign_id']}/household-interests"
 
-    # Notice v1.0 and its purposes are published by migration 0016c (ADR 0002).
+    # Notice v2.0 replaces the retired v1.0: household data stays with the
+    # platform team, so platform processing is the only required purpose (ADR 0003).
     notice = (await api.get("/api/v1/privacy/notices/current")).json()["data"]
     version = notice["version"]
-    assert version == "1.0"
-    assert sorted(p["purpose_code"] for p in notice["purposes"] if p["required"]) == [
-        "platform_processing",
-        "provider_contact_if_assigned",
-    ]
-    stale = await api.post(path, json=_interest("0.9", phone="081200000009"))
+    assert version == "2.0"
+    required = [p["purpose_code"] for p in notice["purposes"] if p["required"]]
+    assert required == ["platform_processing"]
+    assert "provider_contact_if_assigned" not in {p["purpose_code"] for p in notice["purposes"]}
+    stale = await api.post(path, json=_interest("1.0", phone="081200000009"))
     assert stale.status_code == 422
     assert stale.json()["error"]["code"] == "NOTICE_VERSION_INVALID"
 
@@ -149,7 +148,7 @@ async def test_interest_submission_is_encrypted_deduplicated_and_receipted(
         json=_interest(
             version,
             phone="081200000001",
-            consents={"platform_processing": False, "provider_contact_if_assigned": True},
+            consents={"platform_processing": False, "program_updates": True},
         ),
     )
     assert missing_consent.status_code == 422
@@ -195,7 +194,7 @@ async def test_interest_submission_is_encrypted_deduplicated_and_receipted(
         "select count(*) from privacy.consent_records r"
         " join household.interest_forms f on f.id = r.interest_form_id where f.campaign_id = %s",
         (fixture["campaign_id"],),
-    ) == [(2,)]  # only the granted purposes
+    ) == [(1,)]  # only the granted purpose (platform processing)
 
     receipt = await api.get(f"/api/v1/public/household-interests/{reference}")
     assert receipt.status_code == 200

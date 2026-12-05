@@ -63,7 +63,7 @@ const INTEREST_LABELS: Record<string, string> = {
   valid: 'Valid & Terhitung',
   invalid: 'Tidak Memenuhi Syarat',
   withdrawn: 'Ditarik Pemohon',
-  referred: 'Diteruskan ke ISP Mitra',
+  contacted: 'Sudah Dihubungi Tim Platform',
   converted: 'Berlangganan',
   closed: 'Selesai',
 };

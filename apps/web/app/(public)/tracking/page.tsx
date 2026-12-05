@@ -10,7 +10,7 @@ import { AlertCircle, Check, Info, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
-const COUNTED = new Set(['valid', 'referred', 'converted']);
+const COUNTED = new Set(['valid', 'contacted', 'converted']);
 
 export default function TrackingPage() {
   const { receipt } = useStoredReceipt();
@@ -66,8 +66,8 @@ export default function TrackingPage() {
         },
         {
           label: 'Dihubungi untuk Pemasangan',
-          detail: 'Tim Super Admin atau ISP mitra akan menghubungi Anda setelah target tercapai.',
-          done: result.status === 'referred' || result.status === 'converted',
+          detail: 'Tim resmi platform akan menghubungi Anda di luar platform setelah target tercapai.',
+          done: result.status === 'contacted' || result.status === 'converted',
         },
       ]
     : [];
