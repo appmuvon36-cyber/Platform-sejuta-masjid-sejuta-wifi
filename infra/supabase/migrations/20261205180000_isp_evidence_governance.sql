@@ -124,8 +124,12 @@ alter table partner.isp_capacity_records enable row level security;
 alter table partner.isp_sla_metrics enable row level security;
 alter table partner.isp_conflict_disclosures enable row level security;
 
-grant select, insert on partner.isp_capacity_records to api_runtime;
-grant update (max_concurrent_installations, committed_installations, average_installation_lead_days,
+grant select on partner.isp_capacity_records to api_runtime;
+grant insert (isp_partner_id, coverage_zone_id, period_start, period_end,
+              max_concurrent_installations, average_installation_lead_days,
+              evidence_document_id, status, created_by)
+  on partner.isp_capacity_records to api_runtime;
+grant update (max_concurrent_installations, average_installation_lead_days,
               evidence_document_id, period_start, period_end)
   on partner.isp_capacity_records to api_runtime;
 grant update (status, verified_by, verified_at)
@@ -151,7 +155,11 @@ create policy isp_capacity_update on partner.isp_capacity_records for update to 
         and verified_by = app.current_profile_id())
   );
 
-grant select, insert on partner.isp_sla_metrics to api_runtime;
+grant select on partner.isp_sla_metrics to api_runtime;
+grant insert (isp_partner_id, contract_id, period_start, period_end, valid_until,
+              uptime_percentage, response_time_p95_minutes, restoration_time_p95_minutes,
+              jobs_total, jobs_within_sla, evidence_document_id, status, created_by)
+  on partner.isp_sla_metrics to api_runtime;
 grant update (uptime_percentage, response_time_p95_minutes, restoration_time_p95_minutes,
               jobs_total, jobs_within_sla, evidence_document_id, period_start, period_end)
   on partner.isp_sla_metrics to api_runtime;
@@ -178,7 +186,10 @@ create policy isp_sla_update on partner.isp_sla_metrics for update to api_runtim
         and verified_by = app.current_profile_id())
   );
 
-grant select, insert on partner.isp_conflict_disclosures to api_runtime;
+grant select on partner.isp_conflict_disclosures to api_runtime;
+grant insert (isp_partner_id, campaign_id, conflict_types, related_party_reference,
+              disclosure_note, evidence_document_id, status, disclosed_by)
+  on partner.isp_conflict_disclosures to api_runtime;
 grant update (status, reviewed_by, reviewed_at, valid_until)
   on partner.isp_conflict_disclosures to api_runtime;
 create policy isp_conflict_select on partner.isp_conflict_disclosures for select to api_runtime
