@@ -225,10 +225,26 @@ export interface ProviderCandidateView {
   currency: string | null;
   contract_id: string | null;
   sla_reference_available: boolean;
+  minimum_uptime_percentage: string | null;
+  max_response_time_p95_minutes: number | null;
+  max_restoration_time_p95_minutes: number | null;
+  minimum_jobs_within_sla_percentage: string | null;
+  capacity_record_id: string | null;
+  max_concurrent_installations: number | null;
+  average_installation_lead_days: number | null;
+  active_installation_jobs: number;
+  capacity_evidence_available: boolean;
+  sla_metric_id: string | null;
+  uptime_percentage: string | null;
+  response_time_p95_minutes: number | null;
+  restoration_time_p95_minutes: number | null;
+  jobs_within_sla_percentage: string | null;
+  sla_evidence_available: boolean;
+  conflict_disclosure_status: 'pending' | 'cleared' | 'conflict_found' | 'recused' | null;
+  conflict_disclosure_valid_until: string | null;
   selection_eligible: boolean;
   blockers: string[];
 }
-
 export function getProviderCandidates(
   campaignId: string,
   signal?: AbortSignal,
