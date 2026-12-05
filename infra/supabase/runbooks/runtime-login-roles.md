@@ -132,3 +132,19 @@ alter role smsw_api nologin;
 ~~~
 
 After rotation, update the Railway secret and restart the API. Nologin disables new API database connections.
+
+
+## 5. Rate-limit maintenance privilege tightening
+
+The API now calls `app.purge_expired_rate_limit_counters()` rather than deleting
+from `app.rate_limit_counters` directly. Live metadata review found that the
+`api_runtime` role still has a direct DELETE table grant, so migration
+`20261205160000_revoke_rate_limit_direct_delete.sql` has been committed to
+remove that unnecessary privilege and assert that it is absent.
+
+**This migration has not been applied to Supabase production.** Apply it only
+after explicit owner approval through the normal migration procedure. It does
+not delete application data; it removes a database privilege. After approval
+and application, inspect the role grant metadata (read-only) to confirm that
+`api_runtime` no longer has direct DELETE on this table and retains EXECUTE on
+the narrowly scoped maintenance function.
