@@ -5,6 +5,12 @@
 alter table app.user_sessions
   add column active_organization_id uuid references app.organizations(id) on delete restrict;
 
+-- Context changes are only allowed through the audited SECURITY DEFINER API.
+-- The runtime may still touch session activity, MFA and revocation fields.
+revoke update on app.user_sessions from api_runtime;
+grant update (last_seen_at, mfa_verified_at, revoked_at, revoked_reason)
+  on app.user_sessions to api_runtime;
+
 create index user_sessions_active_organization_idx
   on app.user_sessions (active_organization_id)
   where active_organization_id is not null;

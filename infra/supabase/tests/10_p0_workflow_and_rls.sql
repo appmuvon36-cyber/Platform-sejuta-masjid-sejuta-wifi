@@ -810,6 +810,17 @@ select tests.ok(app.current_organization_id() = tests.id('org_isp_b')
                 'the same actor can switch context without merging ISP tenants');
 reset role;
 
+select tests.login(tests.id('isp_a_op'), tests.id('org_isp_a'));
+set role api_runtime;
+select tests.fails(
+  $query$update app.user_sessions
+      set active_organization_id = tests.id('org_isp_b')
+      where session_id = app.current_session_id()$query$,
+  'permission denied',
+  'runtime cannot change active organization outside the audited context function'
+);
+reset role;
+
 select tests.fails($query$select tests.login(tests.id('isp_a_op'), tests.id('org_isp_probe'))$query$,
                    'SESSION_ORGANIZATION_INVALID',
                    'a session cannot select an ISP organization without active membership');
