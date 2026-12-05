@@ -112,3 +112,26 @@ class PartnerApplicationReceipt(BaseModel):
 class PartnerDocumentDownloadLink(BaseModel):
     url: str
     expires_at: datetime
+
+
+class ProviderCandidateView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    partner_id: uuid.UUID
+    partner_code: str
+    organization_name: str
+    coverage_zone_id: uuid.UUID
+    coverage_source: Literal["isp_declared", "platform_survey", "isp_api"]
+    capacity_notes: str | None
+    package_id: uuid.UUID
+    package_code: str
+    package_name: str
+    download_speed_mbps: str
+    upload_speed_mbps: str
+    monthly_price: str
+    installation_fee: str
+    currency: str
+    contract_id: uuid.UUID
+    sla_reference_available: bool
+    selection_eligible: bool
+    blockers: list[str]
