@@ -173,7 +173,7 @@ docs/           Dokumen baseline, adr/, design-references/.
 - Setiap layar punya state **loading, empty, error, offline** yang jujur.
 - Pemeriksaan izin di UI hanya untuk tampilan; keputusan akhir selalu di API.
 - Tidak ada rahasia di variabel `NEXT_PUBLIC_*`.
-- Ikuti design system (PRD §10, Arsitektur §8) dan aksesibilitas WCAG 2.1 AA.
+- Ikuti design system (PRD §10, Arsitektur §8) dan aksesibilitas WCAG 2.2 AA (PRD §10.5 dan Arsitektur §8.4).
 
 ## 7. Keamanan
 
