@@ -384,3 +384,17 @@ async def start_application_review(
         (actor_id, partner_id),
     )
     return await cursor.fetchone()
+
+
+async def get_partner_document_storage(
+    conn: AsyncConnection[Row], partner_id: UUID, document_id: UUID
+) -> dict[str, Any] | None:
+    cursor = await conn.execute(
+        """
+        select storage_bucket, storage_object_path
+          from partner.isp_partner_documents
+         where isp_partner_id = %s and id = %s
+        """,
+        (partner_id, document_id),
+    )
+    return await cursor.fetchone()
