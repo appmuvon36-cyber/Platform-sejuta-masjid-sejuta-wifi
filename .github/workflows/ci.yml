@@ -34,6 +34,8 @@ jobs:
   api:
     name: API (ruff, mypy, pytest)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     services:
       # Disposable database for integration tests (real migrations + RLS). Never Supabase.
       postgres:
@@ -64,6 +66,14 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         working-directory: apps/api
         run: uv run mypy app scripts
+      - name: Refresh generated OpenAPI contract (main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.detect.outputs.present == 'true'
+        working-directory: apps/api
+        run: uv run python -m scripts.export_openapi
+      - name: Verify generated OpenAPI contract (pull request)
+        if: github.event_name == 'pull_request' && steps.detect.outputs.present == 'true'
+        working-directory: apps/api
+        run: uv run python -m scripts.export_openapi --check
       - name: Test
         if: steps.detect.outputs.present == 'true'
         working-directory: apps/api
@@ -77,6 +87,18 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
         run: infra/supabase/tests/run.sh
+      - name: Commit generated OpenAPI contract (main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.detect.outputs.present == 'true'
+        run: |
+          git add packages/api-client/openapi.json packages/api-client/src/generated.ts
+          if git diff --cached --quiet; then
+            echo "Generated API contract is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(api-client): refresh generated OpenAPI contract"
+          git push
 
   secrets:
     name: Secret scan (gitleaks)
