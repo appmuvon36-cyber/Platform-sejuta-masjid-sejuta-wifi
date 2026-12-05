@@ -368,9 +368,7 @@ async def select_active_organization(
             code="ORGANIZATION_CONTEXT_INVALID",
         )
     token = _require_token(request)
-    refreshed = await resolve_actor(
-        request, services, token, via_cookie=actor.via_cookie
-    )
+    refreshed = await resolve_actor(request, services, token, via_cookie=actor.via_cookie)
     return await build_me(services, refreshed, token)
 
 

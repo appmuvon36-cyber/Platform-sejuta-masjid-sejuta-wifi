@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import uuid
 
+import uuid
+
 import httpx
 
 from tests.integration.conftest import World, pytestmark  # noqa: F401
@@ -231,7 +233,6 @@ async def test_account_rate_limit(api: httpx.AsyncClient, world: World) -> None:
     assert int(limited.headers["retry-after"]) > 0
 
 
-
 async def test_isp_session_organization_context_is_session_bound_and_audited(
     api: httpx.AsyncClient, world: World
 ) -> None:
@@ -262,9 +263,7 @@ async def test_isp_session_organization_context_is_session_bound_and_audited(
     assert initial["actor"]["active_organization_id"] is None
     assert initial["capabilities"] == []
 
-    selected = await api.put(
-        f"/api/v1/auth/session/organization/{org_a}", headers=_csrf(api)
-    )
+    selected = await api.put(f"/api/v1/auth/session/organization/{org_a}", headers=_csrf(api))
     assert selected.status_code == 200, selected.text
     selected_me = selected.json()["data"]
     assert selected_me["actor"]["active_organization_id"] == str(org_a)

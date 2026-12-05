@@ -236,3 +236,14 @@ create policy jobs_update on dispatch.service_jobs for update to api_runtime
          or dispatch.isp_can_execute_job(id))
   with check (app.has_permission('job.assignment.create') or app.has_permission('job.evidence.review')
               or dispatch.isp_can_execute_job(id));
+
+
+-- The event trigger itself executes as its owner. Application API roles do not
+-- need direct EXECUTE on this SECURITY DEFINER event-trigger function.
+do $migration$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    execute 'revoke execute on function public.rls_auto_enable() from anon, authenticated, service_role';
+  end if;
+end
+$migration$;

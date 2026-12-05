@@ -93,7 +93,6 @@ def test_privileged_role_needs_aal2() -> None:
     assert not aal2.blocked_by_mfa("audit_event.read")
 
 
-
 def test_isp_membership_grants_require_one_session_organization_context() -> None:
     perms = [
         ("isp_admin", "isp_profile.update_own", True),
