@@ -11,6 +11,8 @@ on conflict (id) do nothing;
 
 -- The worker may read only ISP document metadata and may update only scan/storage
 -- bookkeeping. It cannot review documents or access other partner domains.
+grant usage on schema partner to worker_runtime;
+grant execute on function audit.record(text, text, uuid, text, text, jsonb) to worker_runtime;
 grant select on partner.isp_partner_documents to worker_runtime;
 grant update (scan_status, storage_bucket, storage_object_path)
   on partner.isp_partner_documents to worker_runtime;
@@ -23,8 +25,8 @@ create policy isp_documents_worker_update
   on partner.isp_partner_documents for update to worker_runtime
   using (storage_bucket in ('isp-document-quarantine', 'isp-documents')
          and scan_status = 'pending')
-  with check (storage_bucket = 'isp-documents'
-              and scan_status in ('clean', 'pending'));
+  with check (storage_bucket in ('isp-document-quarantine', 'isp-documents')
+              and scan_status in ('clean', 'infected'));
 
 -- No direct Storage object access is granted to anon/authenticated. FastAPI and
 -- the dedicated worker use server-side credentials and short-lived signed URLs.
