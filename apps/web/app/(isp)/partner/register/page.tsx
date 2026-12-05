@@ -8,7 +8,7 @@ import {
   uploadIspPartnerDocument,
   type PartnerApplicationReceipt,
   type PartnerDocumentType,
-} from '@sejuta/api-client/partner';
+} from '@sejuta/api-client';
 import { AlertCircle, ArrowLeft, Building2, CheckCircle2, FileText, Loader2, UploadCloud } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -153,7 +153,7 @@ export default function IspRegisterPage() {
               <div className="space-y-3">
                 <div>
                   <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Dokumen Legalitas</h2>
-                  <p className="text-xs text-[#5B6474] dark:text-slate-400">PDF, JPEG atau PNG. Maksimal 20 MB per dokumen.</p>
+                  <p className="text-xs text-[#5B6474] dark:text-slate-400">PDF, JPEG atau PNG. Maksimal 10 MB per dokumen.</p>
                 </div>
                 {REQUIRED_DOCUMENTS.map((document) => (
                   <label key={document.type} className="block rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] p-3 space-y-2">
