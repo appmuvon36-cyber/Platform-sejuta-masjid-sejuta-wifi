@@ -11,8 +11,19 @@ do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
 end
 $$;
+
+
+-- Model Supabase's SECURITY DEFINER event-trigger function so migration tests
+-- verify that the default PUBLIC EXECUTE grant is removed.
+create or replace function public.rls_auto_enable()
+returns event_trigger
+language plpgsql
+security definer
+set search_path = ''
+as $ begin return; end $;
 
 -- Supabase Storage bucket registry (columns used by the migrations).
 create schema if not exists storage;
