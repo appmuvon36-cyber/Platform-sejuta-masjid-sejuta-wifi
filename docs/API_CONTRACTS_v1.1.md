@@ -302,18 +302,24 @@ The initial application submission requires an authenticated Supabase session. T
 |---|---|---|---|
 | GET | `/isp/applications` | List the current actor's own ISP applications | Authenticated applicant/member |
 | POST | `/isp/applications` | Create an ISP application in draft state | Authenticated applicant |
-| POST | `/isp/applications/{application_id}/submit` | Submit draft/changes-required application after required document uploads | Own ISP applicant; idempotent |
+| POST | `/isp/applications/{application_id}/submit` | Submit draft/changes-required application | Own ISP applicant; idempotent |
+| GET | `/admin/isp/applications` | Review queue | `isp_partner.review` |
 | POST | `/admin/isp/applications/{application_id}/start-review` | Move submitted application into review | `isp_partner.review`; idempotent |
-| GET | `/admin/isp/partners/{partner_id}/documents` | Read own document metadata or reviewer metadata | Own ISP applicant or document reviewer |
+| POST | `/admin/isp/applications/{application_id}/approve` | Approve partner after independent document review | `isp_partner.approve`; step-up MFA |
+| POST | `/admin/isp/applications/{application_id}/reject` | Reject with reason | `isp_partner.approve`; step-up MFA |
+| GET | `/admin/isp/partners/{partner_id}/documents` | Read document metadata | Own ISP applicant or document reviewer |
 | POST | `/admin/isp/partners/{partner_id}/documents` | Upload legal document bytes and metadata | Own ISP applicant; rate-limited |
-| POST | `/admin/isp/partners/{partner_id}/documents/{document_id}/download` | Issue a 120-second signed URL for a private document | Own ISP applicant or document reviewer |
-| POST | `/admin/isp/partners/{partner_id}/documents/{document_id}/review` | Approve/reject/expire document after scan gate | `isp_partner.document.review`; step-up MFA; idempotent |
+| POST | `/admin/isp/partners/{partner_id}/documents/{document_id}/download` | Issue a 120-second signed URL | Own ISP applicant or document reviewer; clean scan only |
+| POST | `/admin/isp/partners/{partner_id}/documents/{document_id}/review` | Approve/reject/expire document | `isp_partner.document.review`; step-up MFA; idempotent |
 
-The required submission document categories are deed of establishment, business license, and telecom license. Uploads are bounded, MIME-sniffed, SHA-256 hashed, and stored in the private `isp-documents` bucket. Browser clients never receive a Storage service key. Signed URLs expire after two minutes.
+The three required submission categories are deed of establishment, business license, and telecom license. The API validates bounded request size, declared MIME type against file signatures, filename, and SHA-256. New bytes are written only to the private `isp-document-quarantine` bucket. Metadata insertion and the `isp.document.uploaded` outbox event are committed in the same database transaction.
 
-A document may be approved only when `scan_status = clean`, and the uploader cannot review their own document. ISP approval requires all uploaded documents to be reviewed and clean, plus the three required categories to be approved and not expired. Until a malware-scanning worker is configured and operational, uploaded documents remain pending and approval fails closed.
+The dedicated `apps/worker` process claims outbox events with a database lease, reads the quarantined object through server-only Storage credentials, rechecks size/MIME/checksum, and submits the bytes to ClamAV using INSTREAM. Only a clean result is copied to the private `isp-documents` bucket; the quarantine copy is then removed and metadata is updated to the verified object path. Infected files remain quarantined. Scanner or Storage failures retry through the durable outbox and eventually dead-letter; no failure is treated as a clean scan.
 
-Partner approval is independent from operational activation. The database trigger records the approval timestamp and approver; the API generates a platform partner code. Approval does not activate the ISP or grant assignments.
+The API issues a signed download URL only when metadata is `scan_status = clean` and the object is in `isp-documents`. Browser clients never receive Storage credentials. The uploader cannot review their own document. Partner approval remains separate from operational activation and does not grant job assignments.
+
+**Provisioning gate:** migration `20261205170000_isp_private_storage.sql` is committed but not applied. The dedicated `smsw_worker` login remains NOLOGIN until provisioned, and the worker requires a private ClamAV endpoint plus worker-only Railway secrets. Until these dependencies are configured, documents stay in quarantine and ISP approval remains fail-closed.
+
 
 ---
 
