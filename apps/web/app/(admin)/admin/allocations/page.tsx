@@ -17,7 +17,7 @@ const BLOCKER_LABEL: Record<string, string> = {
   CONFLICT_OF_INTEREST_NOT_VERIFIED: 'Pemeriksaan konflik kepentingan belum tersedia',
 };
 
-const money = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+const formatPrice = (value: string, currency: string) => `${Number(value).toLocaleString('id-ID', { maximumFractionDigits: 0 })} ${currency}`;
 
 export default function AdminAllocationsPage() {
   const [campaigns, setCampaigns] = useState<AdminCampaignView[] | null>(null);
@@ -139,7 +139,7 @@ export default function AdminAllocationsPage() {
                     </div>
                     <div className="rounded-lg bg-[#F8FAFC] dark:bg-[#0F1F3A] p-2">
                       <p className="text-[10px] text-[#5B6474] dark:text-slate-400">Harga bulanan</p>
-                      <p className="font-bold">{candidate.monthly_price !== null ? money.format(Number(candidate.monthly_price)) : 'Belum tersedia'}</p>
+                      <p className="font-bold">{candidate.monthly_price !== null ? formatPrice(candidate.monthly_price, candidate.currency ?? 'IDR') : 'Belum tersedia'}</p>
                     </div>
                     <div className="rounded-lg bg-[#F8FAFC] dark:bg-[#0F1F3A] p-2">
                       <p className="text-[10px] text-[#5B6474] dark:text-slate-400">SLA reference</p>
