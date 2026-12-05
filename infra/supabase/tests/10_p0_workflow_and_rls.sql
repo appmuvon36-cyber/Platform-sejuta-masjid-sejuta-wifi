@@ -91,12 +91,22 @@ from (values ('campaign_op', 'campaign_operator'), ('alloc_op', 'allocation_oper
              ('platform_admin', 'platform_admin')) a(u, rk)
 join app.roles r on r.key = a.rk;
 
-insert into app.provinces values ('32', 'Test Province', 'test-fixture', 't1');
-insert into app.cities values ('32.01', '32', 'Test City', 'test-fixture', 't1');
-insert into app.districts values ('32.01.01', '32.01', 'Test District', 'test-fixture', 't1'),
-                                 ('32.01.02', '32.01', 'Other District', 'test-fixture', 't1');
-insert into app.villages values ('32.01.01.2001', '32.01.01', 'Test Village', 'test-fixture', 't1'),
-                                ('32.01.02.2001', '32.01.02', 'Other Village', 'test-fixture', 't1');
+-- Administrative codes go through the same importer as the official dataset.
+create function tests.region_dump(p_rows text) returns text language sql immutable as $$
+  select E'INSERT INTO wilayah (kode, nama)\r\nVALUES\r\n' || p_rows || ';' $$;
+select tests.fails($$select app.import_region_codes(tests.region_dump('(''32'',''X'')'), 'test fixture source',
+                     'test-1', 'https://example.invalid/w.sql', repeat('0', 64))$$,
+                   'REGION_SOURCE_CHECKSUM_MISMATCH', 'region import verifies the source checksum');
+select tests.ok((select village_count = 2 and district_count = 2 and removed_count = 0
+                 from app.import_region_codes(d, 'test fixture source', 'test-1', 'https://example.invalid/w.sql',
+                                              encode(sha256(convert_to(d, 'UTF8')), 'hex'))),
+                'region import loads all four levels and records provenance')
+from (select tests.region_dump(E'(''32'',''Test Province''),\r\n(''32.01'',''Test City''),\r\n'
+       || E'(''32.01.01'',''Test District''),\r\n(''32.01.02'',''Other District''),\r\n'
+       || E'(''32.01.01.2001'',''Test Village''),\r\n(''32.01.02.2001'',''Ba''''u Village'')') d) x;
+select tests.ok((select name from app.villages where code = '32.01.02.2001') = 'Ba''u Village'
+                and (select source_version from app.provinces where code = '32') = 'test-1',
+                'region import unescapes names and stamps the source version');
 
 -- ---------------------------------------------------------------------------
 -- Supabase client roles have no access
@@ -201,6 +211,14 @@ select tests.ok((select count(*) from campaign.campaign_events where campaign_id
 -- ---------------------------------------------------------------------------
 -- Privacy configuration (privacy officer)
 -- ---------------------------------------------------------------------------
+select tests.ok((select count(*) from privacy.processing_purposes
+                 where purpose_code in ('platform_processing', 'provider_contact_if_assigned') and required_for_interest) = 2
+                and exists (select 1 from privacy.processing_purposes
+                            where purpose_code = 'program_updates' and not required_for_interest),
+                'v1 purposes: two required, marketing optional');
+select tests.ok(exists (select 1 from privacy.consent_notices where notice_code = 'household_interest_privacy'
+                        and version = '1.0' and effective_at <= now() and retired_at is null),
+                'privacy notice v1.0 is published');
 select tests.login(tests.id('privacy'));
 set role api_runtime;
 insert into privacy.processing_purposes (purpose_code, name, description, lawful_basis, required_for_interest)
@@ -221,7 +239,8 @@ select tests.fails($$update privacy.consent_notices set content_snapshot = 'chan
 -- ---------------------------------------------------------------------------
 -- Public interest submission (anonymous)
 -- ---------------------------------------------------------------------------
-create function tests.submit(p_ref text, p_dedup text, p_district text, p_village text, p_consents jsonb)
+create function tests.submit(p_ref text, p_dedup text, p_district text, p_village text, p_consents jsonb,
+                             p_pin bytea default '\x04'::bytea)
 returns uuid language sql as $$
   select interest_form_id from household.submit_interest(
     p_campaign_id => tests.id('campaign'),
@@ -235,37 +254,71 @@ returns uuid language sql as $$
     p_province_code => '32', p_city_code => '32.01', p_district_code => p_district, p_village_code => p_village,
     p_postal_code => '16111',
     p_address_line_ciphertext => '\x03'::bytea,
-    p_latitude => null, p_longitude => null, p_location_precision => null,
+    p_coordinates_ciphertext => p_pin, p_location_precision => 'exact',
     p_connectivity_need => 'home_internet',
     p_notice_id => tests.id('notice'),
     p_consents => p_consents,
     p_capture_channel => 'web',
     p_terms_acknowledged => true)
 $$;
-grant execute on function tests.submit(text, text, text, text, jsonb) to api_runtime;
+grant execute on function tests.submit(text, text, text, text, jsonb, bytea) to api_runtime;
+
+create function tests.consents(p_extra jsonb default '{}') returns jsonb language sql immutable as $$
+  select '{"platform_processing": true, "provider_contact_if_assigned": true, "program_administration": true}'::jsonb
+         || p_extra $$;
+grant execute on function tests.consents(jsonb) to api_runtime;
 
 select tests.login(null);
 set role api_runtime;
 select tests.put('form1', tests.submit('ref-1', 'hh-1', '32.01.01', '32.01.01.2001',
-                                       '{"program_administration": true, "isp_lead_sharing": true}'));
-select tests.put('form2', tests.submit('ref-2', 'hh-2', '32.01.01', '32.01.01.2001',
-                                       '{"program_administration": true, "isp_lead_sharing": false}'));
-select tests.fails($$select tests.submit('ref-3', 'hh-1', '32.01.01', '32.01.01.2001', '{"program_administration": true}')$$,
+                                       tests.consents('{"isp_lead_sharing": true}')));
+select tests.ok((select status from household.interest_receipt(encode(sha256(convert_to('ref-1', 'UTF8')), 'hex'))) = 'valid',
+                'interest that passes server checks is valid at once (no OTP)');
+select tests.fails($$select tests.submit('ref-3', 'hh-1', '32.01.01', '32.01.01.2001', tests.consents())$$,
                    'DUPLICATE_INTEREST', 'duplicate household interest is rejected');
-select tests.fails($$select tests.submit('ref-4', 'hh-4', '32.01.01', '32.01.01.2001', '{"isp_lead_sharing": true}')$$,
-                   'CONSENT_REQUIRED', 'required consent is enforced');
-select tests.fails($$select tests.submit('ref-5', 'hh-5', '32.01.02', '32.01.02.2001', '{"program_administration": true}')$$,
+select tests.fails($$select tests.submit('ref-4', 'hh-4', '32.01.01', '32.01.01.2001',
+                                         '{"platform_processing": true, "program_administration": true}')$$,
+                   'CONSENT_REQUIRED', 'ISP sharing consent is required');
+select tests.fails($$select tests.submit('ref-5', 'hh-5', '32.01.02', '32.01.02.2001', tests.consents())$$,
                    'LOCATION_NOT_ELIGIBLE', 'address outside eligibility area is rejected');
-select tests.fails($$select tests.submit('ref-6', 'hh-6', '32.01.01', '32.01.01.2001', '{"marketing": true}')$$,
+select tests.fails($$select tests.submit('ref-6', 'hh-6', '32.01.01', '32.01.01.2001', tests.consents('{"marketing": true}'))$$,
                    'unknown consent purpose', 'unknown consent purposes are rejected');
+select tests.fails($$select tests.submit('ref-7', 'hh-7', '32.01.01', '32.01.01.9999', tests.consents())$$,
+                   'REGION_CODE_INVALID', 'unknown village code is rejected');
+select tests.fails($$select tests.submit('ref-8', 'hh-8', '32.01.01', '32.01.02.2001', tests.consents())$$,
+                   'REGION_CODE_INVALID', 'village outside its district is rejected');
+select tests.fails($$select tests.submit('ref-9', 'hh-9', '32.01.01', null, tests.consents())$$,
+                   'REGION_CODE_REQUIRED', 'household needs the full region chain');
+select tests.fails($$select tests.submit('ref-10', 'hh-10', '32.01.01', '32.01.01.2001', tests.consents(), null)$$,
+                   'LOCATION_PIN_REQUIRED', 'house location pin is required');
 select tests.ok(tests.count('select 1 from household.interest_forms') = 0, 'anonymous caller cannot list interests');
 select tests.ok(tests.count('select 1 from household.household_contacts') = 0, 'anonymous caller cannot read contacts');
-select tests.ok((select status from household.interest_receipt(encode(sha256(convert_to('ref-1', 'UTF8')), 'hex'))) = 'submitted',
-                'receipt lookup by opaque reference returns status only');
+update household.interest_forms set status = 'withdrawn' where id = tests.id('form1');
 reset role;
-select tests.ok((select count(*) from privacy.consent_records where interest_form_id = tests.id('form1')) = 2
-                and (select count(*) from privacy.consent_records where interest_form_id = tests.id('form2')) = 1,
+select tests.ok((select status from household.interest_forms where id = tests.id('form1')) = 'valid',
+                'anonymous caller cannot change interest status');
+select tests.ok((select status from campaign.campaigns where id = tests.id('campaign')) = 'published'
+                and (select public_progress_count from campaign.campaigns where id = tests.id('campaign')) = 1,
+                'one valid interest does not reach target 2');
+select tests.ok((select a.coordinates_ciphertext is not null and a.latitude is null and a.key_version = 1
+                 from household.interest_forms f join household.households h on h.id = f.household_id
+                 join app.addresses a on a.id = h.address_id where f.id = tests.id('form1')),
+                'house pin is stored only as ciphertext');
+select tests.fails($$insert into app.addresses (subject_type, province_code, city_code, district_code, village_code,
+                                                coordinates_ciphertext, key_version, latitude, longitude, location_precision)
+                     values ('household', '32', '32.01', '32.01.01', '32.01.01.2001', '\x05', 1, -6.5, 106.8, 'exact')$$,
+                   'addresses_household_coordinates_encrypted', 'household coordinates cannot be stored in clear');
+
+select tests.login(null);
+set role api_runtime;
+select tests.put('form2', tests.submit('ref-2', 'hh-2', '32.01.01', '32.01.01.2001', tests.consents()));
+reset role;
+select tests.ok((select count(*) from privacy.consent_records where interest_form_id = tests.id('form1')) = 4
+                and (select count(*) from privacy.consent_records where interest_form_id = tests.id('form2')) = 3,
                 'consent evidence stored per granted purpose');
+select tests.ok((select string_agg(to_status || ':' || coalesce(reason_code, ''), ',' order by occurred_at, to_status)
+                 from household.interest_status_events where interest_form_id = tests.id('form2'))
+                = 'submitted:,valid:SERVER_VALIDATED', 'server validation is recorded in the interest history');
 
 -- Mosque sees aggregates only
 select tests.login(tests.id('u_mosque_a'));
@@ -274,14 +327,6 @@ select tests.ok(tests.count('select 1 from household.interest_forms') = 0, 'mosq
 select tests.ok(tests.count('select 1 from household.households') = 0, 'mosque admin cannot read households');
 reset role;
 
--- Validation drives the derived counter and target_reached
-select tests.login(tests.id('campaign_op'));
-set role api_runtime;
-update household.interest_forms set status = 'valid' where id = tests.id('form1');
-select tests.ok((select status from campaign.campaigns where id = tests.id('campaign')) = 'published',
-                'one valid interest does not reach target 2');
-update household.interest_forms set status = 'valid' where id = tests.id('form2');
-reset role;
 select tests.ok((select status from campaign.campaigns where id = tests.id('campaign')) = 'target_reached',
                 'target reached automatically at the valid count');
 select tests.ok((select valid_interest_count from analytics.v_campaign_progress_public
@@ -289,6 +334,22 @@ select tests.ok((select valid_interest_count from analytics.v_campaign_progress_
 select tests.ok(exists (select 1 from integration.outbox_events where event_type = 'campaign.target_reached'),
                 'target reached writes outbox event');
 select tests.ok(not exists (select 1 from campaign.reconcile_progress()), 'no counter drift');
+
+-- Phone numbers are digits only
+select tests.login(tests.id('household_user'));
+set role api_runtime;
+select tests.fails($$update app.profiles set phone_number = '+6281234567890' where id = tests.id('household_user')$$,
+                   'profiles_phone_number_check', 'phone number must be digits only');
+update app.profiles set phone_number = '081234567890' where id = tests.id('household_user');
+reset role;
+select tests.ok((select phone_number from app.profiles where id = tests.id('household_user')) = '081234567890',
+                'digits-only phone number is accepted without verification');
+
+-- A referenced code cannot disappear in a re-import.
+select tests.fails($$select app.import_region_codes(d, 'test fixture source', 'test-2', 'https://example.invalid/w.sql',
+                                                    encode(sha256(convert_to(d, 'UTF8')), 'hex'))
+                     from (select tests.region_dump('(''32'',''Test Province''),(''32.01'',''Test City'')') d) x$$,
+                   'foreign key', 're-import cannot remove codes still used by addresses');
 
 -- ---------------------------------------------------------------------------
 -- ISP onboarding

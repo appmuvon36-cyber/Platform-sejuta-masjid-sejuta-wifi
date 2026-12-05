@@ -21,6 +21,9 @@ dan urutan grup migrasi `docs/IMPLEMENTATION_ROADMAP_v1.1.md` §4.
 | `20261205001300_integration_outbox.sql` | 0013 (bagian P0) | Webhook, log provider, klaim/settle/replay outbox untuk worker |
 | `20261205001400_reporting_views.sql` | 0014 (bagian P0) | View publik non-PII (progres kampanye, direktori masjid), rekonsiliasi counter |
 | `20261205001500_rls_hardening.sql` | 0015 | RLS di semua tabel, grant per kolom, guard aktor per status, propagasi status organisasi |
+| `20261205001600_region_code_import.sql` | ADR 0002 | Provenance impor `app.region_code_imports`, `app.import_region_codes()`, validasi `app.validate_region_codes()` + trigger alamat |
+| `20261205001610_interest_without_otp.sql` | ADR 0002 | Tanpa OTP (telepon angka saja), pin rumah terenkripsi wajib, `submit_interest` v2 langsung `valid` setelah cek server |
+| `20261205001620_privacy_notice_v1.sql` | ADR 0002 | 3 tujuan pemrosesan + notice privasi v1.0 (draf platform, menunggu tinjauan hukum) |
 
 Grup 0011 (sponsorship/ads), 0012 (finance) dan bagian support/notifikasi 0013 adalah P1 dan menyusul.
 
@@ -42,17 +45,23 @@ select set_config('app.reason_code', '<KODE_ALASAN>', true); -- opsional, untuk 
 - Kolom `*_ciphertext` diisi hasil enkripsi oleh FastAPI (kunci di server, `key_version`), kolom `*_hmac` /
   `deduplication_key` diisi HMAC berkunci. Database tidak pernah menerima PII household dalam bentuk polos.
 - Kode error domain muncul di pesan exception (`DUPLICATE_INTEREST`, `CONSENT_REQUIRED`, `INVALID_STATE_TRANSITION`,
-  `FORBIDDEN`, `SELF_APPROVAL_FORBIDDEN`, `INDEPENDENT_VERIFICATION_REQUIRED`, dst.) untuk dipetakan ke error envelope API.
+  `FORBIDDEN`, `SELF_APPROVAL_FORBIDDEN`, `INDEPENDENT_VERIFICATION_REQUIRED`, `REGION_CODE_INVALID`,
+  `REGION_CODE_REQUIRED`, `LOCATION_PIN_REQUIRED`, dst.) untuk dipetakan ke error envelope API.
 
-## Data yang sengaja TIDAK diisi migrasi
+## Data referensi dan konfigurasi
 
-Wajib diisi oleh pihak berwenang sebelum produksi (MASTER_PRD §19, AGENTS.md §2):
+1. **Kode wilayah Kemendagri** (`app.provinces/cities/districts/villages`) tidak ada di migrasi. Datanya diimpor
+   dengan skrip yang dipin ke sumber dan checksum (ADR 0002):
 
-1. Referensi wilayah (`app.provinces/cities/districts/villages`) dari dataset kode wilayah resmi Kemendagri,
-   dengan `source` dan `source_version`.
-2. Tujuan pemrosesan (`privacy.processing_purposes`) dan teks notice consent (`privacy.consent_notices`) setelah
-   disetujui legal/privasi. Tanpa ini `household.submit_interest` menolak dengan `PRIVACY_CONFIGURATION_MISSING`.
-3. Administrator pertama: dibuat oleh pemilik migrasi dengan `grant_channel = 'bootstrap'` pada
+   ```bash
+   PGHOST=... PGUSER=<role migrasi> PGDATABASE=... python3 -I infra/supabase/scripts/import_region_codes.py
+   ```
+
+   Impor idempoten dan tercatat di `app.region_code_imports`. Kode yang hilang dari sumber tetapi masih dipakai
+   alamat membuat impor gagal.
+2. **Tujuan pemrosesan dan notice privasi v1.0** dimuat oleh migrasi `20261205001620`. Teksnya disusun platform
+   atas permintaan pemilik produk dan menunggu tinjauan hukum. Revisi diterbitkan sebagai versi notice baru.
+3. **Administrator pertama** dibuat oleh pemilik migrasi dengan `grant_channel = 'bootstrap'` pada
    `app.role_assignments` (api_runtime tidak bisa membuat jalur bootstrap).
 
 ## Menjalankan tes
@@ -62,6 +71,6 @@ PGHOST=... PGPORT=... PGUSER=postgres infra/supabase/tests/run.sh
 ```
 
 Skrip membuat database lokal sekali pakai, memasang stub objek Supabase (`tests/00_supabase_local_stub.sql`),
-menerapkan semua migrasi berurutan, lalu menjalankan `tests/10_p0_workflow_and_rls.sql` (73 assertion: alur
+menerapkan semua migrasi berurutan, lalu menjalankan `tests/10_p0_workflow_and_rls.sql` (89 assertion: impor kode wilayah, alur
 masjid → kampanye → minat warga → ISP → assignment → instalasi → aktivasi, plus uji allow/deny RLS dari RBAC §10).
 Fixture tes hanya ada di database tes itu. Jangan jalankan skrip ini ke project Supabase.
