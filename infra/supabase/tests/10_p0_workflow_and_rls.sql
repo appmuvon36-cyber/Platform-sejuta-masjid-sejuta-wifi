@@ -814,7 +814,7 @@ select tests.ok(app.current_organization_id() = tests.id('org_isp_b')
                 'the same actor can switch context without merging ISP tenants');
 reset role;
 
-select tests.login(tests.id('isp_a_op'), tests.id('org_isp_a'));
+select tests.login(tests.id('isp_a_admin'), tests.id('org_isp_a'));
 set role api_runtime;
 select tests.fails(
   $query$update app.user_sessions
