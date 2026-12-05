@@ -23,7 +23,7 @@ returns event_trigger
 language plpgsql
 security definer
 set search_path = ''
-as $ begin return; end $;
+as 'BEGIN RETURN; END';
 
 -- Supabase Storage bucket registry (columns used by the migrations).
 create schema if not exists storage;
