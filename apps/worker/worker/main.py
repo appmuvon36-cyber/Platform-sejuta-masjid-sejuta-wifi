@@ -21,7 +21,7 @@ from worker.scanner import MalwareFound, ScanUnavailable, scan_with_clamav
 from worker.storage import PrivateStorage, StorageNotFound
 
 logging.basicConfig(
-    level=os_level := logging.INFO,
+    level=logging.INFO,
     format="%(asctime)s %(levelname)s %(name)s %(message)s",
 )
 logger = logging.getLogger("smsw.worker")
