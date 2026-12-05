@@ -785,6 +785,14 @@ select tests.fails($$update household.households set anonymized_at = now() where
 reset role;
 
 
+-- SECURITY DEFINER event-trigger function must not be callable via PostgREST.
+select tests.ok(
+  not has_function_privilege('anon', 'public.rls_auto_enable()', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.rls_auto_enable()', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.rls_auto_enable()', 'EXECUTE'),
+  'RLS auto-enable event trigger is not executable by API roles or PUBLIC'
+);
+
 -- ---------------------------------------------------------------------------
 -- Session-bound ISP organization context
 -- ---------------------------------------------------------------------------
