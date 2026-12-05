@@ -1,5 +1,13 @@
 import { apiRequest, newIdempotencyKey } from './http';
-import type { AdminCampaignView, IspJobView } from './generated';
+import type {
+  AdminCampaignView,
+  IspJobView,
+  PartnerApplicationCreate,
+  PartnerApplicationReceipt,
+  PartnerDocumentDownloadLink,
+  PartnerDocumentView,
+  ProviderCandidateView,
+} from './generated';
 
 export type IspApplicationStatus =
   | 'draft'
@@ -86,48 +94,7 @@ export function rejectIspApplication(
 }
 
 
-export interface PartnerApplicationCreate {
-  legal_name: string;
-  display_name: string;
-  registration_number: string;
-  license_reference: string;
-  primary_contact: string;
-  support_contact?: string | null;
-}
-
-export interface PartnerApplicationReceipt {
-  id: string;
-  organization_id: string;
-  organization_name: string;
-  application_status: IspApplicationStatus;
-  operational_status: IspOperationalStatus;
-  created_at: string;
-  updated_at: string;
-}
-
-export type PartnerDocumentType =
-  | 'deed_of_establishment'
-  | 'business_license'
-  | 'telecom_license'
-  | 'tax_registration'
-  | 'director_identity'
-  | 'data_processing_agreement'
-  | 'sla_document'
-  | 'other';
-
-export interface PartnerDocumentView {
-  id: string;
-  document_type: PartnerDocumentType;
-  original_filename: string;
-  mime_type: 'application/pdf' | 'image/jpeg' | 'image/png';
-  file_size_bytes: number;
-  scan_status: 'pending' | 'clean' | 'infected' | 'failed';
-  review_status: 'pending' | 'approved' | 'rejected' | 'expired';
-  review_note: string | null;
-  reviewed_at: string | null;
-  valid_until: string | null;
-  created_at: string;
-}
+export type PartnerDocumentType = PartnerDocumentView['document_type'];
 
 export function submitIspApplication(body: PartnerApplicationCreate): Promise<PartnerApplicationReceipt> {
   return apiRequest<PartnerApplicationReceipt>('/isp/applications', {
@@ -191,11 +158,6 @@ export function startIspApplicationReview(applicationId: string): Promise<IspDec
 }
 
 
-export interface PartnerDocumentDownloadLink {
-  url: string;
-  expires_at: string;
-}
-
 export function getIspPartnerDocumentDownload(
   partnerId: string,
   documentId: string,
@@ -207,44 +169,6 @@ export function getIspPartnerDocumentDownload(
 }
 
 
-export interface ProviderCandidateView {
-  partner_id: string;
-  partner_code: string;
-  organization_name: string;
-  campaign_status: string;
-  coverage_zone_id: string;
-  coverage_source: 'isp_declared' | 'platform_survey' | 'isp_api';
-  capacity_notes: string | null;
-  package_id: string | null;
-  package_code: string | null;
-  package_name: string | null;
-  download_speed_mbps: string | null;
-  upload_speed_mbps: string | null;
-  monthly_price: string | null;
-  installation_fee: string | null;
-  currency: string | null;
-  contract_id: string | null;
-  sla_reference_available: boolean;
-  minimum_uptime_percentage: string | null;
-  max_response_time_p95_minutes: number | null;
-  max_restoration_time_p95_minutes: number | null;
-  minimum_jobs_within_sla_percentage: string | null;
-  capacity_record_id: string | null;
-  max_concurrent_installations: number | null;
-  average_installation_lead_days: number | null;
-  active_installation_jobs: number;
-  capacity_evidence_available: boolean;
-  sla_metric_id: string | null;
-  uptime_percentage: string | null;
-  response_time_p95_minutes: number | null;
-  restoration_time_p95_minutes: number | null;
-  jobs_within_sla_percentage: string | null;
-  sla_evidence_available: boolean;
-  conflict_disclosure_status: 'pending' | 'cleared' | 'conflict_found' | 'recused' | null;
-  conflict_disclosure_valid_until: string | null;
-  selection_eligible: boolean;
-  blockers: string[];
-}
 export function getProviderCandidates(
   campaignId: string,
   signal?: AbortSignal,
