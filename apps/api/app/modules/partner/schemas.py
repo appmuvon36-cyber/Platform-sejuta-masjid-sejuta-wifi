@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 ApplicationStatus = Literal[
@@ -45,8 +45,19 @@ class PartnerDecision(BaseModel):
 class PartnerRejection(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    reason: str
-    reason_code: str
+    reason: str = Field(min_length=10, max_length=2000)
+    reason_code: str = Field(min_length=3, max_length=64, pattern='^[A-Z][A-Z0-9_]*
+
+
+class PartnerDecisionResult(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    application_status: ApplicationStatus
+    operational_status: OperationalStatus
+    approval_at: datetime | None
+    updated_at: datetime
+)
 
 
 class PartnerDecisionResult(BaseModel):
