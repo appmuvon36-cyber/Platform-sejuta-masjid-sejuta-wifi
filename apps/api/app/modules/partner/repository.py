@@ -558,6 +558,7 @@ async def list_provider_candidates(
     )
     return list(await cursor.fetchall())
 
+
 async def get_campaign_allocation_scope(
     conn: AsyncConnection[Row], campaign_id: UUID
 ) -> dict[str, Any] | None:

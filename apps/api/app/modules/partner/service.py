@@ -86,7 +86,6 @@ async def decide_application(
     return PartnerDecisionResult.model_validate(row)
 
 
-
 async def partner_documents(
     conn: AsyncConnection[Row], partner_id: uuid.UUID
 ) -> list[PartnerDocumentView]:
@@ -172,7 +171,6 @@ async def start_application_review(
 ) -> PartnerDecisionResult:
     row = await repository.start_application_review(conn, partner_id=partner_id)
     return PartnerDecisionResult.model_validate(row)
-
 
 
 async def provider_candidates(
