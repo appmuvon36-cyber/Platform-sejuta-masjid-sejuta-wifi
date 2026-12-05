@@ -15,7 +15,6 @@
 create schema tests;
 grant usage on schema tests to api_runtime, worker_runtime;
 
-drop function tests.login(uuid);
 create function tests.login(p_profile uuid, p_active_organization uuid default null)
 returns void language plpgsql as $test$
 declare
@@ -853,6 +852,18 @@ select tests.ok(
    from pg_roles where rolname = 'smsw_reporting')
   and pg_has_role('smsw_reporting', 'analytics_reader', 'SET'),
   'reporting login wrapper is non-inheriting, non-bypass and can assume analytics_reader'
+);
+
+
+select tests.ok(
+  (select count(*) = 1 from pg_policies
+   where schemaname = 'mosque' and tablename = 'mosque_members' and cmd = 'SELECT')
+  and (select count(*) = 3 from pg_policies
+       where schemaname = 'mosque' and tablename = 'mosque_members'
+         and cmd in ('INSERT', 'UPDATE', 'DELETE'))
+  and not exists (select 1 from pg_policies
+                  where schemaname = 'mosque' and tablename = 'mosque_members' and cmd = 'ALL'),
+  'mosque member write policies are separate from the public/read projection'
 );
 
 \o

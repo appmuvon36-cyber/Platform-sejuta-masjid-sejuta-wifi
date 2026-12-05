@@ -236,6 +236,38 @@ as $fn$
     and p.operational_status = 'active'
 $fn$;
 
+drop policy mosque_members_write on mosque.mosque_members;
+
+create policy mosque_members_insert on mosque.mosque_members for insert to api_runtime
+  with check (exists (
+    select 1 from mosque.mosques m
+    where m.id = mosque_id
+      and (app.has_org_permission(m.organization_id, 'mosque.member.manage')
+           or app.has_permission('mosque.update_scoped', m.region_id))
+  ));
+
+create policy mosque_members_update on mosque.mosque_members for update to api_runtime
+  using (exists (
+    select 1 from mosque.mosques m
+    where m.id = mosque_id
+      and (app.has_org_permission(m.organization_id, 'mosque.member.manage')
+           or app.has_permission('mosque.update_scoped', m.region_id))
+  ))
+  with check (exists (
+    select 1 from mosque.mosques m
+    where m.id = mosque_id
+      and (app.has_org_permission(m.organization_id, 'mosque.member.manage')
+           or app.has_permission('mosque.update_scoped', m.region_id))
+  ));
+
+create policy mosque_members_delete on mosque.mosque_members for delete to api_runtime
+  using (exists (
+    select 1 from mosque.mosques m
+    where m.id = mosque_id
+      and (app.has_org_permission(m.organization_id, 'mosque.member.manage')
+           or app.has_permission('mosque.update_scoped', m.region_id))
+  ));
+
 drop policy jobs_update on dispatch.service_jobs;
 create policy jobs_update on dispatch.service_jobs for update to api_runtime
   using (app.has_permission('job.assignment.create') or app.has_permission('job.evidence.review')
