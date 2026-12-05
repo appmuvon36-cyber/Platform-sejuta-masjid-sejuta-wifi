@@ -34,3 +34,26 @@ class PartnerRegistryItem(BaseModel):
     approval_at: datetime | None
     created_at: datetime
     updated_at: datetime
+
+
+class PartnerDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    reason: str | None = None
+
+
+class PartnerRejection(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    reason: str
+    reason_code: str
+
+
+class PartnerDecisionResult(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    application_status: ApplicationStatus
+    operational_status: OperationalStatus
+    approval_at: datetime | None
+    updated_at: datetime
