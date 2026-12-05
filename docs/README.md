@@ -13,8 +13,9 @@
 
 Bila bertentangan, urutan menang: PRD → RBAC → Arsitektur → Database Schema →
 API Contracts → Roadmap → ADR. Dokumen yang kalah direvisi lewat ADR sebelum
-implementasi. `MASTER_BUSINESS_BLUEPRINT_v1.1.md` dirujuk PRD tetapi belum
-tersedia di repositori.
+implementasi. Seluruh acuan produk dan teknis yang diperlukan untuk implementasi
+berada dalam dokumen baseline repository ini; tidak ada dokumen eksternal yang
+menjadi prasyarat.
 
 ## Lainnya
 
