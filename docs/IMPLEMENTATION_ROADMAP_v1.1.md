@@ -1,3 +1,5 @@
+> **STATUS DOKUMEN: HISTORICAL / REFERENCE ONLY (5 Desember 2026).** Roadmap v1.1 tidak lagi menjadi urutan implementasi yang mengikat. Urutan pekerjaan ditentukan dari Master PRD, ADR aktif, arsitektur aktual, dependensi repository/database, risiko keamanan, dan status integrasi terkini. Jangan menganggap nomor fase sebagai indikator progress atau kewajiban urutan.
+
 # IMPLEMENTATION_ROADMAP_v1.1
 ## Sejuta Masjid, Sejuta WiFi
 **Status:** Proposed engineering sequence  

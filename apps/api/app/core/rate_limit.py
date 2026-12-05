@@ -80,11 +80,15 @@ class RateLimiter:
             raise RateLimited(headers={"retry-after": str(retry_after)})
 
     async def purge_expired(self) -> int:
+        # Direct DELETE is intentionally not granted to api_runtime. A narrowly
+        # scoped SECURITY DEFINER maintenance function removes only expired
+        # counters; the runtime role receives EXECUTE on that function only.
         async with self._db.transaction() as conn:
             cursor = await conn.execute(
-                "delete from app.rate_limit_counters where expires_at < now() - interval '1 minute'"
+                "select app.purge_expired_rate_limit_counters() as deleted_count"
             )
-            return cursor.rowcount
+            row = await cursor.fetchone()
+            return int(row["deleted_count"]) if row else 0
 
 
 UPLOAD_PER_ACTOR = RatePolicy("media.upload.actor", limit=60, window_seconds=3_600)

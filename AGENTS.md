@@ -18,12 +18,16 @@ implementasi:
 3. `docs/SYSTEM_ARCHITECTURE_v1.1.md` — arsitektur dan kontrol keamanan.
 4. `docs/DATABASE_SCHEMA_v1.1.md` — model data logis.
 5. `docs/API_CONTRACTS_v1.1.md` — kontrak REST `/api/v1`.
-6. `docs/IMPLEMENTATION_ROADMAP_v1.1.md` — urutan fase dan gerbang rilis.
-7. `docs/adr/` — keputusan teknis yang menyesuaikan baseline.
+6. `docs/adr/` — keputusan teknis yang menyesuaikan baseline.
+7. `docs/architecture/CURRENT_STATE_ARCHITECTURE_AND_INTEGRATION_MASTER.md` — peta implementasi aktual, jika tersedia.
+8. `docs/IMPLEMENTATION_ROADMAP_v1.1.md` — referensi historis; bukan pengendali urutan kerja.
 
-Kerjakan fitur **sesuai urutan fase Roadmap** (§2). Jangan mulai fase yang
-dependensinya belum lulus gerbang. Akses produksi untuk ISP tidak boleh dibuka
-sebelum kontrol Fase 02, 05, 06 dan 07 terverifikasi.
+Roadmap v1.1 tidak lagi menjadi urutan fase yang mengikat karena struktur arsitektur
+platform telah berkembang. Tentukan urutan implementasi dari Master PRD, ADR yang
+berlaku, arsitektur aktual, dependensi kode/database, risiko keamanan, dan kondisi
+integrasi live yang terdokumentasi. Jangan mengulang pekerjaan yang sudah ada hanya
+karena nomor fase lama. Akses produksi untuk ISP tetap tertutup sampai kontrol
+otorisasi, isolasi data, privasi, kontrak, dan operasionalnya benar-benar terpenuhi.
 
 ### Keputusan terbuka (PRD §19, Arsitektur §18)
 
