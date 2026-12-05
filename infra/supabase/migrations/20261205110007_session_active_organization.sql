@@ -14,7 +14,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $fn$$
+as $fn$
 begin
   if new.active_organization_id is null then
     return new;
@@ -37,7 +37,7 @@ begin
   end if;
   return new;
 end
-$$;
+$fn$;
 
 create trigger user_sessions_active_organization_guard
   before insert or update of active_organization_id, profile_id on app.user_sessions
@@ -48,7 +48,7 @@ returns uuid
 language plpgsql
 stable
 set search_path = ''
-as $fn$$
+as $fn$
 declare
   v_session text := app.current_claims() ->> 'session_id';
 begin
@@ -58,7 +58,7 @@ begin
   end if;
   return v_session::uuid;
 end
-$$;
+$fn$;
 
 create or replace function app.current_organization_id()
 returns uuid
@@ -179,7 +179,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $fn$$
+as $fn$
   select app.actor_is_active() and exists (
     select 1
     from app.organization_members om
@@ -193,7 +193,7 @@ as $fn$$
       and (o.organization_type <> 'isp' or app.current_organization_id() = p_org)
       and pm.key = p_key
   )
-$$;
+$fn$;
 
 create or replace function app.is_org_member(p_org uuid, p_role_keys text[] default null)
 returns boolean
@@ -201,7 +201,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $fn$$
+as $fn$
   select app.actor_is_active() and exists (
     select 1
     from app.organization_members om
@@ -214,7 +214,7 @@ as $fn$$
       and (o.organization_type <> 'isp' or app.current_organization_id() = p_org)
       and (p_role_keys is null or r.key = any (p_role_keys))
   )
-$$;
+$fn$;
 
 create or replace function partner.actor_operational_partner_ids()
 returns setof uuid
@@ -222,13 +222,13 @@ language sql
 stable
 security definer
 set search_path = ''
-as $fn$$
+as $fn$
   select p.id
   from partner.isp_partners p
   where app.is_org_member(p.organization_id, array['isp_admin', 'isp_operator'])
     and p.application_status = 'approved'
     and p.operational_status = 'active'
-$$;
+$fn$;
 
 drop policy jobs_update on dispatch.service_jobs;
 create policy jobs_update on dispatch.service_jobs for update to api_runtime
