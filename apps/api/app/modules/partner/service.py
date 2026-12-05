@@ -117,6 +117,13 @@ async def review_document(
         reason=reason,
         actor_id=actor_id,
     )
+    if decision in ("rejected", "expired"):
+        await repository.mark_application_changes_required(
+            conn,
+            partner_id=partner_id,
+            reason_code="DOCUMENT_" + decision.upper(),
+            reason=reason,
+        )
     return PartnerDocumentView.model_validate(row)
 
 
