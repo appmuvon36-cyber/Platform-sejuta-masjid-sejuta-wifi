@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from psycopg import AsyncConnection
 
@@ -225,7 +226,7 @@ async def change_isp_job(
     job_id: uuid.UUID,
     target_status: str,
     reason_code: str,
-    scheduled_at: object | None = None,
+    scheduled_at: datetime | None = None,
 ) -> IspJobView:
     job = await repository.lock_isp_job(conn, job_id)
     if job is None:
