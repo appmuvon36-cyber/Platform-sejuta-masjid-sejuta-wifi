@@ -86,7 +86,7 @@ apps/
   web/          Next.js 15 PWA: publik, household, masjid, ISP, sponsor, finance,
                 geo, support, admin (route group). Workspace @sejuta/web.
   api/          FastAPI (Python 3.12+, uv). Satu-satunya pintu data bisnis.
-  worker/       Worker outbox/terjadwal (Fase 11). Belum dibuat.
+  worker/       Durable outbox worker; ClamAV ISP document scan handler is implemented.
 packages/
   ui/           Komponen UI bersama (@sejuta/ui).
   design-tokens/Token desain dan tokens.css (@sejuta/design-tokens).
