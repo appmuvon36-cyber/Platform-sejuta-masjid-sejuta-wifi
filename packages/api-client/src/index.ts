@@ -15,3 +15,4 @@ export * from './support';
 export { ApiError, newIdempotencyKey } from './http';
 export type { Envelope, Page } from './http';
 export { safeRedirectPath } from './redirect';
+export * from './partner';
