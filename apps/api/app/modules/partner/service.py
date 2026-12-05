@@ -87,7 +87,9 @@ async def decide_application(
 
 
 
-async def partner_documents(conn: AsyncConnection[Row], partner_id: uuid.UUID) -> list[PartnerDocumentView]:
+async def partner_documents(
+    conn: AsyncConnection[Row], partner_id: uuid.UUID
+) -> list[PartnerDocumentView]:
     rows = await repository.list_partner_documents(conn, partner_id)
     return [PartnerDocumentView.model_validate(row) for row in rows]
 
