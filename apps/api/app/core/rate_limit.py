@@ -85,3 +85,6 @@ class RateLimiter:
                 "delete from app.rate_limit_counters where expires_at < now() - interval '1 minute'"
             )
             return cursor.rowcount
+
+
+UPLOAD_PER_ACTOR = RatePolicy("media.upload.actor", limit=60, window_seconds=3_600)

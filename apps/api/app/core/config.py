@@ -69,6 +69,13 @@ class Settings(BaseSettings):
 
     max_request_body_bytes: int = Field(default=1_048_576, ge=1_024, le=10_485_760)
 
+    # Supabase Storage (server side only): secret key used by the API to write
+    # objects and sign short-lived download URLs. Optional so the API can run
+    # without uploads; upload endpoints then answer 503 (fail closed).
+    supabase_secret_key: SecretStr | None = None
+    # Cap for binary upload bodies (documents and images), in bytes.
+    max_upload_bytes: int = Field(default=10_485_760, ge=65_536, le=10_485_760)
+
     # Step-up authentication freshness for sensitive operations.
     step_up_max_age_seconds: int = Field(default=600, ge=60, le=3_600)
     mfa_issuer: str = "Sejuta Masjid Sejuta WiFi"

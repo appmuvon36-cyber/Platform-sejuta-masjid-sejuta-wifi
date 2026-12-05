@@ -101,3 +101,39 @@ def test_unknown_route_uses_error_envelope(client: TestClient) -> None:
 def test_no_interactive_docs_or_schema(client: TestClient) -> None:
     for path in ("/docs", "/redoc", "/openapi.json"):
         assert client.get(path).status_code == 404
+
+
+def test_binary_body_only_on_upload_paths(client: TestClient) -> None:
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
+    elsewhere = client.post(
+        "/api/v1/support/tickets", content=png, headers={"content-type": "image/png"}
+    )
+    assert elsewhere.status_code == 415
+    html = client.post(
+        "/api/v1/admin/content/media", content=b"<html>", headers={"content-type": "text/html"}
+    )
+    assert html.status_code == 415
+    # Allowed through the guard (later layers answer; services are mocks here).
+    lenient = TestClient(client.app, raise_server_exceptions=False)
+    upload = lenient.post(
+        "/api/v1/admin/content/media", content=png, headers={"content-type": "image/png"}
+    )
+    assert upload.status_code not in (413, 415)
+
+
+def test_upload_cap_is_separate_from_json_cap() -> None:
+    services = MagicMock(spec=Services)
+    small = TestClient(
+        create_app(
+            make_settings(max_request_body_bytes=1_024, max_upload_bytes=65_536), services=services
+        ),
+        raise_server_exceptions=False,
+    )
+    body = b"%PDF-" + b"0" * 4_000
+    path = f"/api/v1/mosques/{'0' * 8}-0000-4000-8000-{'0' * 12}/documents"
+    accepted = small.post(path, content=body, headers={"content-type": "application/pdf"})
+    assert accepted.status_code != 413
+    too_big = small.post(
+        path, content=b"%PDF-" + b"0" * 70_000, headers={"content-type": "application/pdf"}
+    )
+    assert too_big.status_code == 413

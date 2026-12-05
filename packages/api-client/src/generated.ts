@@ -196,6 +196,23 @@ export interface AdjustmentView {
   lines: Array<AdjustmentLineView>;
 }
 
+export interface AdminPostView {
+  id: string;
+  kind: "news" | "article";
+  slug: string;
+  title: string;
+  excerpt: string;
+  body: string;
+  category: "program" | "ramadan" | "mosque" | "community" | "technology" | "announcement";
+  author_name: string;
+  cover_media_id: string | null;
+  cover_url: string | null;
+  status: "draft" | "published" | "archived";
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface AdvertiserInput {
   name: string;
   billing_email: string;
@@ -545,6 +562,11 @@ export interface DecisionNote {
   note?: string | null;
 }
 
+export interface DownloadLink {
+  url: string;
+  expires_at: string;
+}
+
 export interface EligibilityAreasRequest {
   areas: Array<AreaCodes>;
 }
@@ -623,9 +645,31 @@ export interface FinanceSummary {
   monthly: Array<MonthlyFlow>;
 }
 
+export interface GalleryItemUpdate {
+  title: string;
+  caption?: string | null;
+  taken_on?: string | null;
+}
+
+export interface GalleryItemView {
+  id: string;
+  mosque_id: string | null;
+  mosque_name: string | null;
+  mosque_slug: string | null;
+  title: string;
+  caption: string | null;
+  taken_on: string | null;
+  image_url: string;
+  created_at: string;
+}
+
 export interface GeoPoint {
   latitude: number;
   longitude: number;
+}
+
+export interface HideRequest {
+  reason: string;
 }
 
 export interface ImpactMetrics {
@@ -748,12 +792,33 @@ export interface LedgerEntryView {
   description: string | null;
 }
 
+export interface ManagedGalleryItemView {
+  id: string;
+  mosque_id: string | null;
+  mosque_name: string | null;
+  mosque_slug: string | null;
+  title: string;
+  caption: string | null;
+  taken_on: string | null;
+  image_url: string;
+  created_at: string;
+  status: "published" | "hidden";
+  hidden_reason: string | null;
+}
+
 export interface MeView {
   actor: ActorView;
   memberships: Array<MembershipView>;
   role_assignments: Array<RoleAssignmentView>;
   capabilities: Array<string>;
   mfa: MfaStatus;
+}
+
+export interface MediaView {
+  id: string;
+  url: string;
+  mime_type: string;
+  file_size_bytes: number;
 }
 
 export interface MembershipView {
@@ -822,6 +887,19 @@ export interface MosqueDetail {
   location: GeoPoint | null;
   board: Array<BoardMember>;
   campaigns: Array<CampaignSummary>;
+}
+
+export interface MosqueDocumentView {
+  id: string;
+  document_type: "registration_certificate" | "takmir_decree" | "land_certificate" | "domicile_letter" | "chairperson_identity" | "other";
+  original_filename: string;
+  mime_type: string;
+  file_size_bytes: number;
+  scan_status: "pending" | "clean" | "infected" | "failed";
+  review_status: "pending" | "approved" | "rejected";
+  review_note: string | null;
+  reviewed_at: string | null;
+  created_at: string;
 }
 
 export interface MosqueMembershipView {
@@ -980,6 +1058,53 @@ export interface PlatformStats {
   campaigns_target_reached: number;
   active_services: number;
   valid_interests: number;
+}
+
+export interface PostDetail {
+  kind: "news" | "article";
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: "program" | "ramadan" | "mosque" | "community" | "technology" | "announcement";
+  author_name: string;
+  cover_url: string | null;
+  reading_minutes: number;
+  published_at: string;
+  body: string;
+}
+
+export interface PostInput {
+  kind: "news" | "article";
+  slug: string;
+  title: string;
+  excerpt: string;
+  body: string;
+  category: "program" | "ramadan" | "mosque" | "community" | "technology" | "announcement";
+  author_name: string;
+  cover_media_id?: string | null;
+}
+
+export interface PostSummary {
+  kind: "news" | "article";
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: "program" | "ramadan" | "mosque" | "community" | "technology" | "announcement";
+  author_name: string;
+  cover_url: string | null;
+  reading_minutes: number;
+  published_at: string;
+}
+
+export interface PostUpdate {
+  slug?: string | null;
+  title?: string | null;
+  excerpt?: string | null;
+  body?: string | null;
+  category?: "program" | "ramadan" | "mosque" | "community" | "technology" | "announcement" | null;
+  author_name?: string | null;
+  cover_media_id?: string | null;
+  remove_cover?: boolean;
 }
 
 export interface PriorityChange {

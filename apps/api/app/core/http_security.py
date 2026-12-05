@@ -2,12 +2,14 @@
 
 * RequestContextMiddleware: X-Request-ID correlation on every response.
 * SecurityHeadersMiddleware: CSP, HSTS, framing, sniffing, referrer, caching.
-* RequestGuardMiddleware: body size cap and JSON-only request bodies.
+* RequestGuardMiddleware: body size cap and JSON-only request bodies (raw
+  files only on the upload endpoints).
 """
 
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterable
 
 from starlette.datastructures import Headers, MutableHeaders
@@ -101,9 +103,20 @@ async def _send_error(send: Send, status: int, code: str, message: str) -> None:
 class RequestGuardMiddleware:
     """Reject oversized bodies (declared or streamed) and non-JSON bodies."""
 
-    def __init__(self, app: ASGIApp, *, max_body_bytes: int) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        max_body_bytes: int,
+        max_upload_bytes: int | None = None,
+        upload_path: re.Pattern[str] | None = None,
+        upload_media_types: frozenset[str] = frozenset(),
+    ) -> None:
         self.app = app
         self.max_body_bytes = max_body_bytes
+        self.max_upload_bytes = max_upload_bytes or max_body_bytes
+        self.upload_path = upload_path
+        self.upload_media_types = upload_media_types
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -111,24 +124,32 @@ class RequestGuardMiddleware:
             return
 
         headers = Headers(scope=scope)
+        method = scope["method"]
+        media_type = headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        # Raw file bodies are accepted only on the upload endpoints, with an
+        # allow-listed media type; the route still verifies the magic bytes.
+        is_upload = (
+            method == "POST"
+            and self.upload_path is not None
+            and media_type in self.upload_media_types
+            and self.upload_path.fullmatch(scope["path"]) is not None
+        )
+        limit = self.max_upload_bytes if is_upload else self.max_body_bytes
+
         declared = headers.get("content-length")
         if declared is not None:
             if not declared.isdigit():
                 await _send_error(send, 400, "BAD_REQUEST", "Invalid Content-Length header.")
                 return
-            if int(declared) > self.max_body_bytes:
+            if int(declared) > limit:
                 await _send_error(send, 413, PayloadTooLarge.code, PayloadTooLarge.message)
                 return
 
-        method = scope["method"]
         has_body = (declared not in (None, "0")) or "transfer-encoding" in headers
-        if method in _UNSAFE_METHODS and has_body:
-            media_type = headers.get("content-type", "").split(";", 1)[0].strip().lower()
-            if media_type != "application/json":
-                await _send_error(
-                    send, 415, UnsupportedMediaType.code, UnsupportedMediaType.message
-                )
-                return
+        needs_json = method in _UNSAFE_METHODS and has_body and not is_upload
+        if needs_json and media_type != "application/json":
+            await _send_error(send, 415, UnsupportedMediaType.code, UnsupportedMediaType.message)
+            return
 
         received = 0
         rejected = False
@@ -140,7 +161,7 @@ class RequestGuardMiddleware:
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self.max_body_bytes:
+                if received > limit:
                     # Answer immediately and present a disconnect to the app, so the
                     # oversized stream is never buffered.
                     rejected = True

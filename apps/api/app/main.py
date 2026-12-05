@@ -26,10 +26,16 @@ from app.core.logging import configure_logging
 from app.core.pii import PiiProtector
 from app.core.rate_limit import RateLimiter
 from app.core.services import Services
+from app.core.storage import StorageClient
+from app.core.uploads import UPLOAD_MEDIA_TYPES, UPLOAD_PATH
 from app.modules.advertising.router import campaign_router as ad_campaign_router
 from app.modules.advertising.router import inventory_router as ad_inventory_router
 from app.modules.advertising.router import public_router as ad_public_router
 from app.modules.audit.router import router as audit_router
+from app.modules.content.router import admin_router as content_admin_router
+from app.modules.content.router import mosque_router as mosque_gallery_router
+from app.modules.content.router import public_router as content_public_router
+from app.modules.documents.router import router as documents_router
 from app.modules.finance.router import router as finance_router
 from app.modules.geography.router import router as geography_router
 from app.modules.health.router import router as health_router
@@ -81,6 +87,13 @@ def build_services(settings: Settings, http: httpx.AsyncClient) -> Services:
         ),
         limiter=RateLimiter(db, settings.rate_limit_secret.get_secret_value().encode()),
         pii=build_pii(settings),
+        storage=StorageClient(
+            str(settings.supabase_url),
+            settings.supabase_secret_key.get_secret_value()
+            if settings.supabase_secret_key
+            else None,
+            http,
+        ),
     )
 
 
@@ -140,7 +153,13 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     install_error_handlers(app)
 
     # Order: the last added middleware runs first.
-    app.add_middleware(RequestGuardMiddleware, max_body_bytes=settings.max_request_body_bytes)
+    app.add_middleware(
+        RequestGuardMiddleware,
+        max_body_bytes=settings.max_request_body_bytes,
+        max_upload_bytes=settings.max_upload_bytes,
+        upload_path=UPLOAD_PATH,
+        upload_media_types=UPLOAD_MEDIA_TYPES,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_allowed_origins),
@@ -172,6 +191,10 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     v1.include_router(public_catalog_router)
     v1.include_router(household_router)
     v1.include_router(mosque_router)
+    v1.include_router(documents_router)
+    v1.include_router(mosque_gallery_router)
+    v1.include_router(content_public_router)
+    v1.include_router(content_admin_router)
     v1.include_router(notifications_router)
     v1.include_router(sponsorship_public_router)
     v1.include_router(sponsor_router)

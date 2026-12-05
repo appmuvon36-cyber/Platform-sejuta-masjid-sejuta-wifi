@@ -15,6 +15,7 @@ from app.core.database import Database
 from app.core.http_security import client_ip
 from app.core.pii import PiiProtector
 from app.core.rate_limit import RateLimiter
+from app.core.storage import StorageClient
 from app.modules.identity.supabase_auth import SupabaseAuthClient
 from app.modules.identity.tokens import JwksCache, TokenVerifier
 
@@ -31,6 +32,7 @@ class Services:
     supabase_auth: SupabaseAuthClient
     limiter: RateLimiter
     pii: PiiProtector
+    storage: StorageClient
 
     def client_ip(self, request: Request) -> str:
         peer = request.client.host if request.client else None
