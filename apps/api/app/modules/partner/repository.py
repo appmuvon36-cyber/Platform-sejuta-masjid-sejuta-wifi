@@ -139,6 +139,6 @@ async def set_partner_decision(
          where id = %s
          returning id, application_status, operational_status, approval_at, updated_at
         """,
-        (status, reason_code, reason, actor_id, partner_id),
+        (status, reason_code, reason, partner_code, actor_id, partner_id),
     )
     return await cursor.fetchone()
