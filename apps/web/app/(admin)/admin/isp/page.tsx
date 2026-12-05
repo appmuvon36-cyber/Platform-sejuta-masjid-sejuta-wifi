@@ -43,9 +43,14 @@ export default function AdminIspPage() {
       const rows = await listIspApplications({ limit: 100 });
       setApplications(rows);
       if (selected) {
-        const latest = rows.find((row) => row.id === selected.id) ?? selected;
-        setSelected(latest);
-        setDocuments(await listIspPartnerDocuments(latest.id));
+        const latest = rows.find((row) => row.id === selected.id);
+        if (latest) {
+          setSelected(latest);
+          setDocuments(await listIspPartnerDocuments(latest.id));
+        } else {
+          setSelected(null);
+          setDocuments([]);
+        }
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Antrean ISP tidak dapat dimuat.');
@@ -76,7 +81,6 @@ export default function AdminIspPage() {
       await action();
       setReason('');
       await refresh();
-      if (selected) setDocuments(await listIspPartnerDocuments(selected.id));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Tindakan tidak dapat diselesaikan.');
     } finally {
