@@ -2,6 +2,7 @@
 
 import { PortalGuard } from '@/components/auth/PortalGuard';
 import { useAuth } from '@/lib/auth/AuthContext';
+import { useNotifications } from '@/lib/notifications/NotificationsContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
@@ -46,12 +47,12 @@ function AdminShellContent({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, notifications, adminSession } = useApp();
+  const { theme, toggleTheme, adminSession } = useApp();
   const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
-  const unreadCount = notifications.filter((n) => n.scope === 'ADMIN' && !n.read).length;
+  const { unread: unreadCount } = useNotifications();
 
   const bottomNav = [
     { href: '/admin/dashboard', label: 'Beranda', icon: Home },

@@ -2,6 +2,7 @@
 
 import { PortalGuard } from '@/components/auth/PortalGuard';
 import { useAuth } from '@/lib/auth/AuthContext';
+import { useNotifications } from '@/lib/notifications/NotificationsContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
@@ -41,12 +42,12 @@ function CampaignShellContent({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, notifications, campaignSession } = useApp();
+  const { theme, toggleTheme, campaignSession } = useApp();
   const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
-  const unreadCount = notifications.filter((n) => n.scope === 'CAMPAIGN' && !n.read).length;
+  const { unread: unreadCount } = useNotifications();
 
   const bottomNav = [
     { href: '/campaign/dashboard', label: 'Beranda', icon: Home },

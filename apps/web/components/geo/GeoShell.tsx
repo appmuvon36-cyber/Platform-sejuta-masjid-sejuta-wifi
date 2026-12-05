@@ -2,6 +2,7 @@
 
 import { PortalGuard } from '@/components/auth/PortalGuard';
 import { useAuth } from '@/lib/auth/AuthContext';
+import { useNotifications } from '@/lib/notifications/NotificationsContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
@@ -44,12 +45,12 @@ function GeoShellContent({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, notifications, geoSession } = useApp();
+  const { theme, toggleTheme, geoSession } = useApp();
   const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
-  const unreadCount = notifications.filter((n) => n.scope === 'GEO' && !n.read).length;
+  const { unread: unreadCount } = useNotifications();
 
   const bottomNav = [
     { href: '/geo/dashboard', label: 'Beranda', icon: Home },

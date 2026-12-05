@@ -5,6 +5,7 @@ import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { useMosqueWorkspace } from '@/components/mosque/MosqueWorkspace';
 import { ROLE_LABELS } from '@/lib/auth/portals';
 import { useAuth } from '@/lib/auth/AuthContext';
+import { useNotifications } from '@/lib/notifications/NotificationsContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import {
@@ -45,6 +46,7 @@ function MosqueShellContent({
   const pathname = usePathname();
   const router = useRouter();
   const { theme, toggleTheme } = useApp();
+  const { unread: unreadCount } = useNotifications();
   const { logout, me } = useAuth();
   const workspace = useMosqueWorkspace();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -111,10 +113,11 @@ function MosqueShellContent({
 
             <Link
               href="/mosque/notifications"
-              aria-label="Notifikasi Pengurus"
+              aria-label={unreadCount > 0 ? `Notifikasi Pengurus, ${unreadCount} belum dibaca` : 'Notifikasi Pengurus'}
               className="relative min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-xl flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <Bell className="w-5 h-5" />
+              {unreadCount > 0 && <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#B91C1C]" />}
             </Link>
 
             <button

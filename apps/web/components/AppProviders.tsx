@@ -1,6 +1,7 @@
 'use client';
 
 import { AuthProvider } from '@/lib/auth/AuthContext';
+import { NotificationsProvider } from '@/lib/notifications/NotificationsContext';
 import { AppProvider } from '@/lib/store/AppContext';
 import { SystemIndicators } from '@sejuta/ui/SystemIndicators';
 import React from 'react';
@@ -14,10 +15,12 @@ export function AppProviders({
 }) {
   return (
     <AuthProvider>
-      <AppProvider mapsApiKey={mapsApiKey}>
-        <SystemIndicators />
-        {children}
-      </AppProvider>
+      <NotificationsProvider>
+        <AppProvider mapsApiKey={mapsApiKey}>
+          <SystemIndicators />
+          {children}
+        </AppProvider>
+      </NotificationsProvider>
     </AuthProvider>
   );
 }

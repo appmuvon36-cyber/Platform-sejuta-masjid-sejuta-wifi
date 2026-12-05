@@ -2,6 +2,7 @@
 
 import { PortalGuard } from '@/components/auth/PortalGuard';
 import { useAuth } from '@/lib/auth/AuthContext';
+import { useNotifications } from '@/lib/notifications/NotificationsContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
@@ -41,13 +42,13 @@ function IspShellContent({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, notifications, ispPartners, ispSession } = useApp();
+  const { theme, toggleTheme, ispPartners, ispSession } = useApp();
   const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   const activeIsp = ispPartners.find((p) => p.id === ispSession.ispId) || ispPartners[0];
-  const unreadCount = notifications.filter((n) => n.scope === 'ISP' && !n.read).length;
+  const { unread: unreadCount } = useNotifications();
 
   const bottomNav = [
     { href: '/partner/dashboard', label: 'Beranda', icon: Home },

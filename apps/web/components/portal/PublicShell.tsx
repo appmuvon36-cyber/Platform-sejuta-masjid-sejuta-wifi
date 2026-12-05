@@ -1,5 +1,6 @@
 'use client';
 
+import { useNotifications } from '@/lib/notifications/NotificationsContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { PWAInstallButton } from '@sejuta/ui/PWAInstallButton';
@@ -47,10 +48,10 @@ export function PublicShell({
   backHref?: string;
 }) {
   const pathname = usePathname();
-  const { theme, toggleTheme, notifications, householdUser } = useApp();
+  const { theme, toggleTheme, householdUser } = useApp();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const unreadCount = notifications.filter((n) => n.scope === 'PUBLIC' && !n.read).length;
+  const { unread: unreadCount } = useNotifications();
 
   const bottomNav = [
     { href: '/', label: 'Beranda', icon: Home },
