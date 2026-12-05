@@ -39,6 +39,8 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         frozen=True,
+        # Validation errors must never echo the environment (secrets) into logs.
+        hide_input_in_errors=True,
     )
 
     environment: Literal["local", "test", "preview", "production"]
