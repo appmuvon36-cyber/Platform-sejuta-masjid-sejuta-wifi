@@ -137,3 +137,42 @@ class ProviderCandidateView(BaseModel):
     sla_reference_available: bool
     selection_eligible: bool
     blockers: list[str]
+
+
+class IspJobView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    job_type: Literal["mosque_installation"]
+    mosque_id: uuid.UUID
+    mosque_name: str
+    status: Literal[
+        "assigned", "accepted", "declined", "scheduled", "in_progress",
+        "completion_submitted", "returned", "verified", "cancelled", "expired",
+    ]
+    priority: int
+    scheduled_at: datetime | None
+    due_at: datetime | None
+    access_expires_at: datetime
+    completed_at: datetime | None
+    verified_at: datetime | None
+    created_at: datetime
+
+
+class IspJobDecline(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    reason: str = Field(min_length=5, max_length=1000)
+
+
+class IspJobSchedule(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    scheduled_at: datetime
+
+
+class IspJobStatusChange(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    status: Literal["in_progress"]
+    reason: str | None = Field(default=None, max_length=1000)
