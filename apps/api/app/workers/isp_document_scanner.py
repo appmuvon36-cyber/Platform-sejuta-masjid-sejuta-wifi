@@ -177,7 +177,7 @@ class Worker:
             writer.write(struct.pack("!I", 0))
             await writer.drain()
             response = await asyncio.wait_for(reader.readuntil(b"\0"), timeout=90)
-        except (OSError, asyncio.TimeoutError, asyncio.IncompleteReadError) as exc:
+        except (OSError, TimeoutError, asyncio.IncompleteReadError) as exc:
             raise ScanTransientError("CLAMAV_UNAVAILABLE") from exc
         finally:
             if writer is not None:
