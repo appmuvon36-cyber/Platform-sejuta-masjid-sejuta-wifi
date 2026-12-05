@@ -3,7 +3,7 @@
 **Snapshot date:** 2026-12-05 UTC  
 **Repository:** `appmuvon36-cyber/Platform-sejuta-masjid-sejuta-wifi`  
 **Branch:** `main`  
-**Commit inspected:** `689f7a5f6dd464bfab8606ab2094f3aaab95871f`  
+**Commit inspected:** `278bd32823d1b2558cd176ebc43db2893b836202`  
 **Supabase project:** `sanjpvhosguvctdktjdr`  
 **Railway project:** `7e2f39d5-b396-4671-9f2d-4401bc97d8ea`
 
@@ -243,3 +243,20 @@ Order:
 - Railway staged config, deployment history and failed build logs were inspected. No staged patch was applied and no deployment was triggered.
 - No secret values were read, copied or reproduced.
 - Local workstation commands were not run in this session.
+
+
+## 11. Refresh verifikasi terakhir — 2026-12-05  (commit `278bd32823d1b2558cd176ebc43db2893b836202`)
+
+Pemeriksaan ulang setelah snapshot laporan sebelumnya:
+
+- GitHub `main` masih menunjuk ke `278bd32823d1b2558cd176ebc43db2893b836202`.
+- Workflow CI run [47509531743](https://github.com/appmuvon36-cyber/Platform-sejuta-masjid-sejuta-wifi/actions/runs/47509531743) untuk commit ini berstatus `completed / success`.
+- Job `Web (lint, typecheck, build, audit)`: seluruh step berhasil.
+- Job `API (ruff, mypy, pytest)`: seluruh step berhasil, termasuk migration/RLS integration tests pada disposable PostgreSQL.
+- Job `Secret scan (gitleaks)`: berhasil.
+- Pembacaan endpoint branch-protection pada refresh ini ditolak GitHub integration dengan HTTP 403 (`Resource not accessible by integration`). Tidak ada aksi tulis branch protection yang tersedia pada konektor. Status terakhir yang dapat dibuktikan dalam snapshot sebelumnya tetap `protected: false`; perubahan status tidak diasumsikan.
+- Supabase project tetap `ACTIVE_HEALTHY`; daftar migration masih 22 versi yang tercatat di atas. Security Advisor terbaru masih menampilkan INFO untuk `app.reference_counters` tanpa policy dan WARN untuk `public.rls_auto_enable()` yang dapat dieksekusi oleh `anon` serta `authenticated`.
+- Railway environment masih memiliki staged patch `c0fc802d-f85e-41e4-a51e-133c1b74021f` dengan 13 perubahan. `@sejuta/api` masih `staged-create` dan belum memiliki deployment; `@sejuta/web` masih offline dengan deployment terakhir `FAILED`. Patch belum di-commit dan tidak ada deployment baru.
+- Tidak ada migration produksi, role database, akun Auth, secret Railway, atau deployment yang dibuat dalam refresh ini.
+
+**Keputusan gate tidak berubah:** Phase 00, 01, dan 02 tetap `BLOCKED`; Phase 03 tetap `NOT_STARTED`.
