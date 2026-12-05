@@ -43,6 +43,38 @@ default project baru). Token HS256 ditolak.
 | GET | `/admin/roles` | `role.catalogue.read` |
 | GET | `/admin/audit-events`, `/admin/audit-events/{id}` | `audit_event.read` (pembacaan ikut diaudit) |
 | GET | `/health/live`, `/health/ready` | Probe (di luar rate limit) |
+| POST | `/auth/accounts` | Publik (cek Origin, rate limit) — daftar akun; konfirmasi lewat email, tidak membocorkan email terdaftar |
+
+## Endpoint Fase 03 (publik dan masjid)
+
+| Method | Path | Akses |
+|---|---|---|
+| GET | `/public/geography/{provinces,cities,districts,villages}` | Publik — kode wilayah resmi Kemendagri |
+| GET | `/public/regions` | Publik — wilayah operasional yang dipublikasikan |
+| GET | `/public/platform` | Publik — angka agregat program |
+| GET | `/public/mosques`, `/public/mosques/{id\|slug}` | Publik — hanya masjid terverifikasi & publik, cursor + rate limit |
+| GET | `/public/campaigns`, `/public/campaigns/{id\|slug}` | Publik — kampanye terbit + progres agregat + area kelayakan |
+| GET | `/privacy/notices/current` | Publik — pemberitahuan privasi `household_interest` + tujuan pemrosesan |
+| POST | `/public/campaigns/{id}/household-interests` | Publik (cek Origin, rate limit IP + nomor) — minat warga, tanpa OTP |
+| GET | `/public/household-interests/{HIF-…}` | Publik dengan referensi acak — status saja |
+| POST | `/mosque/registrations` | Terautentikasi — organisasi `pending` + profil masjid `draft` |
+| GET | `/mosque/me` | Keanggotaan masjid milik sendiri |
+| GET/PATCH | `/mosques/{id}` | Anggota/`mosque.profile.update` (optimistic `version`) |
+| POST | `/mosques/{id}/submit-verification` | `mosque.profile.update` |
+| GET/POST/PATCH/DELETE | `/mosques/{id}/board-members[/{member_id}]` | Pengurus; tulis butuh `mosque.member.manage` |
+| GET/POST | `/mosques/{id}/campaigns` | `campaign.read_own` / `campaign.request.create` |
+| GET/PATCH | `/campaigns/{id}` | Pembaca berwenang; ubah hanya saat `draft`/`changes_required` |
+| PUT | `/campaigns/{id}/eligibility-areas` | Sama dengan ubah kampanye |
+| POST | `/campaigns/{id}/submit-review`, `/campaigns/{id}/cancel` | `campaign.request.create` |
+
+Persetujuan/publikasi kampanye dan verifikasi masjid adalah aksi platform (modul admin).
+
+**Data warga:** nama, nomor, dan alamat dienkripsi AES-256-GCM di API (kunci
+`SMSW_HOUSEHOLD_ENCRYPTION_KEY`, versi `SMSW_HOUSEHOLD_KEY_VERSION`); nomor juga
+di-HMAC (`SMSW_HOUSEHOLD_HMAC_SECRET`) untuk deduplikasi per kampanye. Nomor
+hanya angka (8–15 digit), tanpa OTP. Titik peta wajib (dalam batas Indonesia).
+Form minat baru terbuka setelah privacy officer menerbitkan notice
+`household_interest` dan minimal satu tujuan `required_for_interest`.
 
 `GET /auth/step-up/challenge` hanya membaca status; pembuatan challenge memakai
 POST agar method GET tetap bebas efek samping.
@@ -74,6 +106,15 @@ POST agar method GET tetap bebas efek samping.
   tertutup (503) bila store tidak tersedia.
 - **Audit:** login/gagal login, refresh, logout, pencabutan sesi, MFA, penolakan
   otorisasi, pembacaan audit → `audit.audit_events` tanpa PII (IP di-HMAC).
+
+## Deploy
+
+`Dockerfile` (dibangun dari `apps/api`) menjalankan uvicorn sebagai user non-root
+tanpa header server dan tanpa proxy header (alamat klien dihitung aplikasi dari
+`SMSW_TRUSTED_PROXY_COUNT`). Healthcheck memakai `/api/v1/health/live`; arahkan
+readiness platform ke `/api/v1/health/ready`. Semua konfigurasi dari env
+`SMSW_*` (lihat `.env.example`); login database mengikuti
+`infra/supabase/runbooks/runtime-login-roles.md`.
 
 ## Pengujian dan kontrak
 

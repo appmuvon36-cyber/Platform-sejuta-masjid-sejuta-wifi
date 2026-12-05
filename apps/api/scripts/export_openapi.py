@@ -31,6 +31,8 @@ _SCHEMA_SETTINGS: dict[str, str] = {
     "database_url": "postgresql://schema-export@localhost/schema-export",
     "csrf_secret": "x" * 32,
     "rate_limit_secret": "x" * 32,
+    "household_encryption_key": "eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg=",
+    "household_hmac_secret": "x" * 32,
     "cors_allowed_origins": "http://localhost:3000",
     "allowed_hosts": "localhost",
 }

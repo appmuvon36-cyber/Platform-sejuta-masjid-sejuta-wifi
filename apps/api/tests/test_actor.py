@@ -50,13 +50,23 @@ def test_organization_grant_is_scoped() -> None:
     assert not actor.has_permission("campaign.read")  # no platform-wide access
 
 
-def test_inactive_membership_or_unapproved_org_grants_nothing() -> None:
+def test_inactive_membership_or_closed_org_grants_nothing() -> None:
     perms = [("mosque_admin", "campaign.read", False)]
     for m in (
         _membership(ORG_A, "mosque_admin", status="suspended"),
-        _membership(ORG_A, "mosque_admin", org_status="pending"),
+        _membership(ORG_A, "mosque_admin", org_status="suspended"),
+        _membership(ORG_A, "mosque_admin", org_status="rejected"),
     ):
         assert not _actor([m], [], perms).has_permission("campaign.read", organization_id=ORG_A)
+
+
+def test_pending_applicant_org_grants_like_the_database() -> None:
+    # app.has_org_permission accepts pending organizations so applicants can
+    # complete their profile and submit it for verification.
+    perms = [("mosque_admin", "mosque.profile.update", False)]
+    member = _membership(ORG_A, "mosque_admin", org_status="pending")
+    actor = _actor([member], [], perms)
+    assert actor.has_permission("mosque.profile.update", organization_id=ORG_A)
 
 
 def test_region_grant_requires_matching_region() -> None:

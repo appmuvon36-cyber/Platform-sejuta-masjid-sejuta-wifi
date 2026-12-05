@@ -6,6 +6,8 @@ never given defaults and never logged.
 
 from __future__ import annotations
 
+import base64
+import binascii
 from functools import lru_cache
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
@@ -68,6 +70,13 @@ class Settings(BaseSettings):
     step_up_max_age_seconds: int = Field(default=600, ge=60, le=3_600)
     mfa_issuer: str = "Sejuta Masjid Sejuta WiFi"
 
+    # Household PII protection (DATABASE_SCHEMA §4.4): AES-256-GCM key for
+    # *_ciphertext columns (base64 of 32 random bytes) with its version, and a
+    # separate HMAC key for phone/deduplication digests.
+    household_encryption_key: SecretStr
+    household_key_version: int = Field(default=1, ge=1, le=32_767)
+    household_hmac_secret: SecretStr = Field(min_length=32)
+
     @field_validator("cors_allowed_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> tuple[str, ...]:
@@ -100,6 +109,21 @@ class Settings(BaseSettings):
         if bad:
             raise ValueError(f"only asymmetric JWT algorithms are accepted, got {bad}")
         return value
+
+    @field_validator("household_encryption_key")
+    @classmethod
+    def _aes_256_key(cls, value: SecretStr) -> SecretStr:
+        try:
+            raw = base64.b64decode(value.get_secret_value(), validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise ValueError("household_encryption_key must be base64") from exc
+        if len(raw) != 32:
+            raise ValueError("household_encryption_key must decode to 32 bytes")
+        return value
+
+    @property
+    def household_key_bytes(self) -> bytes:
+        return base64.b64decode(self.household_encryption_key.get_secret_value())
 
     @property
     def is_production_like(self) -> bool:

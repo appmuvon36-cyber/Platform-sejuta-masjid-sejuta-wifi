@@ -23,15 +23,20 @@ from app.core.http_security import (
     SecurityHeadersMiddleware,
 )
 from app.core.logging import configure_logging
+from app.core.pii import PiiProtector
 from app.core.rate_limit import RateLimiter
 from app.core.services import Services
 from app.modules.audit.router import router as audit_router
+from app.modules.geography.router import router as geography_router
 from app.modules.health.router import router as health_router
+from app.modules.household.router import router as household_router
 from app.modules.identity.dependencies import global_rate_limit
 from app.modules.identity.router import admin_router as identity_admin_router
 from app.modules.identity.router import router as identity_router
 from app.modules.identity.supabase_auth import SupabaseAuthClient
 from app.modules.identity.tokens import JwksCache, TokenVerifier
+from app.modules.mosque.router import router as mosque_router
+from app.modules.public_catalog.router import router as public_catalog_router
 
 logger = logging.getLogger("smsw.app")
 
@@ -63,6 +68,15 @@ def build_services(settings: Settings, http: httpx.AsyncClient) -> Services:
             http,
         ),
         limiter=RateLimiter(db, settings.rate_limit_secret.get_secret_value().encode()),
+        pii=build_pii(settings),
+    )
+
+
+def build_pii(settings: Settings) -> PiiProtector:
+    return PiiProtector(
+        settings.household_key_bytes,
+        settings.household_key_version,
+        settings.household_hmac_secret.get_secret_value().encode(),
     )
 
 
@@ -142,6 +156,10 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     v1.include_router(identity_router)
     v1.include_router(identity_admin_router)
     v1.include_router(audit_router)
+    v1.include_router(geography_router)
+    v1.include_router(public_catalog_router)
+    v1.include_router(household_router)
+    v1.include_router(mosque_router)
     app.include_router(v1)
     # Probes stay outside the rate limit so orchestrators can always reach them.
     app.include_router(health_router, prefix=API_PREFIX)

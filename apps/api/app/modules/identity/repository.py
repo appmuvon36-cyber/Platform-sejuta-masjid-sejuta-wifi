@@ -17,6 +17,8 @@ from psycopg import AsyncConnection
 from app.core.database import Row
 from app.modules.identity.actor import Grant, Membership, RoleAssignment
 
+_GRANTING_ORG = frozenset({"pending", "approved"})
+
 
 @dataclass(frozen=True, slots=True)
 class ProfileRecord:
@@ -149,8 +151,9 @@ def build_grants(
 
     grants: list[Grant] = []
     for membership in memberships:
-        # Only active memberships of approved organizations confer permissions.
-        if membership.status != "active" or membership.organization_status != "approved":
+        # Same rule as app.has_org_permission: an active membership of a pending
+        # (applicant) or approved organization. Suspended/rejected confer nothing.
+        if membership.status != "active" or membership.organization_status not in _GRANTING_ORG:
             continue
         for permission, requires_mfa in by_role.get(membership.role, []):
             grants.append(

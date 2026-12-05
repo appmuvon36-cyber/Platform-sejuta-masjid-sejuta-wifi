@@ -19,6 +19,7 @@ import httpx
 from app.core.errors import (
     AccountLocked,
     AppError,
+    Forbidden,
     RateLimited,
     Unauthenticated,
     UpstreamError,
@@ -112,6 +113,17 @@ class SupabaseAuthClient:
         )
         return _tokens(body)
 
+    async def sign_up(self, email: str, password: str) -> None:
+        """Create an account; Supabase sends the confirmation email itself.
+
+        An already registered address is reported exactly like a new one, so
+        the endpoint cannot be used to discover who has an account.
+        """
+        try:
+            await self._call("POST", "/signup", json={"email": email, "password": password})
+        except _SignUpExists:
+            return
+
     async def refresh(self, refresh_token: str) -> AuthTokens:
         body = await self._call(
             "POST",
@@ -193,6 +205,10 @@ def _tokens(body: dict[str, Any]) -> AuthTokens:
         raise UpstreamError() from exc
 
 
+class _SignUpExists(AppError):
+    """Internal marker: the address is already registered (never surfaced)."""
+
+
 def _map_error(response: httpx.Response) -> AppError:
     try:
         payload = response.json()
@@ -205,6 +221,16 @@ def _map_error(response: httpx.Response) -> AppError:
         return RateLimited()
     if error_code in {"user_banned"}:
         return AccountLocked()
+    if error_code in {"user_already_exists", "email_exists"}:
+        return _SignUpExists()
+    if error_code == "weak_password":
+        return ValidationFailed(
+            "The password is too weak.", details=[{"field": "password", "reason": "WEAK_PASSWORD"}]
+        )
+    if error_code in {"email_address_invalid", "email_address_not_authorized"}:
+        return ValidationFailed(details=[{"field": "email", "reason": "INVALID_VALUE"}])
+    if error_code in {"signup_disabled", "email_provider_disabled"}:
+        return Forbidden("Registration is currently closed.", code="REGISTRATION_CLOSED")
     if error_code in {"mfa_verification_failed", "mfa_challenge_expired"}:
         return ValidationFailed(
             "The verification code is invalid or expired.",

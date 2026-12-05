@@ -15,6 +15,8 @@ def make_settings(**overrides: Any) -> Settings:
         "database_url": "postgresql://api@localhost:5432/test",
         "csrf_secret": "c" * 48,
         "rate_limit_secret": "r" * 48,
+        "household_encryption_key": "a2V5LWZvci10ZXN0cy1vbmx5LTMyLWJ5dGVzLWxvbmc=",
+        "household_hmac_secret": "h" * 48,
         "cors_allowed_origins": "https://app.example.org,http://localhost:3000",
         "allowed_hosts": "testserver,api.example.org",
     }

@@ -32,6 +32,14 @@ MFA_VERIFY_PER_ACTOR = RatePolicy("auth.mfa.verify.actor", limit=5, window_secon
 MFA_CHALLENGE_PER_ACTOR = RatePolicy("auth.mfa.challenge.actor", limit=10, window_seconds=300)
 MFA_ENROLL_PER_ACTOR = RatePolicy("auth.mfa.enroll.actor", limit=5, window_seconds=3600)
 AUDIT_SEARCH_PER_ACTOR = RatePolicy("admin.audit.search.actor", limit=60, window_seconds=60)
+ACCOUNT_CREATE_PER_IP = RatePolicy("auth.account.create.ip", limit=5, window_seconds=3600)
+PUBLIC_SEARCH_PER_IP = RatePolicy("public.search.ip", limit=120, window_seconds=60)
+INTEREST_SUBMIT_PER_IP = RatePolicy("public.interest.submit.ip", limit=5, window_seconds=3600)
+INTEREST_SUBMIT_PER_PHONE = RatePolicy(
+    "public.interest.submit.phone", limit=3, window_seconds=86_400
+)
+RECEIPT_LOOKUP_PER_IP = RatePolicy("public.interest.receipt.ip", limit=30, window_seconds=600)
+MOSQUE_REGISTER_PER_ACTOR = RatePolicy("mosque.register.actor", limit=3, window_seconds=86_400)
 
 
 class RateLimiter:

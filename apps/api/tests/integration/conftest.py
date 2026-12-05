@@ -115,6 +115,123 @@ class World:
                 (profile_id, role_key),
             )
 
+    def execute(self, query: str, params: tuple[object, ...] | dict[str, object] = ()) -> None:
+        with psycopg.connect(self.owner_dsn, autocommit=True) as conn:
+            conn.execute(query, params)  # type: ignore[arg-type]
+
+    def geography(self) -> None:
+        """Minimal official-code fixture (test database only): one village chain."""
+        self.execute(
+            "insert into app.provinces (code, name, source, source_version)"
+            " values ('32', 'JAWA BARAT', 'integration-test', 't1') on conflict do nothing;"
+            "insert into app.cities (code, province_code, name, source, source_version)"
+            " values ('32.73', '32', 'KOTA BANDUNG', 'integration-test', 't1'),"
+            "        ('32.04', '32', 'KAB. BANDUNG', 'integration-test', 't1')"
+            " on conflict do nothing;"
+            "insert into app.districts (code, city_code, name, source, source_version)"
+            " values ('32.73.01', '32.73', 'SUKASARI', 'integration-test', 't1'),"
+            "        ('32.04.01', '32.04', 'CIWIDEY', 'integration-test', 't1')"
+            " on conflict do nothing;"
+            "insert into app.villages (code, district_code, name, source, source_version)"
+            " values ('32.73.01.1001', '32.73.01', 'SARIJADI', 'integration-test', 't1'),"
+            "        ('32.04.01.2001', '32.04.01', 'PANUNDAAN', 'integration-test', 't1')"
+            " on conflict do nothing"
+        )
+
+    def privacy_notice(self) -> str:
+        """Notice + purposes as a privacy officer would publish them (test database only)."""
+        self.execute(
+            "insert into privacy.processing_purposes"
+            " (purpose_code, name, description, lawful_basis, required_for_interest)"
+            " values ('platform_processing', 'Pemrosesan minat',"
+            "         'Mencatat minat rumah tangga untuk kampanye.', 'consent', true),"
+            "        ('program_updates', 'Kabar program',"
+            "         'Mengirim kabar program kepada rumah tangga.', 'consent', false)"
+            " on conflict (purpose_code) do nothing;"
+            "insert into privacy.consent_notices"
+            " (notice_code, version, content_snapshot, content_sha256, effective_at)"
+            " values ('household_interest', '2026-12', repeat('Isi pemberitahuan privasi. ', 4),"
+            "         encode(sha256(convert_to(repeat('Isi pemberitahuan privasi. ', 4),"
+            " 'UTF8')), 'hex'),"
+            "         now() - interval '1 day')"
+            " on conflict do nothing"
+        )
+        return "2026-12"
+
+    def public_campaign(self, *, owner: uuid.UUID, verifier: uuid.UUID) -> dict[str, object]:
+        """A verified, public mosque with a published campaign covering Sukasari."""
+        suffix = uuid.uuid4().hex[:6]
+        with psycopg.connect(self.owner_dsn, autocommit=True) as conn:
+            region = conn.execute(
+                "insert into app.regions (code, name, status, published_at)"
+                " values (%s, 'Bandung Raya', 'published', now()) returning id",
+                (f"bandung-{suffix}",),
+            ).fetchone()
+            org = conn.execute(
+                "insert into app.organizations (organization_type, legal_name, display_name,"
+                " created_by) values ('mosque', 'DKM Uji', 'DKM Uji', %s) returning id",
+                (owner,),
+            ).fetchone()
+            address = conn.execute(
+                "insert into app.addresses (subject_type, province_code, city_code,"
+                " district_code, village_code, address_line, latitude, longitude,"
+                " location_precision) values ('organization', '32', '32.73', '32.73.01',"
+                " '32.73.01.1001', 'Jl. Sarijadi No. 1', -6.88, 107.58, 'exact') returning id"
+            ).fetchone()
+            assert region
+            assert org
+            assert address
+            mosque = conn.execute(
+                "insert into mosque.mosques (organization_id, region_id, slug, name,"
+                " address_id, verification_status, public_visibility, verified_at,"
+                " verified_by, created_by) values (%s, %s, %s, %s, %s, 'verified', true, now(),"
+                " %s, %s) returning id",
+                (
+                    org[0],
+                    region[0],
+                    f"masjid-uji-{suffix}",
+                    f"Masjid Uji {suffix}",
+                    address[0],
+                    verifier,
+                    owner,
+                ),
+            ).fetchone()
+            assert mosque
+            campaign = conn.execute(
+                "insert into campaign.campaigns (mosque_id, slug, title, summary, created_by)"
+                " values (%s, %s, 'Internet untuk Sarijadi', 'Kumpulkan minat warga sekitar.',"
+                " %s) returning id",
+                (mosque[0], f"kampanye-uji-{suffix}", owner),
+            ).fetchone()
+            assert campaign
+            conn.execute(
+                "insert into campaign.campaign_eligibility_areas (campaign_id, province_code,"
+                " city_code, district_code) values (%s, '32', '32.73', '32.73.01')",
+                (campaign[0],),
+            )
+            conn.execute(
+                "update campaign.campaigns set status = 'under_review' where id = %s",
+                (campaign[0],),
+            )
+            conn.execute(
+                "select set_config('request.jwt.claims', %s, false)",
+                (f'{{"sub": "{verifier}"}}',),
+            )
+            conn.execute(
+                "update campaign.campaigns set status = 'approved' where id = %s", (campaign[0],)
+            )
+            conn.execute(
+                "update campaign.campaigns set status = 'published' where id = %s", (campaign[0],)
+            )
+        return {
+            "mosque_id": mosque[0],
+            "mosque_slug": f"masjid-uji-{suffix}",
+            "campaign_id": campaign[0],
+            "campaign_slug": f"kampanye-uji-{suffix}",
+            "region_id": region[0],
+            "organization_id": org[0],
+        }
+
     def fetch(self, query: str, params: tuple[object, ...] = ()) -> list[tuple[object, ...]]:
         with psycopg.connect(self.owner_dsn) as conn:
             return conn.execute(query, params).fetchall()  # type: ignore[arg-type]

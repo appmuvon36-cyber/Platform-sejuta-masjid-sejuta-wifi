@@ -29,6 +29,9 @@ logger = logging.getLogger("smsw.database")
 
 Row = dict[str, Any]
 
+# Connection exception, insufficient resources, operator intervention.
+_UNAVAILABLE_CLASSES = ("08", "53", "57")
+
 
 class Database:
     def __init__(self, dsn: str, *, min_size: int, max_size: int) -> None:
@@ -67,7 +70,15 @@ class Database:
                     (json.dumps(dict(claims or {}), separators=(",", ":")), get_request_id()),
                 )
                 yield conn
-        except (PoolTimeout, OperationalError) as exc:
+        except PoolTimeout as exc:
+            logger.error("database unavailable", extra={"error_type": type(exc).__name__})
+            raise ServiceUnavailable() from exc
+        except OperationalError as exc:
+            # Class 55 (object not in prerequisite state) carries domain errors
+            # raised by workflow functions; only connection/resource failures
+            # mean the database is unavailable.
+            if exc.sqlstate and not exc.sqlstate.startswith(_UNAVAILABLE_CLASSES):
+                raise
             logger.error("database unavailable", extra={"error_type": type(exc).__name__})
             raise ServiceUnavailable() from exc
 

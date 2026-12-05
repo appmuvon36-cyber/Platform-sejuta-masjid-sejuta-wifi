@@ -32,6 +32,19 @@ class SessionCreateRequest(BaseModel):
         return value
 
 
+class AccountCreateRequest(BaseModel):
+    # Passwords are passed through untouched (no stripping).
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    email: Annotated[EmailStr, Field(max_length=254)]
+    password: Annotated[str, Field(min_length=10, max_length=128)]
+
+
+class AccountCreated(BaseModel):
+    status: Literal["confirmation_pending"]
+    message: str
+
+
 class ActorView(BaseModel):
     id: uuid.UUID
     email: str | None

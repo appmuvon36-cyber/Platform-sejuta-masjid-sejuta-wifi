@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+import uuid
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
 
@@ -128,35 +129,49 @@ def require_permission(permission: str) -> Callable[..., Awaitable[Actor]]:
     """
 
     async def dependency(request: Request, actor: ActorDep, services: ServicesDep) -> Actor:
-        if actor.has_permission(permission):
-            return actor
-        mfa_blocked = actor.blocked_by_mfa(permission)
-        await record_audit(
-            services,
-            AuditEntry(
-                action="authorization.denied",
-                resource_type="permission",
-                outcome="denied",
-                reason_code="MFA_REQUIRED" if mfa_blocked else "PERMISSION_MISSING",
-                request_id=get_request_id(),
-                actor_profile_id=actor.profile_id,
-                ip_hash=services.ip_hash(request),
-                user_agent_summary=user_agent_summary(request),
-                metadata={
-                    "permission": permission,
-                    "method": request.method,
-                    "route": request.url.path,
-                },
-            ),
-            actor.token.claims,
-        )
-        if mfa_blocked:
-            raise StepUpRequired(
-                "Multi-factor authentication is required for this action.", code="MFA_REQUIRED"
-            )
-        raise Forbidden()
+        await ensure_permission(services, request, actor, permission)
+        return actor
 
     return dependency
+
+
+async def ensure_permission(
+    services: Services,
+    request: Request,
+    actor: Actor,
+    permission: str,
+    *,
+    organization_id: uuid.UUID | None = None,
+    region_id: uuid.UUID | None = None,
+) -> None:
+    """Resource-scoped permission gate; denials are audited like ``require_permission``."""
+    if actor.has_permission(permission, organization_id=organization_id, region_id=region_id):
+        return
+    mfa_blocked = actor.blocked_by_mfa(permission)
+    await record_audit(
+        services,
+        AuditEntry(
+            action="authorization.denied",
+            resource_type="permission",
+            outcome="denied",
+            reason_code="MFA_REQUIRED" if mfa_blocked else "PERMISSION_MISSING",
+            request_id=get_request_id(),
+            actor_profile_id=actor.profile_id,
+            ip_hash=services.ip_hash(request),
+            user_agent_summary=user_agent_summary(request),
+            metadata={
+                "permission": permission,
+                "method": request.method,
+                "route": request.url.path,
+            },
+        ),
+        actor.token.claims,
+    )
+    if mfa_blocked:
+        raise StepUpRequired(
+            "Multi-factor authentication is required for this action.", code="MFA_REQUIRED"
+        )
+    raise Forbidden()
 
 
 def require_recent_mfa(actor: Actor, max_age_seconds: int) -> None:

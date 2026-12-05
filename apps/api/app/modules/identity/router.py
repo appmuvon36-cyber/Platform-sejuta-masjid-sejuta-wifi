@@ -20,6 +20,8 @@ from app.modules.identity.dependencies import (
     require_permission,
 )
 from app.modules.identity.schemas import (
+    AccountCreated,
+    AccountCreateRequest,
     ChallengeRequest,
     ChallengeView,
     EnrollRequest,
@@ -35,6 +37,14 @@ from app.modules.identity.schemas import (
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 admin_router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.post("/accounts", status_code=status.HTTP_202_ACCEPTED)
+async def create_account(
+    body: AccountCreateRequest, request: Request, services: ServicesDep
+) -> Envelope[AccountCreated]:
+    """Self-registration (mosque or ISP applicants). Confirmation is by email."""
+    return envelope(await service.create_account(services, request, body))
 
 
 @router.post("/session", status_code=status.HTTP_201_CREATED)

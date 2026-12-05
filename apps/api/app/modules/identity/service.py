@@ -16,6 +16,7 @@ from fastapi import Request, Response
 from app.core import csrf
 from app.core.errors import AppError, Unauthenticated
 from app.core.rate_limit import (
+    ACCOUNT_CREATE_PER_IP,
     MFA_CHALLENGE_PER_ACTOR,
     MFA_ENROLL_PER_ACTOR,
     MFA_VERIFY_PER_ACTOR,
@@ -36,6 +37,8 @@ from app.modules.identity.dependencies import (
     resolve_actor,
 )
 from app.modules.identity.schemas import (
+    AccountCreated,
+    AccountCreateRequest,
     ActorView,
     ChallengeView,
     EnrollView,
@@ -196,6 +199,29 @@ async def _establish(
         csrf_token=csrf_token,
         access_expires_at=datetime.fromtimestamp(actor.token.expires_at, UTC),
         redirect_to=redirect_to,
+    )
+
+
+async def create_account(
+    services: Services, request: Request, body: AccountCreateRequest
+) -> AccountCreated:
+    csrf.verify_origin(request.headers.get("origin"), services.settings.cors_allowed_origins)
+    await services.limiter.hit(ACCOUNT_CREATE_PER_IP, services.client_ip(request))
+    await services.supabase_auth.sign_up(str(body.email).lower(), body.password)
+    await record_audit(
+        services,
+        AuditEntry(
+            action="identity.account.create",
+            resource_type="account",
+            outcome="success",
+            request_id=get_request_id(),
+            ip_hash=services.ip_hash(request),
+            user_agent_summary=user_agent_summary(request),
+        ),
+    )
+    return AccountCreated(
+        status="confirmation_pending",
+        message="Periksa email Anda untuk mengonfirmasi akun, lalu masuk.",
     )
 
 

@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import base64
-import binascii
-import json
 import uuid
 from datetime import datetime
 from typing import Annotated, Any
@@ -13,7 +10,8 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel
 
 from app.core.envelope import Envelope, Pagination, envelope
-from app.core.errors import NotFound, ValidationFailed
+from app.core.errors import NotFound
+from app.core.pagination import as_datetime, as_uuid, decode_cursor, next_cursor
 from app.core.rate_limit import AUDIT_SEARCH_PER_ACTOR
 from app.core.request_context import get_request_id
 from app.core.services import user_agent_summary
@@ -49,18 +47,11 @@ class AuditEventView(BaseModel):
     metadata_redacted: dict[str, Any]
 
 
-def _encode_cursor(occurred_at: datetime, event_id: uuid.UUID) -> str:
-    raw = json.dumps({"t": occurred_at.isoformat(), "i": str(event_id)}).encode()
-    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
-
-
-def _decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
-    try:
-        padded = cursor + "=" * (-len(cursor) % 4)
-        data = json.loads(base64.urlsafe_b64decode(padded.encode()))
-        return datetime.fromisoformat(data["t"]), uuid.UUID(data["i"])
-    except (binascii.Error, ValueError, KeyError, TypeError) as exc:
-        raise ValidationFailed(details=[{"field": "cursor", "reason": "INVALID_FORMAT"}]) from exc
+def _after(cursor: str | None) -> tuple[datetime, uuid.UUID] | None:
+    if cursor is None:
+        return None
+    occurred_at, event_id = decode_cursor(cursor, (as_datetime, as_uuid))
+    return occurred_at, event_id
 
 
 def _view(row: dict[str, Any]) -> AuditEventView:
@@ -91,7 +82,7 @@ async def search(
         outcome=outcome,
         occurred_from=occurred_from,
         occurred_to=occurred_to,
-        after=_decode_cursor(cursor) if cursor else None,
+        after=_after(cursor),
         limit=limit,
     )
     async with services.db.transaction(actor.token.claims) as conn:
@@ -110,11 +101,10 @@ async def search(
                 metadata={"filters": sorted(k for k, v in request.query_params.items() if v)},
             ),
         )
-    page = rows[:limit]
-    next_cursor = (
-        _encode_cursor(page[-1]["occurred_at"], page[-1]["id"]) if len(rows) > limit else None
+    return envelope(
+        [_view(r) for r in rows[:limit]],
+        Pagination(limit=limit, next_cursor=next_cursor(rows, limit, ("occurred_at", "id"))),
     )
-    return envelope([_view(r) for r in page], Pagination(limit=limit, next_cursor=next_cursor))
 
 
 @router.get("/{event_id}")

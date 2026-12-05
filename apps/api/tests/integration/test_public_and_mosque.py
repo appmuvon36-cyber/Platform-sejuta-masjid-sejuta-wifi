@@ -1,0 +1,366 @@
+"""Phase 03/05 behaviour against the real schema: public catalogue, household
+interest submission, and the mosque portal (registration → campaign request)."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+import httpx
+import psycopg
+
+from tests.integration.conftest import World, pytestmark  # noqa: F401
+
+SUKASARI = {
+    "province_code": "32",
+    "city_code": "32.73",
+    "district_code": "32.73.01",
+    "village_code": "32.73.01.1001",
+}
+CIWIDEY = {
+    "province_code": "32",
+    "city_code": "32.04",
+    "district_code": "32.04.01",
+    "village_code": "32.04.01.2001",
+}
+
+
+async def _login(api: httpx.AsyncClient, email: str, password: str) -> None:
+    response = await api.post(
+        "/api/v1/auth/session",
+        json={"grant_type": "password", "email": email, "password": password},
+    )
+    assert response.status_code == 201, response.text
+
+
+def _csrf(api: httpx.AsyncClient) -> dict[str, str]:
+    return {"x-csrf-token": api.cookies.get("__Host-smsw-csrf") or ""}
+
+
+def _interest(
+    version: str,
+    *,
+    phone: str = "081234567890",
+    area: dict[str, str] | None = None,
+    consents: dict[str, bool] | None = None,
+) -> dict[str, Any]:
+    return {
+        "household_name": "Keluarga Uji",
+        "phone": phone,
+        "address": {
+            **(area or SUKASARI),
+            "address_line": "Jl. Sarijadi Raya No. 10 RT 01/RW 02",
+            "latitude": -6.8812,
+            "longitude": 107.5801,
+        },
+        "connectivity_need": "home_internet",
+        "preferred_contact_channel": "whatsapp",
+        "privacy_notice_version": version,
+        "consents": consents or {"platform_processing": True, "program_updates": False},
+        "campaign_terms_acknowledged": True,
+    }
+
+
+def _published(world: World) -> dict[str, Any]:
+    world.geography()
+    _, _, owner = world.user()
+    _, _, verifier = world.user()
+    return world.public_campaign(owner=owner, verifier=verifier)
+
+
+async def test_public_catalogue_exposes_only_public_records(
+    api: httpx.AsyncClient, world: World
+) -> None:
+    fixture = _published(world)
+    # A draft mosque of another organization must never appear.
+    world.execute(
+        "insert into app.organizations (organization_type, legal_name, display_name)"
+        " values ('mosque', 'Draft', 'Draft') returning id"
+    )
+
+    provinces = await api.get("/api/v1/public/geography/provinces")
+    assert {"code": "32", "name": "JAWA BARAT"} in provinces.json()["data"]
+    villages = await api.get(
+        "/api/v1/public/geography/villages", params={"district_code": "32.73.01"}
+    )
+    assert villages.json()["data"] == [{"code": "32.73.01.1001", "name": "SARIJADI"}]
+    bad = await api.get("/api/v1/public/geography/cities", params={"province_code": "3;2"})
+    assert bad.status_code == 422
+
+    mosques = await api.get("/api/v1/public/mosques", params={"q": fixture["mosque_slug"][-6:]})
+    assert mosques.status_code == 200, mosques.text
+    [item] = mosques.json()["data"]
+    assert item["slug"] == fixture["mosque_slug"]
+    assert item["area"]["city_name"] == "KOTA BANDUNG"
+    assert item["featured_campaign"]["accepting_interest"] is True
+    assert item["featured_campaign"]["progress"] == {
+        "target_interest_count": 25,
+        "valid_interest_count": 0,
+        "percent": 0,
+    }
+
+    detail = await api.get(f"/api/v1/public/mosques/{fixture['mosque_slug']}")
+    assert detail.status_code == 200
+    assert detail.json()["data"]["campaigns"][0]["slug"] == fixture["campaign_slug"]
+
+    campaign = await api.get(f"/api/v1/public/campaigns/{fixture['campaign_id']}")
+    body = campaign.json()["data"]
+    assert body["eligibility_areas"][0]["district_name"] == "SUKASARI"
+    assert set(body) >= {"progress", "accepting_interest", "mosque_name"}
+
+    wildcard = await api.get("/api/v1/public/mosques", params={"q": "%%"})
+    assert wildcard.json()["data"] == []  # LIKE wildcards are matched literally
+
+    stats = await api.get("/api/v1/public/platform")
+    assert stats.json()["data"]["verified_mosques"] >= 1
+    assert (await api.get("/api/v1/public/mosques/tidak-ada")).status_code == 404
+
+
+async def test_interest_submission_is_encrypted_deduplicated_and_receipted(
+    api: httpx.AsyncClient, world: World
+) -> None:
+    fixture = _published(world)
+    path = f"/api/v1/public/campaigns/{fixture['campaign_id']}/household-interests"
+
+    closed = await api.post(path, json=_interest("2026-12"))
+    assert closed.status_code == 503  # no notice/purposes published yet
+    assert closed.json()["error"]["code"] == "PRIVACY_CONFIGURATION_MISSING"
+    assert (await api.get("/api/v1/privacy/notices/current")).status_code == 503
+
+    version = world.privacy_notice()
+    notice = (await api.get("/api/v1/privacy/notices/current")).json()["data"]
+    assert notice["version"] == version
+    assert [p["purpose_code"] for p in notice["purposes"] if p["required"]] == [
+        "platform_processing"
+    ]
+
+    foreign = await api.post(
+        path, json=_interest(version), headers={"origin": "https://evil.example"}
+    )
+    assert foreign.status_code == 403
+
+    missing_consent = await api.post(
+        path, json=_interest(version, phone="081200000001", consents={"platform_processing": False})
+    )
+    assert missing_consent.status_code == 422
+    assert missing_consent.json()["error"]["code"] == "CONSENT_REQUIRED"
+
+    outside = await api.post(path, json=_interest(version, phone="081200000002", area=CIWIDEY))
+    assert outside.status_code == 422
+    assert outside.json()["error"]["code"] == "LOCATION_NOT_ELIGIBLE"
+
+    not_digits = await api.post(path, json=_interest(version, phone="+62 812-3456"))
+    assert not_digits.status_code == 422
+
+    created = await api.post(path, json=_interest(version))
+    assert created.status_code == 201, created.text
+    reference = created.json()["data"]["public_reference"]
+    assert reference.startswith("HIF-")
+
+    # Same household phone in another notation is the same household.
+    duplicate = await api.post(path, json=_interest(version, phone="6281234567890"))
+    assert duplicate.status_code == 409
+    assert duplicate.json()["error"]["code"] == "DUPLICATE_INTEREST"
+
+    stored = world.fetch(
+        "select c.name_ciphertext, c.phone_ciphertext, a.address_line, a.address_line_ciphertext,"
+        " a.latitude, f.status from household.interest_forms f"
+        " join household.households h on h.id = f.household_id"
+        " join household.household_contacts c on c.household_id = h.id"
+        " join app.addresses a on a.id = h.address_id"
+        " where f.campaign_id = %s",
+        (fixture["campaign_id"],),
+    )
+    [(name_ct, phone_ct, line, line_ct, latitude, status)] = stored
+    assert b"Keluarga" not in bytes(name_ct)  # type: ignore[arg-type]
+    assert b"0812" not in bytes(phone_ct)  # type: ignore[arg-type]
+    assert line is None
+    assert line_ct is not None
+    assert str(latitude) == "-6.881200"
+    assert status == "submitted"
+    assert world.fetch(
+        "select count(*) from privacy.consent_records r"
+        " join household.interest_forms f on f.id = r.interest_form_id where f.campaign_id = %s",
+        (fixture["campaign_id"],),
+    ) == [(1,)]  # only the granted purpose
+
+    receipt = await api.get(f"/api/v1/public/household-interests/{reference}")
+    assert receipt.status_code == 200
+    assert receipt.json()["data"]["status"] == "submitted"
+    assert "phone" not in receipt.text
+    assert "Keluarga" not in receipt.text
+    unknown = await api.get("/api/v1/public/household-interests/HIF-" + "A" * 24)
+    assert unknown.status_code == 404
+
+    # Valid interests are counted only after operator validation, so progress is still 0.
+    progress = await api.get(f"/api/v1/public/campaigns/{fixture['campaign_slug']}")
+    assert progress.json()["data"]["progress"]["valid_interest_count"] == 0
+
+
+async def test_account_signup_does_not_reveal_existing_accounts(
+    api: httpx.AsyncClient, world: World
+) -> None:
+    existing, _, _ = world.user()
+    for email in (existing, "baru@example.org"):
+        response = await api.post(
+            "/api/v1/auth/accounts", json={"email": email, "password": "kata-sandi-kuat-1"}
+        )
+        assert response.status_code == 202, response.text
+        assert response.json()["data"]["status"] == "confirmation_pending"
+    weak = await api.post(
+        "/api/v1/auth/accounts", json={"email": "x@example.org", "password": "pendek-123"}
+    )
+    assert weak.status_code == 422
+
+
+async def test_mosque_registration_profile_board_and_campaign_request(
+    api: httpx.AsyncClient, world: World
+) -> None:
+    world.geography()
+    email, password, admin_id = world.user()
+    await _login(api, email, password)
+    registration = await api.post(
+        "/api/v1/mosque/registrations",
+        headers=_csrf(api),
+        json={
+            "organization_legal_name": "DKM Masjid Al-Ikhlas",
+            "name": "Masjid Al-Ikhlas",
+            "mosque_type": "masjid_jami",
+            "address": {
+                **SUKASARI,
+                "address_line": "Jl. Sarijadi No. 5",
+                "latitude": -6.8801,
+                "longitude": 107.5799,
+            },
+        },
+    )
+    assert registration.status_code == 201, registration.text
+    mosque = registration.json()["data"]
+    assert mosque["verification_status"] == "draft"
+    assert mosque["organization_status"] == "pending"
+    assert mosque["slug"].startswith("masjid-al-ikhlas-")
+    mosque_id = mosque["id"]
+
+    me = await api.get("/api/v1/mosque/me")
+    [membership] = me.json()["data"]
+    assert membership["role"] == "mosque_admin"
+    assert membership["mosque"]["can_manage"] is True
+
+    updated = await api.patch(
+        f"/api/v1/mosques/{mosque_id}",
+        headers=_csrf(api),
+        json={
+            "version": mosque["version"],
+            "description": "Masjid warga Sarijadi.",
+            "capacity_estimate": 400,
+        },
+    )
+    assert updated.status_code == 200, updated.text
+    stale = await api.patch(
+        f"/api/v1/mosques/{mosque_id}",
+        headers=_csrf(api),
+        json={"version": mosque["version"], "capacity_estimate": 500},
+    )
+    assert stale.status_code == 409
+    no_csrf = await api.patch(f"/api/v1/mosques/{mosque_id}", json={"version": 9})
+    assert no_csrf.status_code == 403
+
+    board = await api.post(
+        f"/api/v1/mosques/{mosque_id}/board-members",
+        headers=_csrf(api),
+        json={"full_name": "H. Ahmad", "position_title": "Ketua DKM", "public_visible": True},
+    )
+    assert board.status_code == 201, board.text
+    member_id = board.json()["data"]["id"]
+    listed = await api.get(f"/api/v1/mosques/{mosque_id}/board-members")
+    assert [m["full_name"] for m in listed.json()["data"]] == ["H. Ahmad"]
+
+    submitted = await api.post(
+        f"/api/v1/mosques/{mosque_id}/submit-verification", headers=_csrf(api)
+    )
+    assert submitted.json()["data"]["verification_status"] == "submitted"
+
+    campaign = await api.post(
+        f"/api/v1/mosques/{mosque_id}/campaigns",
+        headers=_csrf(api),
+        json={
+            "title": "Internet Rumah Sarijadi",
+            "summary": "Kumpulkan 25 minat warga sekitar masjid.",
+            "eligibility_areas": [{"province_code": "32", "city_code": "32.73"}],
+        },
+    )
+    assert campaign.status_code == 201, campaign.text
+    detail = campaign.json()["data"]
+    assert detail["status"] == "draft"
+    assert detail["target_interest_count"] == 25
+    assert detail["eligibility_areas"][0]["city_name"] == "KOTA BANDUNG"
+
+    early = await api.post(f"/api/v1/campaigns/{detail['id']}/submit-review", headers=_csrf(api))
+    assert early.status_code == 409
+    assert early.json()["error"]["code"] == "MOSQUE_NOT_VERIFIED"
+
+    # Platform side (not in this module): verify the mosque and assign a region.
+    _, _, verifier = world.user()
+    region_code = f"bdg-{uuid.uuid4().hex[:6]}"
+    with psycopg.connect(world.owner_dsn, autocommit=True) as conn:
+        conn.execute(
+            "insert into app.regions (code, name, status, published_at)"
+            " values (%s, 'Bandung', 'published', now())",
+            (region_code,),
+        )
+        conn.execute(
+            "select set_config('request.jwt.claims', %s, false)", (f'{{"sub": "{verifier}"}}',)
+        )
+        conn.execute(
+            "update mosque.mosques set region_id = (select id from app.regions where code = %s),"
+            " verification_status = 'under_review' where id = %s",
+            (region_code, mosque_id),
+        )
+        conn.execute(
+            "update mosque.mosques set verification_status = 'verified' where id = %s", (mosque_id,)
+        )
+    await _login(api, email, password)  # organization is now approved
+    reviewed = await api.post(f"/api/v1/campaigns/{detail['id']}/submit-review", headers=_csrf(api))
+    assert reviewed.status_code == 200, reviewed.text
+    assert reviewed.json()["data"]["status"] == "under_review"
+    assert reviewed.json()["data"]["editable"] is False
+    locked = await api.patch(
+        f"/api/v1/campaigns/{detail['id']}",
+        headers=_csrf(api),
+        json={"version": reviewed.json()["data"]["version"], "title": "Judul Baru Kampanye"},
+    )
+    assert locked.status_code == 409
+
+    removed = await api.delete(
+        f"/api/v1/mosques/{mosque_id}/board-members/{member_id}", headers=_csrf(api)
+    )
+    assert removed.status_code == 204
+    actions = {
+        row[0]
+        for row in world.fetch(
+            "select action from audit.audit_events where actor_profile_id = %s", (admin_id,)
+        )
+    }
+    assert {
+        "mosque.register",
+        "mosque.profile.update",
+        "campaign.create",
+        "campaign.submit_review",
+        "mosque.board.delete",
+    } <= actions
+
+
+async def test_other_accounts_cannot_see_or_change_a_mosque(
+    api: httpx.AsyncClient, world: World
+) -> None:
+    fixture = _published(world)
+    email, password, _ = world.user()
+    await _login(api, email, password)
+    assert (await api.get(f"/api/v1/mosques/{fixture['mosque_id']}")).status_code == 404
+    patch = await api.patch(
+        f"/api/v1/mosques/{fixture['mosque_id']}", headers=_csrf(api), json={"version": 1}
+    )
+    assert patch.status_code == 404
+    campaigns = await api.get(f"/api/v1/mosques/{fixture['mosque_id']}/campaigns")
+    assert campaigns.status_code == 404
+    assert (await api.get("/api/v1/mosque/me")).json()["data"] == []
