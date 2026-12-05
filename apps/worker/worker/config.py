@@ -62,7 +62,7 @@ class Settings:
             clamav_host=clamav_host,
             clamav_port=clamav_port,
             worker_id=worker_id,
-            expected_login_role=os.getenv("SMSW_WORKER_LOGIN_ROLE", "smsw_worker"),
+            expected_login_role=os.getenv("SMSW_WORKER_LOGIN_ROLE", "smsw_worker_login"),
             poll_seconds=poll_seconds,
             batch_size=batch_size,
             lease_seconds=lease_seconds,

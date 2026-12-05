@@ -227,9 +227,9 @@ API nyata; perbarui daftar ini di PR yang sama.
 - ISP uploads must land in the private isp-document-quarantine bucket, never directly in isp-documents.
 - A document is not downloadable or reviewable until a dedicated worker verifies its SHA-256 and ClamAV reports a clean result.
 - The scan request is inserted into integration.outbox_events in the same database transaction as document metadata.
-- The scanner worker connects as the dedicated smsw_worker LOGIN role (provisioned by the forward migration) and switches to worker_runtime per transaction. Both roles must remain NOINHERIT/NOBYPASSRLS as applicable. The database password is provisioned out-of-band and stored only in the Railway worker secret. It may read ISP document metadata and update only scan/storage bookkeeping; it cannot review documents or access household PII.
+- The scanner worker connects as the dedicated smsw_worker_login LOGIN role and switches to worker_runtime per transaction. The smsw_worker group role remains NOLOGIN; both identities must remain NOINHERIT/NOBYPASSRLS as applicable. The database password is provisioned out-of-band and stored only in the Railway worker secret. It may read ISP document metadata and update only scan/storage bookkeeping; it cannot review documents or access household PII.
 - Only clean documents are promoted to isp-documents. Infected/terminally failed objects remain private in quarantine; never issue signed URLs for them.
-- Configure SMSW_WORKER_DATABASE_URL (login smsw_worker), SMSW_SUPABASE_URL, SMSW_SUPABASE_SECRET_KEY, SMSW_CLAMD_HOST, and SMSW_CLAMD_PORT as Railway service secrets. Set the smsw_worker database password through the secured database control plane; never put it in a migration or repository.
+- Configure SMSW_WORKER_DATABASE_URL (login smsw_worker_login), SMSW_SUPABASE_URL, SMSW_SUPABASE_SECRET_KEY, SMSW_CLAMD_HOST, and SMSW_CLAMD_PORT as Railway service secrets. Set the smsw_worker_login database password through the secured database control plane; never put it in a migration or repository.
 - The worker claims only isp.document.scan_requested events. It must not consume unrelated outbox events owned by other handlers.
 
 ## 10. Cara kerja

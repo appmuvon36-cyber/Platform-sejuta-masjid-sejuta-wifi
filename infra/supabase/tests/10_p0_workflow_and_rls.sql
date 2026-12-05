@@ -881,7 +881,13 @@ select tests.ok(
   (select not rolcanlogin and not rolinherit and not rolbypassrls
    from pg_roles where rolname = 'smsw_worker')
   and pg_has_role('smsw_worker', 'worker_runtime', 'SET'),
-  'worker login wrapper is non-inheriting, non-bypass and can assume worker_runtime'
+  'worker group role is non-login, non-inheriting, non-bypass and can assume worker_runtime'
+);
+select tests.ok(
+  (select rolcanlogin and not rolinherit and not rolbypassrls
+   from pg_roles where rolname = 'smsw_worker_login')
+  and pg_has_role('smsw_worker_login', 'worker_runtime', 'SET'),
+  'worker login identity is non-inheriting, non-bypass and can assume worker_runtime'
 );
 select tests.ok(
   (select not rolcanlogin and not rolinherit and not rolbypassrls
