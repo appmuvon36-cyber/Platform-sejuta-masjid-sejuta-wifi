@@ -1,6 +1,6 @@
 'use client';
 
-import { listMyIspApplications, type PartnerApplicationReceipt } from '@sejuta/api-client/partner';
+import { listMyIspApplications, type PartnerApplicationReceipt } from '@sejuta/api-client';
 import { AlertCircle, CheckCircle2, Clock, Hourglass, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
