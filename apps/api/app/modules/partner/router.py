@@ -309,3 +309,41 @@ async def list_my_isp_applications(
     async with services.db.transaction(actor.token.claims) as conn:
         result = await service.own_applications(conn, actor.profile_id)
     return envelope(result)
+
+
+@applicant_router.post("/applications/{application_id}/submit")
+async def submit_own_isp_application(
+    application_id: uuid.UUID,
+    request: Request,
+    idempotency_key: IdempotencyKey,
+    services: ServicesDep,
+    actor: ActorDep,
+) -> Envelope[PartnerDecisionResult]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        partner = await service.repository.get_partner_scope(conn, application_id)
+    if partner is None:
+        from app.core.errors import NotFound
+        raise NotFound()
+    await ensure_permission(
+        services, request, actor, "isp_application.manage_own",
+        organization_id=partner["organization_id"],
+    )
+    async with services.db.transaction(actor.token.claims) as conn:
+        result = await run_idempotent(
+            conn,
+            actor=actor,
+            endpoint="POST:/api/v1/isp/applications/{application_id}/submit",
+            key=idempotency_key,
+            body={},
+            model=PartnerDecisionResult,
+            command=lambda: service.submit_application_for_review(
+                conn, partner_id=application_id, actor_id=actor.profile_id
+            ),
+        )
+        await record_success(
+            conn, services, request, actor,
+            action="isp_application.submit_for_review",
+            resource_type="isp_partner",
+            resource_id=application_id,
+        )
+    return envelope(result)
