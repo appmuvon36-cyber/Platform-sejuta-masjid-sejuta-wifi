@@ -107,3 +107,8 @@ class PartnerApplicationReceipt(BaseModel):
     operational_status: OperationalStatus
     created_at: datetime
     updated_at: datetime
+
+
+class PartnerDocumentDownloadLink(BaseModel):
+    url: str
+    expires_at: datetime
