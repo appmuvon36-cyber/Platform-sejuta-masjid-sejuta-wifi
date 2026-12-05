@@ -90,3 +90,14 @@ CI run 47522117980: Web lint/typecheck/build/dependency audit SUCCESS; API Ruff/
 ## 8. Release decision
 
 Phase 00 BLOCKED; Phase 01 BLOCKED; Phase 02 PARTIALLY_COMPLETE; Phase 03 NOT_STARTED; production readiness BLOCKED. No claim of 100% completion is made.
+
+## Follow-up verification — 2026-12-05 (Railway configuration and administrator bootstrap)
+
+- Owner confirmed Railway configuration was added. Railway API production service lists SMSW_DATABASE_URL, SMSW_SUPABASE_URL, SMSW_SUPABASE_PUBLISHABLE_KEY, SMSW_SUPABASE_SECRET_KEY and required security/encryption variable names. Secret values remain redacted.
+- Railway @sejuta/api deployment 4ef24e60-bcb0-487c-a7d6-2cd79575082b is SUCCESS and service state is Online; @sejuta/web is also Online.
+- Successful Railway healthcheck proves process liveness only, not a PostgreSQL transaction.
+- Supabase runtime-role verification still reports smsw_api LOGIN=false, api_runtime LOGIN=false and zero current sessions for smsw_api. API-to-Postgres connectivity remains NOT_VERIFIED; verify the DSN targets the intended role and owner provisioning enabled its LOGIN.
+- Supabase Auth UID 2961693a-efb6-43dd-972c-67fb6b9bd7cb exists, email is confirmed, and app.profiles row exists.
+- Owner-requested bootstrap assignment created: platform_admin, platform scope, assignment dd9e3bfb-41b2-40d4-89dd-40e8b3943cc6. This is an explicit-grant role, not an all-powerful super_admin.
+- platform_admin currently carries only integration.outbox.manage, organization.read and region.manage. It requires MFA; this account has zero verified MFA factors. Privileged use remains gated until TOTP enrollment.
+- No security_admin or identity_admin grants were made to this identity. Governance requires distinct identities and independent approval for sensitive privilege elevation. No role catalogue entry named super_admin exists.
