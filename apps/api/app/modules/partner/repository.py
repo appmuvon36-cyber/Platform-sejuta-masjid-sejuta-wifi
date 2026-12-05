@@ -141,9 +141,6 @@ async def set_partner_decision(
                status_reason_code = %s,
                review_note = %s,
                partner_code = coalesce(partner_code, %s),
-               updated_by = %s,
-               updated_at = now(),
-               version = version + 1
          where id = %s
          returning id, application_status, operational_status, approval_at, updated_at
         """,
@@ -233,8 +230,7 @@ async def review_partner_document(
     cursor = await conn.execute(
         """
         update partner.isp_partner_documents
-           set review_status = %s, review_note = %s, reviewed_by = %s, reviewed_at = now(),
-               updated_at = now()
+           set review_status = %s, review_note = %s, reviewed_by = %s, reviewed_at = now()
          where id = %s
          returning id, document_type, original_filename, mime_type, file_size_bytes,
                    scan_status, review_status, review_note, reviewed_at, valid_until, created_at
@@ -348,12 +344,11 @@ async def submit_application_for_review(
     cursor = await conn.execute(
         """
         update partner.isp_partners
-           set application_status = 'submitted', updated_by = %s,
-               updated_at = now(), version = version + 1
+           set application_status = 'submitted'
          where id = %s
          returning id, application_status, operational_status, approval_at, updated_at
         """,
-        (actor_id, partner_id),
+        (partner_id,),
     )
     return await cursor.fetchone()
 
@@ -376,12 +371,11 @@ async def start_application_review(
     cursor = await conn.execute(
         """
         update partner.isp_partners
-           set application_status = 'under_review', updated_by = %s,
-               updated_at = now(), version = version + 1
+           set application_status = 'under_review'
          where id = %s
          returning id, application_status, operational_status, approval_at, updated_at
         """,
-        (actor_id, partner_id),
+        (partner_id,),
     )
     return await cursor.fetchone()
 
