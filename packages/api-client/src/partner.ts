@@ -1,5 +1,5 @@
 import { apiRequest, newIdempotencyKey } from './http';
-import type { AdminCampaignView } from './generated';
+import type { AdminCampaignView, IspJobView } from './generated';
 
 export type IspApplicationStatus =
   | 'draft'
@@ -269,20 +269,6 @@ export function listAllocationCampaigns(
 }
 
 
-export interface IspJobView {
-  id: string;
-  job_type: 'mosque_installation';
-  mosque_id: string;
-  mosque_name: string;
-  status: 'assigned' | 'accepted' | 'declined' | 'scheduled' | 'in_progress' | 'completion_submitted' | 'returned' | 'verified' | 'cancelled' | 'expired';
-  priority: number;
-  scheduled_at: string | null;
-  due_at: string | null;
-  access_expires_at: string;
-  completed_at: string | null;
-  verified_at: string | null;
-  created_at: string;
-}
 
 export function listMyIspJobs(signal?: AbortSignal): Promise<IspJobView[]> {
   return apiRequest<IspJobView[]>('/isp/jobs', { signal });
