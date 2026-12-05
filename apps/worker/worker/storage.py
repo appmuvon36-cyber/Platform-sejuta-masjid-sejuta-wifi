@@ -30,15 +30,6 @@ class PrivateStorage:
             raise ValueError("OBJECT_SIZE_LIMIT")
         return response.content
 
-    async def move(self, bucket: str, source: str, destination: str) -> None:
-        response = await self.http.post(
-            f"{self.base_url}/object/move",
-            json={"bucketId": bucket, "sourceKey": source, "destinationKey": destination},
-            headers=self.headers,
-            timeout=30,
-        )
-        response.raise_for_status()
-
     async def copy(
         self, source_bucket: str, source: str, destination_bucket: str, destination: str
     ) -> None:
