@@ -289,10 +289,17 @@ async def run() -> None:
                     except asyncio.TimeoutError:
                         pass
                     continue
-                for event in events:
-                    if stop.is_set():
-                        break
-                    await processor.process(event)
+                if stop.is_set():
+                    break
+                results = await asyncio.gather(
+                    *(processor.process(event) for event in events),
+                    return_exceptions=True,
+                )
+                failures = sum(isinstance(result, BaseException) for result in results)
+                logger.info(
+                    "outbox batch settled",
+                    extra={"claimed": len(events), "uncaught_failures": failures},
+                )
         finally:
             await db.close()
             logger.info("worker stopped", extra={"worker_id": settings.worker_id})
