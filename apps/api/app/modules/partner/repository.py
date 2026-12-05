@@ -113,7 +113,9 @@ async def document_review_summary(
                  where review_status <> 'approved' or scan_status <> 'clean'
                )::integer as unresolved,
                count(*) filter (
-                 where document_type in ('deed_of_establishment', 'business_license', 'telecom_license')
+                 where document_type in (
+                     'deed_of_establishment', 'business_license', 'telecom_license'
+                 )
                    and review_status = 'approved'
                    and scan_status = 'clean'
                    and (valid_until is null or valid_until >= current_date)
@@ -269,7 +271,10 @@ async def create_application(
     organization = await cursor.fetchone()
     if organization is None:
         from app.core.errors import Conflict
-        raise Conflict("The ISP organization could not be registered.", code="ORGANIZATION_REGISTRATION_FAILED")
+        raise Conflict(
+            "The ISP organization could not be registered.",
+            code="ORGANIZATION_REGISTRATION_FAILED",
+        )
     organization_id = organization["organization_id"]
     cursor = await conn.execute(
         """
@@ -286,7 +291,10 @@ async def create_application(
     partner = await cursor.fetchone()
     if partner is None:
         from app.core.errors import Conflict
-        raise Conflict("The ISP application could not be created.", code="ISP_APPLICATION_CREATE_FAILED")
+        raise Conflict(
+            "The ISP application could not be created.",
+            code="ISP_APPLICATION_CREATE_FAILED",
+        )
     cursor = await conn.execute(
         "select display_name from app.organizations where id = %s",
         (organization_id,),
@@ -337,7 +345,10 @@ async def submit_application_for_review(
         raise Forbidden()
     if partner["application_status"] not in ("draft", "changes_required"):
         from app.core.errors import Conflict
-        raise Conflict("Only draft or changes-required applications can be submitted.", code="INVALID_STATE_TRANSITION")
+        raise Conflict(
+            "Only draft or changes-required applications can be submitted.",
+            code="INVALID_STATE_TRANSITION",
+        )
     cursor = await conn.execute(
         """
         select count(distinct document_type)::integer as required_count
@@ -351,7 +362,10 @@ async def submit_application_for_review(
     documents = await cursor.fetchone()
     if documents["required_count"] < 3:
         from app.core.errors import Conflict
-        raise Conflict("Upload the deed, business license and telecom license before submission.", code="PARTNER_DOCUMENTS_INCOMPLETE")
+        raise Conflict(
+            "Upload the deed, business license and telecom license before submission.",
+            code="PARTNER_DOCUMENTS_INCOMPLETE",
+        )
     await conn.execute("select set_config('app.reason_code', 'APPLICATION_SUBMITTED', true)")
     cursor = await conn.execute(
         """
@@ -378,7 +392,10 @@ async def start_application_review(
         raise NotFound()
     if row["application_status"] != "submitted":
         from app.core.errors import Conflict
-        raise Conflict("Only submitted applications can enter review.", code="INVALID_STATE_TRANSITION")
+        raise Conflict(
+            "Only submitted applications can enter review.",
+            code="INVALID_STATE_TRANSITION",
+        )
     await conn.execute("select set_config('app.reason_code', 'REVIEW_STARTED', true)")
     cursor = await conn.execute(
         """
@@ -646,7 +663,10 @@ async def update_isp_job(
                scheduled_at = coalesce(%s, scheduled_at)
          where id = %s
          returning id, job_type, mosque_id,
-                   (select m.name from mosque.mosques m where m.id = dispatch.service_jobs.mosque_id) as mosque_name,
+                   (
+                        select m.name from mosque.mosques m
+                         where m.id = dispatch.service_jobs.mosque_id
+                    ) as mosque_name,
                    status, priority, scheduled_at, due_at, access_expires_at,
                    completed_at, verified_at, created_at
         """,

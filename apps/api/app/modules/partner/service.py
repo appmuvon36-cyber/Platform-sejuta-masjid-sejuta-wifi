@@ -10,7 +10,15 @@ from psycopg import AsyncConnection
 from app.core.database import Row
 from app.core.errors import Conflict, NotFound
 from app.modules.partner import repository
-from app.modules.partner.schemas import PartnerApplicationCreate, PartnerApplicationReceipt, PartnerDecisionResult, PartnerDocumentView, PartnerRegistryItem, ProviderCandidateView, IspJobView
+from app.modules.partner.schemas import (
+    IspJobView,
+    PartnerApplicationCreate,
+    PartnerApplicationReceipt,
+    PartnerDecisionResult,
+    PartnerDocumentView,
+    PartnerRegistryItem,
+    ProviderCandidateView,
+)
 
 
 async def review_queue(
@@ -45,13 +53,14 @@ async def decide_application(
     reason_code: str,
     reason: str | None,
 ) -> PartnerDecisionResult:
-    from app.core.errors import Conflict
-
     partner = await repository.lock_partner_for_decision(conn, partner_id)
     if partner is None:
         raise NotFound()
     if partner["created_by"] == actor_id:
-        raise Conflict("The application creator cannot approve or reject their own ISP application.", code="DUAL_CONTROL_REQUIRED")
+        raise Conflict(
+            "The application creator cannot approve or reject their own ISP application.",
+            code="DUAL_CONTROL_REQUIRED",
+        )
     if partner["application_status"] != "under_review":
         raise Conflict(
             "Only applications under review can be approved or rejected.",
