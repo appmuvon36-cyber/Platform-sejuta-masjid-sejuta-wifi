@@ -237,3 +237,31 @@ $$;
 create trigger guard_conflict_disclosure
   before update on partner.isp_conflict_disclosures
   for each row execute function partner.guard_conflict_disclosure();
+
+
+-- Return only an aggregate capacity counter to allocation operators; do not
+-- grant them row-level visibility into ISP execution jobs.
+create or replace function dispatch.count_active_mosque_installation_jobs(p_partner uuid)
+returns integer
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not app.has_permission('job.assignment.create') then
+    raise exception 'FORBIDDEN' using errcode = '42501';
+  end if;
+  return (
+    select count(*)::integer
+      from dispatch.service_jobs j
+     where j.isp_partner_id = p_partner
+       and j.job_type = 'mosque_installation'
+       and j.status in ('assigned', 'accepted', 'scheduled', 'in_progress',
+                        'completion_submitted', 'returned')
+       and j.access_expires_at > now()
+  );
+end
+$$;
+revoke all on function dispatch.count_active_mosque_installation_jobs(uuid) from public;
+grant execute on function dispatch.count_active_mosque_installation_jobs(uuid) to api_runtime;
