@@ -36,7 +36,8 @@ select set_config('app.reason_code', '<KODE_ALASAN>', true); -- opsional, untuk 
 ```
 
 - Login role per environment dibuat di luar repo sebagai `NOINHERIT` dan hanya menjadi anggota `api_runtime`
-  (atau `worker_runtime` untuk worker). Tidak memakai `service_role` untuk logika bisnis.
+  (atau `worker_runtime` untuk worker). Tidak memakai `service_role` untuk logika bisnis. Langkahnya:
+  [`runbooks/runtime-login-roles.md`](runbooks/runtime-login-roles.md).
 - Schema bisnis tidak diekspos lewat PostgREST; `anon`/`authenticated` tidak punya hak apa pun di sana.
 - Kolom `*_ciphertext` diisi hasil enkripsi oleh FastAPI (kunci di server, `key_version`), kolom `*_hmac` /
   `deduplication_key` diisi HMAC berkunci. Database tidak pernah menerima PII household dalam bentuk polos.

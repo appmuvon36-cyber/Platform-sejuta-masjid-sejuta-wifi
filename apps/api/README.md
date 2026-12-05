@@ -20,7 +20,8 @@ Prasyarat database: migrasi `infra/supabase/migrations` (tabel `app.profiles`,
 `app.organizations`, `app.organization_members`, `app.roles`, `app.permissions`,
 `app.role_permissions`, `app.role_assignments`, `app.user_sessions`,
 `app.rate_limit_counters`, `audit.audit_events`) sudah diterapkan, dan
-`SMSW_DATABASE_URL` memakai login role turunan `api_runtime`.
+`SMSW_DATABASE_URL` memakai login role turunan `api_runtime` (lihat
+`infra/supabase/runbooks/runtime-login-roles.md`, termasuk bootstrap admin pertama).
 
 Project Supabase harus memakai **JWT signing key asimetris** (ES256/RS256,
 default project baru). Token HS256 ditolak.
