@@ -27,6 +27,8 @@ dan urutan grup migrasi `docs/IMPLEMENTATION_ROADMAP_v1.1.md` §4.
 | `20261205001700_sponsorship_ads.sql` | 0011 (P1) | Inbox notifikasi in-app, nomor referensi server, role `sponsor_admin`, pengajuan sponsor, sponsor (verifikasi oleh operator lain), perjanjian (aktivasi oleh operator lain), alokasi (tidak melebihi dana masuk, persetujuan independen), laporan dampak dari data nyata, domain iklan (review independen, penayangan kontekstual, event dedup) |
 | `20261205001800_finance_ledger.sql` | 0012 (P1) | Bagan akun, jurnal + entri double-entry append-only (seimbang saat commit), transaksi yang memposting jurnal & mendanai sponsorship, rekonsiliasi, penyesuaian/pembalikan dengan dual approval, invoice, settlement mitra dual control |
 | `20261205001900_support_notifications.sql` | 0013 (P1) | Tiket dukungan + event append-only (catatan internal tersembunyi dari pemohon), artikel FAQ/panduan/pengumuman di database |
+| `20261205002000_content_media.sql` | Konten | Berita/artikel, media, galeri, bucket storage `mosque-documents` (privat) dan `public-media` (publik) |
+| `20261205002100_households_platform_only.sql` | ADR 0003 | Data warga hanya untuk tim resmi platform: tanpa lead/job/grant ISP untuk rumah, status minat `contacted`, notice privasi v2.0 |
 
 Migrasi P1 diberi timestamp sesudah 0015/0016 (bukan 0011/0012) karena memakai helper RLS 0015 dan harus
 diterapkan sesudah set P0 yang sudah live. Nomor grup logisnya tetap 0011, 0012 dan 0013.
@@ -65,8 +67,10 @@ select set_config('app.reason_code', '<KODE_ALASAN>', true); -- opsional, untuk 
 
    Impor idempoten dan tercatat di `app.region_code_imports`. Kode yang hilang dari sumber tetapi masih dipakai
    alamat membuat impor gagal.
-2. **Tujuan pemrosesan dan notice privasi v1.0** dimuat oleh migrasi `20261205001620`. Teksnya disusun platform
-   atas permintaan pemilik produk dan menunggu tinjauan hukum. Revisi diterbitkan sebagai versi notice baru.
+2. **Tujuan pemrosesan dan notice privasi** dimuat oleh migrasi `20261205001620` (v1.0) dan
+   `20261205002100` (v2.0, tanpa berbagi data ke ISP; v1.0 dan tujuan `provider_contact_if_assigned`
+   dipensiunkan). Teksnya disusun platform atas permintaan pemilik produk dan menunggu tinjauan hukum.
+   Revisi diterbitkan sebagai versi notice baru.
 3. **Administrator pertama** dibuat oleh pemilik migrasi dengan `grant_channel = 'bootstrap'` pada
    `app.role_assignments` (api_runtime tidak bisa membuat jalur bootstrap).
 
@@ -79,7 +83,9 @@ PGHOST=... PGPORT=... PGUSER=postgres infra/supabase/tests/run.sh
 Skrip membuat database lokal sekali pakai, memasang stub objek Supabase (`tests/00_supabase_local_stub.sql`),
 menerapkan semua migrasi berurutan, lalu menjalankan `tests/10_p0_workflow_and_rls.sql` dan
 `tests/20_p1_sponsorship_finance_support.sql` (P0: impor kode wilayah, alur
-masjid → kampanye → minat warga → ISP → assignment → instalasi → aktivasi, plus uji allow/deny RLS dari RBAC §10;
+masjid → kampanye → minat warga → tindak lanjut tim platform → assignment ISP → instalasi masjid → aktivasi,
+plus uji bahwa ISP tidak pernah bisa membaca data warga dan uji allow/deny RLS dari RBAC §10;
 P1: onboarding & verifikasi sponsor, perjanjian, alokasi vs dana, jurnal seimbang, pembalikan/koreksi dual approval,
-settlement, review & penayangan iklan, tiket dukungan dan notifikasi; total 136 assertion).
+settlement, review & penayangan iklan, tiket dukungan dan notifikasi; konten: `tests/30_content_media.sql`;
+total 157 assertion).
 Fixture tes hanya ada di database tes itu. Jangan jalankan skrip ini ke project Supabase.

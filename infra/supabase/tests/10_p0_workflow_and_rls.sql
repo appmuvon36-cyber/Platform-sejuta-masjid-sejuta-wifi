@@ -211,19 +211,23 @@ select tests.ok((select count(*) from campaign.campaign_events where campaign_id
 -- ---------------------------------------------------------------------------
 -- Privacy configuration (privacy officer)
 -- ---------------------------------------------------------------------------
-select tests.ok((select count(*) from privacy.processing_purposes
-                 where purpose_code in ('platform_processing', 'provider_contact_if_assigned') and required_for_interest) = 2
+select tests.ok((select array_agg(purpose_code order by purpose_code) from privacy.processing_purposes
+                 where active and required_for_interest) = array['platform_processing']
                 and exists (select 1 from privacy.processing_purposes
-                            where purpose_code = 'program_updates' and not required_for_interest),
-                'v1 purposes: two required, marketing optional');
+                            where purpose_code = 'program_updates' and active and not required_for_interest)
+                and exists (select 1 from privacy.processing_purposes
+                            where purpose_code = 'provider_contact_if_assigned' and not active),
+                'purposes: platform processing required, updates optional, ISP sharing retired');
 select tests.ok(exists (select 1 from privacy.consent_notices where notice_code = 'household_interest_privacy'
-                        and version = '1.0' and effective_at <= now() and retired_at is null),
-                'privacy notice v1.0 is published');
+                        and version = '2.0' and effective_at <= now() and retired_at is null)
+                and exists (select 1 from privacy.consent_notices where notice_code = 'household_interest_privacy'
+                            and version = '1.0' and retired_at is not null),
+                'privacy notice 2.0 is published and 1.0 is retired');
 select tests.login(tests.id('privacy'));
 set role api_runtime;
 insert into privacy.processing_purposes (purpose_code, name, description, lawful_basis, required_for_interest)
 values ('program_administration', 'Program administration', 'Process interest for the campaign (test).', 'consent', true),
-       ('isp_lead_sharing', 'Share with assigned ISP', 'Share minimum fields with the assigned ISP (test).', 'consent', false);
+       ('program_feedback', 'Program feedback', 'Optional feedback survey about the program (test).', 'consent', false);
 with x as (
   insert into privacy.consent_notices (notice_code, version, content_snapshot, content_sha256, effective_at)
   values ('household_interest', '2026-12', repeat('Test notice text. ', 5),
@@ -264,21 +268,24 @@ $$;
 grant execute on function tests.submit(text, text, text, text, jsonb, bytea) to api_runtime;
 
 create function tests.consents(p_extra jsonb default '{}') returns jsonb language sql immutable as $$
-  select '{"platform_processing": true, "provider_contact_if_assigned": true, "program_administration": true}'::jsonb
+  select '{"platform_processing": true, "program_administration": true}'::jsonb
          || p_extra $$;
 grant execute on function tests.consents(jsonb) to api_runtime;
 
 select tests.login(null);
 set role api_runtime;
 select tests.put('form1', tests.submit('ref-1', 'hh-1', '32.01.01', '32.01.01.2001',
-                                       tests.consents('{"isp_lead_sharing": true}')));
+                                       tests.consents('{"program_feedback": true}')));
 select tests.ok((select status from household.interest_receipt(encode(sha256(convert_to('ref-1', 'UTF8')), 'hex'))) = 'valid',
                 'interest that passes server checks is valid at once (no OTP)');
 select tests.fails($$select tests.submit('ref-3', 'hh-1', '32.01.01', '32.01.01.2001', tests.consents())$$,
                    'DUPLICATE_INTEREST', 'duplicate household interest is rejected');
 select tests.fails($$select tests.submit('ref-4', 'hh-4', '32.01.01', '32.01.01.2001',
-                                         '{"platform_processing": true, "program_administration": true}')$$,
-                   'CONSENT_REQUIRED', 'ISP sharing consent is required');
+                                         '{"program_administration": true}')$$,
+                   'CONSENT_REQUIRED', 'platform processing consent is required');
+select tests.fails($$select tests.submit('ref-11', 'hh-11', '32.01.01', '32.01.01.2001',
+                                         tests.consents('{"provider_contact_if_assigned": true}'))$$,
+                   'unknown consent purpose', 'retired ISP sharing purpose is no longer accepted');
 select tests.fails($$select tests.submit('ref-5', 'hh-5', '32.01.02', '32.01.02.2001', tests.consents())$$,
                    'LOCATION_NOT_ELIGIBLE', 'address outside eligibility area is rejected');
 select tests.fails($$select tests.submit('ref-6', 'hh-6', '32.01.01', '32.01.01.2001', tests.consents('{"marketing": true}'))$$,
@@ -313,8 +320,8 @@ select tests.login(null);
 set role api_runtime;
 select tests.put('form2', tests.submit('ref-2', 'hh-2', '32.01.01', '32.01.01.2001', tests.consents()));
 reset role;
-select tests.ok((select count(*) from privacy.consent_records where interest_form_id = tests.id('form1')) = 4
-                and (select count(*) from privacy.consent_records where interest_form_id = tests.id('form2')) = 3,
+select tests.ok((select count(*) from privacy.consent_records where interest_form_id = tests.id('form1')) = 3
+                and (select count(*) from privacy.consent_records where interest_form_id = tests.id('form2')) = 2,
                 'consent evidence stored per granted purpose');
 select tests.ok((select string_agg(to_status || ':' || coalesce(reason_code, ''), ',' order by occurred_at, to_status)
                  from household.interest_status_events where interest_form_id = tests.id('form2'))
@@ -425,14 +432,49 @@ update partner.isp_packages set availability_status = 'available' where id = tes
 reset role;
 
 -- ---------------------------------------------------------------------------
--- Allocation, jobs and ISP isolation
+-- Household follow-up stays with the platform team; ISPs get no household data
+-- ---------------------------------------------------------------------------
+select tests.login(tests.id('alloc_op'));
+set role api_runtime;
+select tests.fails($$insert into dispatch.isp_assignments (campaign_id, isp_partner_id, assignment_type, allocation_mode,
+                                                            purpose_code, selection_rationale, access_expires_at, assigned_by)
+                     values (tests.id('campaign'), tests.id('isp_a'), 'household_leads', 'multi_isp', 'program_administration',
+                             'Household leads are no longer shared (test).', now() + interval '7 days', tests.id('alloc_op'))$$,
+                   'isp_assignments_assignment_type_check', 'household lead assignments to ISPs are impossible');
+update household.interest_forms set status = 'contacted' where id = tests.id('form1');
+reset role;
+select tests.ok((select status from household.interest_forms where id = tests.id('form1')) = 'valid',
+                'allocation operator cannot record household follow-up');
+select tests.ok(to_regclass('dispatch.assignment_leads') is null and to_regclass('dispatch.assignment_field_policies') is null
+                and to_regprocedure('privacy.isp_can_read_household(uuid)') is null,
+                'no lead table, household field allowlist or ISP household predicate exists');
+select tests.fails($$insert into privacy.data_access_grants (recipient_organization_id, resource_type, resource_id, purpose_code,
+                                                              allowed_fields, valid_until)
+                     select p.organization_id, 'household', gen_random_uuid(), 'program_administration', '["phone"]', now() + interval '1 day'
+                     from partner.isp_partners p where p.id = tests.id('isp_a')$$,
+                   'data_access_grants_resource_type_check', 'no data access grant can target a household');
+select tests.fails($$insert into app.role_permissions (role_id, permission_id)
+                     select r.id, p.id from app.roles r, app.permissions p
+                     where r.key = 'isp_operator' and p.key = 'household_interest.read_scoped'$$,
+                   'ISP roles cannot hold household or privacy permissions', 'ISP roles can never get household access');
+
+select tests.login(tests.id('campaign_op'));
+set role api_runtime;
+update household.interest_forms set status = 'contacted' where id = tests.id('form1');
+reset role;
+select tests.ok((select status from household.interest_forms where id = tests.id('form1')) = 'contacted'
+                and household.is_eligible_status('contacted'),
+                'platform team records the contact and the interest still counts');
+
+-- ---------------------------------------------------------------------------
+-- Allocation, jobs and ISP isolation (mosque work only)
 -- ---------------------------------------------------------------------------
 select tests.login(tests.id('alloc_op'));
 set role api_runtime;
 with x as (
   insert into dispatch.isp_assignments (campaign_id, isp_partner_id, assignment_type, allocation_mode, purpose_code,
                                         selection_rationale, access_expires_at, assigned_by)
-  values (tests.id('campaign'), tests.id('isp_a'), 'household_leads', 'multi_isp', 'isp_lead_sharing',
+  values (tests.id('campaign'), tests.id('isp_a'), 'mosque_service', 'single_isp', 'program_administration',
           'Only verified provider covering the district (test).', now() + interval '7 days', tests.id('alloc_op'))
   returning id)
 select tests.put('asg_a', id) from x;
@@ -450,46 +492,37 @@ select tests.login(tests.id('alloc_op'));
 set role api_runtime;
 update dispatch.isp_assignments set status = 'active' where id = tests.id('asg_a');
 with x as (
-  insert into dispatch.assignment_leads (assignment_id, interest_form_id) values (tests.id('asg_a'), tests.id('form1'))
-  returning id)
-select tests.put('lead1', id) from x;
-with x as (
-  insert into dispatch.assignment_leads (assignment_id, interest_form_id) values (tests.id('asg_a'), tests.id('form2'))
-  returning id)
-select tests.put('lead2', id) from x;
-with x as (
-  insert into dispatch.service_jobs (assignment_id, isp_partner_id, job_type, assignment_lead_id, access_expires_at, created_by)
-  values (tests.id('asg_a'), tests.id('isp_b'), 'customer_contact', tests.id('lead1'), now() + interval '30 days',
+  insert into dispatch.service_jobs (assignment_id, isp_partner_id, job_type, mosque_id, access_expires_at, created_by)
+  values (tests.id('asg_a'), tests.id('isp_b'), 'mosque_installation', tests.id('mosque_a'), now() + interval '30 days',
           tests.id('alloc_op'))
   returning id)
 select tests.put('job1', id) from x;
-select tests.fails($$insert into dispatch.service_jobs (assignment_id, isp_partner_id, job_type, assignment_lead_id,
+select tests.fails($$insert into dispatch.service_jobs (assignment_id, isp_partner_id, job_type, mosque_id,
                                                          access_expires_at, created_by)
-                     values (tests.id('asg_a'), tests.id('isp_a'), 'customer_contact', tests.id('lead2'),
+                     values (tests.id('asg_a'), tests.id('isp_a'), 'home_installation', tests.id('mosque_a'),
                              now() + interval '3 days', tests.id('alloc_op'))$$,
-                   'CONSENT_MISSING', 'no ISP job without provider-sharing consent');
+                   'violates check constraint', 'no household job types exist');
 reset role;
 select tests.ok((select isp_partner_id from dispatch.service_jobs where id = tests.id('job1')) = tests.id('isp_a'),
                 'job provider id comes from the assignment, not the client');
 select tests.ok((select access_expires_at from dispatch.service_jobs where id = tests.id('job1'))
                 <= (select access_expires_at from dispatch.isp_assignments where id = tests.id('asg_a')),
                 'job access is capped by assignment access');
-select tests.ok((select status from household.interest_forms where id = tests.id('form1')) = 'referred',
-                'assigned lead becomes referred');
 
 select tests.login(tests.id('isp_a_op'));
 set role api_runtime;
 select tests.ok(tests.count('select 1 from dispatch.service_jobs') = 1, 'ISP A operator sees its assigned job');
-select tests.ok(tests.count('select 1 from household.household_contacts') = 1, 'ISP A sees the assigned household contact only');
-select tests.ok(tests.count('select 1 from household.interest_forms') = 1, 'ISP A sees only the assigned interest');
-select tests.ok(tests.count('select 1 from app.addresses where subject_type = ''household''') = 1,
-                'ISP A sees only the assigned household address');
+select tests.ok(tests.count('select 1 from household.household_contacts') = 0
+                and tests.count('select 1 from household.interest_forms') = 0
+                and tests.count('select 1 from household.households') = 0
+                and tests.count('select 1 from app.addresses where subject_type = ''household''') = 0,
+                'assigned ISP sees no household contact, interest, household or address');
 select tests.fails($$update dispatch.service_jobs set status = 'verified' where id = tests.id('job1')$$,
                    'INVALID_STATE_TRANSITION', 'ISP cannot jump to verified');
 update dispatch.service_jobs set status = 'accepted' where id = tests.id('job1');
-select tests.fails($$insert into dispatch.service_jobs (assignment_id, isp_partner_id, job_type, assignment_lead_id,
+select tests.fails($$insert into dispatch.service_jobs (assignment_id, isp_partner_id, job_type, mosque_id,
                                                          access_expires_at, created_by)
-                     values (tests.id('asg_a'), tests.id('isp_a'), 'customer_contact', tests.id('lead1'),
+                     values (tests.id('asg_a'), tests.id('isp_a'), 'mosque_installation', tests.id('mosque_a'),
                              now() + interval '1 day', tests.id('isp_a_op'))$$,
                    'row-level security', 'ISP cannot create or self-assign jobs');
 select tests.fails($$update dispatch.isp_assignments set isp_partner_id = tests.id('isp_b') where id = tests.id('asg_a')$$,
@@ -503,7 +536,6 @@ set role api_runtime;
 select tests.ok(tests.count('select 1 from dispatch.service_jobs') = 0, 'ISP B cannot list ISP A jobs');
 select tests.ok(tests.count('select 1 from dispatch.service_jobs where id = tests.id(''job1'')') = 0,
                 'ISP B cannot read ISP A job by guessed id');
-select tests.ok(tests.count('select 1 from household.household_contacts') = 0, 'ISP B cannot read any household contact');
 reset role;
 
 select tests.login(tests.id('alloc_op'));
@@ -521,13 +553,9 @@ select tests.ok((select status from dispatch.isp_assignments where id = tests.id
                 'suspension revokes assignments');
 select tests.ok((select status from dispatch.service_jobs where id = tests.id('job1')) = 'cancelled',
                 'suspension cancels open jobs');
-select tests.ok(not exists (select 1 from privacy.data_access_grants where status = 'active'),
-                'suspension revokes data grants');
 select tests.login(tests.id('isp_a_op'));
 set role api_runtime;
-select tests.ok(tests.count('select 1 from dispatch.service_jobs') = 0
-                and tests.count('select 1 from household.household_contacts') = 0,
-                'suspended ISP loses access immediately');
+select tests.ok(tests.count('select 1 from dispatch.service_jobs') = 0, 'suspended ISP loses access immediately');
 reset role;
 
 -- ---------------------------------------------------------------------------
