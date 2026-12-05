@@ -5,18 +5,24 @@ from __future__ import annotations
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request, status
 
 from app.core.envelope import Envelope, envelope
 from app.core.idempotency import IdempotencyKey, run_idempotent
+from app.core.rate_limit import UPLOAD_PER_ACTOR
+from app.core.storage import ISP_DOCUMENTS_BUCKET
+from app.core.uploads import clean_filename, read_upload
+from app.modules.audit.service import record_success
 from app.modules.identity.actor import Actor
-from app.modules.identity.dependencies import ServicesDep, require_permission, require_recent_mfa
+from app.modules.identity.dependencies import ServicesDep, ensure_permission, require_permission, require_recent_mfa
 from app.modules.partner import service
 from app.modules.partner.schemas import (
     PartnerDecision,
     PartnerDecisionResult,
     PartnerRejection,
     PartnerRegistryItem,
+    PartnerDocumentReview,
+    PartnerDocumentView,
 )
 
 router = APIRouter(prefix="/admin/isp", tags=["isp-registry"])
@@ -123,5 +129,139 @@ async def reject_isp_application(
                 reason_code=body.reason_code,
                 reason=body.reason,
             ),
+        )
+    return envelope(result)
+
+
+
+DocumentType = Literal[
+    "deed_of_establishment", "business_license", "telecom_license",
+    "tax_registration", "director_identity", "data_processing_agreement",
+    "sla_document", "other",
+]
+
+
+@router.get("/partners/{partner_id}/documents")
+async def list_isp_documents(
+    partner_id: uuid.UUID,
+    request: Request,
+    services: ServicesDep,
+    actor: Actor,
+) -> Envelope[list[PartnerDocumentView]]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        partner = await service.repository.get_partner_scope(conn, partner_id)
+        if partner is None:
+            from app.core.errors import NotFound
+            raise NotFound()
+    await ensure_permission(
+        services, request, actor, "isp_application.manage_own",
+        organization_id=partner["organization_id"],
+    )
+    async with services.db.transaction(actor.token.claims) as conn:
+        documents = await service.partner_documents(conn, partner_id)
+    return envelope(documents)
+
+
+@router.post(
+    "/partners/{partner_id}/documents",
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_isp_document(
+    partner_id: uuid.UUID,
+    request: Request,
+    services: ServicesDep,
+    actor: Actor,
+    document_type: DocumentType,
+    filename: Annotated[str, Query(min_length=1, max_length=255)],
+) -> Envelope[PartnerDocumentView]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        partner = await service.repository.get_partner_scope(conn, partner_id)
+    if partner is None:
+        from app.core.errors import NotFound
+        raise NotFound()
+    await ensure_permission(
+        services, request, actor, "isp_application.manage_own",
+        organization_id=partner["organization_id"],
+    )
+    if partner["application_status"] not in ("draft", "changes_required"):
+        from app.core.errors import Conflict
+        raise Conflict(
+            "Documents can be uploaded only while the application is draft or changes required.",
+            code="INVALID_STATE_TRANSITION",
+        )
+    await services.limiter.hit(UPLOAD_PER_ACTOR, str(actor.profile_id))
+    original = clean_filename(filename)
+    upload = await read_upload(
+        request,
+        frozenset({"application/pdf", "image/jpeg", "image/png"}),
+        min(services.settings.max_upload_bytes, 20_971_520),
+    )
+    object_path = f"isp/{partner_id}/{uuid.uuid4()}.{upload.extension}"
+    await services.storage.upload(
+        ISP_DOCUMENTS_BUCKET, object_path, upload.data, upload.mime_type
+    )
+    try:
+        async with services.db.transaction(actor.token.claims) as conn:
+            row = await service.repository.insert_partner_document(
+                conn,
+                partner_id=partner_id,
+                document_type=document_type,
+                bucket=ISP_DOCUMENTS_BUCKET,
+                path=object_path,
+                filename=original,
+                mime_type=upload.mime_type,
+                size=upload.size,
+                checksum=upload.sha256,
+                actor_id=actor.profile_id,
+            )
+            await record_success(
+                conn, services, request, actor,
+                action="isp_partner.document.upload",
+                resource_type="isp_partner_document",
+                resource_id=row["id"],
+                metadata={"document_type": document_type, "sha256": upload.sha256},
+            )
+    except BaseException:
+        await services.storage.delete(ISP_DOCUMENTS_BUCKET, object_path)
+        raise
+    return envelope(PartnerDocumentView.model_validate(row))
+
+
+@router.post(
+    "/partners/{partner_id}/documents/{document_id}/review",
+)
+async def review_isp_document(
+    partner_id: uuid.UUID,
+    document_id: uuid.UUID,
+    body: PartnerDocumentReview,
+    request: Request,
+    idempotency_key: IdempotencyKey,
+    services: ServicesDep,
+    actor: Annotated[Actor, Depends(require_permission("isp_partner.document.review"))],
+) -> Envelope[PartnerDocumentView]:
+    require_recent_mfa(actor, services.settings.step_up_max_age_seconds)
+    async with services.db.transaction(actor.token.claims) as conn:
+        result = await run_idempotent(
+            conn,
+            actor=actor,
+            endpoint="POST:/api/v1/admin/isp/partners/{partner_id}/documents/{document_id}/review",
+            key=idempotency_key,
+            body=body,
+            model=PartnerDocumentView,
+            command=lambda: service.review_document(
+                conn,
+                partner_id=partner_id,
+                document_id=document_id,
+                actor_id=actor.profile_id,
+                decision=body.decision,
+                reason=body.reason,
+            ),
+        )
+        await record_success(
+            conn, services, request, actor,
+            action="isp_partner.document.review",
+            resource_type="isp_partner_document",
+            resource_id=document_id,
+            metadata={"decision": body.decision},
         )
     return envelope(result)
