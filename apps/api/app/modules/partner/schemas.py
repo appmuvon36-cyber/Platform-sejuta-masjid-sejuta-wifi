@@ -135,6 +135,23 @@ class ProviderCandidateView(BaseModel):
     currency: str | None
     contract_id: uuid.UUID | None
     sla_reference_available: bool
+    minimum_uptime_percentage: Decimal | None
+    max_response_time_p95_minutes: int | None
+    max_restoration_time_p95_minutes: int | None
+    minimum_jobs_within_sla_percentage: Decimal | None
+    capacity_record_id: uuid.UUID | None
+    max_concurrent_installations: int | None
+    average_installation_lead_days: int | None
+    active_installation_jobs: int
+    capacity_evidence_available: bool
+    sla_metric_id: uuid.UUID | None
+    uptime_percentage: Decimal | None
+    response_time_p95_minutes: int | None
+    restoration_time_p95_minutes: int | None
+    jobs_within_sla_percentage: Decimal | None
+    sla_evidence_available: bool
+    conflict_disclosure_status: Literal["pending", "cleared", "conflict_found", "recused"] | None
+    conflict_disclosure_valid_until: date | None
     selection_eligible: bool
     blockers: list[str]
 
