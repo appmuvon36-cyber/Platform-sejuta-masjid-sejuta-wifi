@@ -6,12 +6,15 @@ import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 function apiOrigin(): string {
   const raw = process.env.API_ORIGIN;
   if (!raw) {
-    throw new Error('API_ORIGIN is required (e.g. https://api.sejutamasjidwifi.id or http://localhost:8000).');
+    throw new Error('API_ORIGIN is required (e.g. http://api.railway.internal:8000 or http://localhost:8000).');
   }
   const url = new URL(raw);
   const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-  if (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) {
-    throw new Error('API_ORIGIN must use https (http is allowed only for localhost).');
+  // Railway private networking (*.railway.internal) is an encrypted WireGuard mesh
+  // that only the project's own services can reach, so plain http is allowed there.
+  const privateNetwork = url.hostname.endsWith('.railway.internal');
+  if (url.protocol !== 'https:' && !((local || privateNetwork) && url.protocol === 'http:')) {
+    throw new Error('API_ORIGIN must use https (http is allowed only for localhost and *.railway.internal).');
   }
   if (url.pathname !== '/' || url.search || url.hash || url.username || url.password) {
     throw new Error('API_ORIGIN must be a bare origin without path, query or credentials.');
