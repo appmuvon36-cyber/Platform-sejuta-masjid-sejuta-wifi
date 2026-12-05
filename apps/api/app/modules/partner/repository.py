@@ -422,6 +422,7 @@ async def list_provider_candidates(
                p.id as partner_id,
                p.partner_code,
                o.display_name as organization_name,
+               context.status as campaign_status,
                z.id as coverage_zone_id,
                z.source as coverage_source,
                z.capacity_notes,
@@ -449,18 +450,18 @@ async def list_provider_candidates(
            and p.application_status = 'approved'
            and p.operational_status = 'active'
           join app.organizations o on o.id = p.organization_id
-          join partner.isp_packages pkg
+          left join partner.isp_packages pkg
             on pkg.isp_partner_id = p.id
            and pkg.availability_status = 'available'
            and pkg.verified_by_platform
            and pkg.valid_from <= current_date
            and (pkg.valid_until is null or pkg.valid_until >= current_date)
-          join partner.isp_contracts contract
+          left join partner.isp_contracts contract
             on contract.isp_partner_id = p.id
            and contract.status = 'active'
            and contract.start_date <= current_date
            and (contract.end_date is null or contract.end_date >= current_date)
-         order by pkg.monthly_price, o.display_name, pkg.id
+         order by pkg.monthly_price nulls last, o.display_name, pkg.id
          limit 200
         """,
         (campaign_id,),
