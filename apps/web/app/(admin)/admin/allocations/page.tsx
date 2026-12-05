@@ -56,8 +56,6 @@ export default function AdminAllocationsPage() {
   useEffect(() => {
     if (!campaignId) return;
     const controller = new AbortController();
-    setLoadingCandidates(true);
-    setError(null);
     getProviderCandidates(campaignId, controller.signal)
       .then((rows) => {
         setCandidates(rows);
@@ -86,6 +84,7 @@ export default function AdminAllocationsPage() {
   };
 
   const visibleCandidates = candidateCampaignId === campaignId ? candidates : null;
+  const isCandidatesPending = Boolean(campaignId && !visibleCandidates && !error);
 
   return (
     <AdminShell title="Orkestrasi ISP" showBack backHref="/admin/dashboard">
@@ -107,7 +106,7 @@ export default function AdminAllocationsPage() {
           {campaigns && campaigns.length > 0 ? (
             <label className="block space-y-1">
               <span className="text-xs font-bold">Pilih Kampanye</span>
-              <select value={campaignId} onChange={(event) => setCampaignId(event.target.value)} className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F8FAFC] dark:bg-[#0F1F3A] text-xs">
+              <select value={campaignId} onChange={(event) => { setError(null); setCampaignId(event.target.value); }} className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F8FAFC] dark:bg-[#0F1F3A] text-xs">
                 {campaigns.map((campaign) => (
                   <option key={campaign.id} value={campaign.id}>{campaign.title} — {campaign.mosque_name}</option>
                 ))}
@@ -124,11 +123,11 @@ export default function AdminAllocationsPage() {
                 <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Hasil Evaluasi Coverage</h2>
                 <p className="text-xs text-[#5B6474] dark:text-slate-400">Maksimal 200 kombinasi coverage, paket, dan kontrak yang ditemukan.</p>
               </div>
-              <button type="button" onClick={refresh} disabled={loadingCandidates} className="min-h-[40px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold inline-flex items-center gap-2">
+              <button type="button" onClick={refresh} disabled={loadingCandidates || isCandidatesPending} className="min-h-[40px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold inline-flex items-center gap-2">
                 <RefreshCw className={`w-4 h-4 ${loadingCandidates ? 'animate-spin' : ''}`} /> Perbarui
               </button>
             </div>
-            {loadingCandidates && !visibleCandidates ? <LoadingPanel label="Mengevaluasi provider..." /> : null}
+            {(loadingCandidates || isCandidatesPending) && !visibleCandidates ? <LoadingPanel label="Mengevaluasi provider..." /> : null}
             {visibleCandidates && visibleCandidates.length === 0 ? (
               <p className="rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] p-3 text-xs text-[#5B6474] dark:text-slate-300">
                 Tidak ditemukan ISP aktif dengan coverage terverifikasi pada area kampanye ini.

@@ -60,8 +60,25 @@ export default function AdminIspPage() {
   }, [selected]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let active = true;
+    listIspApplications({ limit: 100 })
+      .then((rows) => {
+        if (!active) return;
+        setError(null);
+        setApplications(rows);
+      })
+      .catch((cause) => {
+        if (active) {
+          setError(cause instanceof Error ? cause.message : 'Antrean ISP tidak dapat dimuat.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const selectApplication = async (item: IspRegistryItem) => {
     setSelected(item);

@@ -37,7 +37,26 @@ export default function IspJobsPage() {
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    let active = true;
+    listMyIspJobs()
+      .then((rows) => {
+        if (!active) return;
+        setJobs(rows);
+        setError(null);
+      })
+      .catch((cause) => {
+        if (active) {
+          setError(cause instanceof Error ? cause : new Error('Daftar pekerjaan tidak dapat dimuat.'));
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <IspShell title="Penugasan Instalasi" showBack backHref="/partner/dashboard">
