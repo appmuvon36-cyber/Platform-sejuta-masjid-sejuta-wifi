@@ -124,6 +124,10 @@ alter table partner.isp_capacity_records enable row level security;
 alter table partner.isp_sla_metrics enable row level security;
 alter table partner.isp_conflict_disclosures enable row level security;
 
+create policy isp_documents_select_registry_evidence
+  on partner.isp_partner_documents for select to api_runtime
+  using (app.has_permission('isp_partner.read'));
+
 grant select on partner.isp_capacity_records to api_runtime;
 grant insert (isp_partner_id, coverage_zone_id, period_start, period_end,
               max_concurrent_installations, average_installation_lead_days,
