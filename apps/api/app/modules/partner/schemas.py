@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -126,10 +127,10 @@ class ProviderCandidateView(BaseModel):
     package_id: uuid.UUID
     package_code: str
     package_name: str
-    download_speed_mbps: str
-    upload_speed_mbps: str
-    monthly_price: str
-    installation_fee: str
+    download_speed_mbps: Decimal
+    upload_speed_mbps: Decimal
+    monthly_price: Decimal
+    installation_fee: Decimal
     currency: str
     contract_id: uuid.UUID
     sla_reference_available: bool
