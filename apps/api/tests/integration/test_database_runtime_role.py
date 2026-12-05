@@ -19,15 +19,16 @@ async def test_runtime_role_is_transaction_local_and_pool_context_is_reset(datab
 
         # Force the same single pooled connection to be checked out without
         # Database.transaction: SET LOCAL ROLE must have disappeared at commit.
-        async with db._pool.connection() as conn, conn.transaction():
-            cursor = await conn.execute(
-                "select current_user as current_role, session_user as login_role"
-            )
-            identity = await cursor.fetchone()
-            assert identity == {
-                "current_role": "smsw_api_it",
-                "login_role": "smsw_api_it",
-            }
+        async with db._pool.connection() as conn:
+            async with conn.transaction():
+                cursor = await conn.execute(
+                    "select current_user as current_role, session_user as login_role"
+                )
+                identity = await cursor.fetchone()
+                assert identity == {
+                    "current_role": "smsw_api_it",
+                    "login_role": "smsw_api_it",
+                }
 
         async with db.transaction() as conn:
             cursor = await conn.execute(

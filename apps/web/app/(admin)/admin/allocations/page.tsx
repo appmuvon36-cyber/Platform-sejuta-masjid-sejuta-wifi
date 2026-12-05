@@ -29,6 +29,7 @@ export default function AdminAllocationsPage() {
   const [campaigns, setCampaigns] = useState<AdminCampaignView[] | null>(null);
   const [campaignId, setCampaignId] = useState('');
   const [candidates, setCandidates] = useState<ProviderCandidateView[] | null>(null);
+  const [candidateCampaignId, setCandidateCampaignId] = useState('');
   const [loadingCampaigns, setLoadingCampaigns] = useState(true);
   const [loadingCandidates, setLoadingCandidates] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -53,15 +54,15 @@ export default function AdminAllocationsPage() {
   }, []);
 
   useEffect(() => {
-    if (!campaignId) {
-      setCandidates(null);
-      return;
-    }
+    if (!campaignId) return;
     const controller = new AbortController();
     setLoadingCandidates(true);
     setError(null);
     getProviderCandidates(campaignId, controller.signal)
-      .then(setCandidates)
+      .then((rows) => {
+        setCandidates(rows);
+        setCandidateCampaignId(campaignId);
+      })
       .catch((cause) => {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause : new Error('Kandidat ISP tidak dapat dimuat.'));
       })
@@ -76,10 +77,15 @@ export default function AdminAllocationsPage() {
     setLoadingCandidates(true);
     setError(null);
     getProviderCandidates(campaignId)
-      .then(setCandidates)
+      .then((rows) => {
+        setCandidates(rows);
+        setCandidateCampaignId(campaignId);
+      })
       .catch((cause) => setError(cause instanceof Error ? cause : new Error('Kandidat ISP tidak dapat dimuat.')))
       .finally(() => setLoadingCandidates(false));
   };
+
+  const visibleCandidates = candidateCampaignId === campaignId ? candidates : null;
 
   return (
     <AdminShell title="Orkestrasi ISP" showBack backHref="/admin/dashboard">
@@ -122,14 +128,14 @@ export default function AdminAllocationsPage() {
                 <RefreshCw className={`w-4 h-4 ${loadingCandidates ? 'animate-spin' : ''}`} /> Perbarui
               </button>
             </div>
-            {loadingCandidates && !candidates ? <LoadingPanel label="Mengevaluasi provider..." /> : null}
-            {candidates && candidates.length === 0 ? (
+            {loadingCandidates && !visibleCandidates ? <LoadingPanel label="Mengevaluasi provider..." /> : null}
+            {visibleCandidates && visibleCandidates.length === 0 ? (
               <p className="rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] p-3 text-xs text-[#5B6474] dark:text-slate-300">
                 Tidak ditemukan ISP aktif dengan coverage terverifikasi pada area kampanye ini.
               </p>
             ) : null}
             <div className="space-y-3">
-              {candidates?.map((candidate) => (
+              {visibleCandidates?.map((candidate) => (
                 <article key={`${candidate.partner_id}:${candidate.package_id ?? candidate.coverage_zone_id}`} className="rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] p-3 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>

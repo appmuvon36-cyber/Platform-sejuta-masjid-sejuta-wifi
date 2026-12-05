@@ -94,7 +94,7 @@ class Settings(BaseSettings):
     ad_landing_allowed_hosts: Annotated[tuple[str, ...], NoDecode] = ()
 
     @model_validator(mode="after")
-    def _validate_database_pool_bounds(self) -> Settings:
+    def _validate_database_pool_bounds(self) -> "Settings":
         if self.database_pool_min > self.database_pool_max:
             raise ValueError("database_pool_min must be less than or equal to database_pool_max")
         return self

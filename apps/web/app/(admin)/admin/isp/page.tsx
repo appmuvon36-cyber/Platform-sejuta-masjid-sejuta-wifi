@@ -38,9 +38,9 @@ export default function AdminIspPage() {
   const [documentError, setDocumentError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    setError(null);
     try {
       const rows = await listIspApplications({ limit: 100 });
+      setError(null);
       setApplications(rows);
       if (selected) {
         const latest = rows.find((row) => row.id === selected.id);

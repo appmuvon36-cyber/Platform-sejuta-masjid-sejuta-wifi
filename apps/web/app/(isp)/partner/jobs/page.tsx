@@ -26,9 +26,10 @@ export default function IspJobsPage() {
   const [error, setError] = useState<Error | null>(null);
 
   const refresh = useCallback(async () => {
-    setError(null);
     try {
-      setJobs(await listMyIspJobs());
+      const rows = await listMyIspJobs();
+      setJobs(rows);
+      setError(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause : new Error('Daftar pekerjaan tidak dapat dimuat.'));
     } finally {
