@@ -39,7 +39,7 @@ async def list_partners(
 ) -> list[dict[str, Any]]:
     pattern = None
     if query:
-        escaped = query.replace("\\\\", "\\\\\\\\").replace("%", "\\\\%").replace("_", "\\\\_")
+        escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         pattern = f"%{escaped}%"
     cursor = await conn.execute(
         """
