@@ -798,7 +798,7 @@ reset role;
 
 insert into app.organization_members (organization_id, profile_id, role_id, status, activated_at)
 values (tests.id('org_isp_probe'), tests.id('isp_context_op'),
-        tests.id('role_isp_admin'), 'active', now());
+        (select id from app.roles where key = 'isp_admin'), 'active', now());
 
 select tests.login(tests.id('isp_context_op'));
 set role api_runtime;
