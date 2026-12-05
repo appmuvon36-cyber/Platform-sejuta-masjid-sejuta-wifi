@@ -70,5 +70,6 @@ async def decide_application(
         actor_id=actor_id,
         reason_code=reason_code,
         reason=reason,
+        partner_code=f"ISP-{partner_id.hex[:12].upper()}" if approve else None,
     )
     return PartnerDecisionResult.model_validate(row)
