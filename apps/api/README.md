@@ -20,7 +20,7 @@ Prasyarat database: migrasi `infra/supabase/migrations` (tabel `app.profiles`,
 `app.organizations`, `app.organization_members`, `app.roles`, `app.permissions`,
 `app.role_permissions`, `app.role_assignments`, `app.user_sessions`,
 `app.rate_limit_counters`, `audit.audit_events`) sudah diterapkan. Production
-dan preview wajib memakai `SMSW_DATABASE_URL` dengan login `smsw_api`; setiap
+dan preview wajib memakai `SMSW_DATABASE_URL` dengan login `smsw_api_login`; setiap
 transaksi mengaktifkan `api_runtime` melalui `SET LOCAL ROLE`. Identitas koneksi
 diverifikasi sebelum query bisnis dijalankan. Lihat
 `infra/supabase/runbooks/runtime-login-roles.md`.
@@ -99,7 +99,7 @@ POST agar method GET tetap bebas efek samping.
   hanya `application/json`, TrustedHost, `X-Request-ID` disanitasi.
 - **SQL:** teks SQL konstan + bind parameter (ruff `S608`); klaim JWT dan request
   ID dipasang transaction-local untuk RLS dan trigger audit.
-- **Database runtime:** production memverifikasi `session_user = smsw_api`,
+- **Database runtime:** production memverifikasi `session_user = smsw_api_login`,
   `current_user = api_runtime`, dan `rolbypassrls = false` pada setiap transaksi.
   `SET LOCAL ROLE` serta `set_config(..., true)` di-reset pada commit/rollback;
   readiness menjalankan pemeriksaan identitas yang sama.
@@ -135,4 +135,4 @@ The canonical background worker lives in `apps/worker` and shares the platform's
 
 ### Scanner database login provisioning
 
-The scanner's database session login is `smsw_worker`, which is a `NOINHERIT` / `NOBYPASSRLS` member of `worker_runtime`. Apply the forward migration `20261205180200_isp_worker_login_provisioning.sql` only after review/approval, then provision a strong password for `smsw_worker` through the secured Supabase database control plane. Put the resulting connection string only in Railway's `SMSW_WORKER_DATABASE_URL` secret. The worker checks both `session_user = smsw_worker` and `current_user = worker_runtime`; it will fail closed if either identity or RLS bypass setting is wrong.
+The scanner's database session login is `smsw_worker_login`, which is a `NOINHERIT` / `NOBYPASSRLS` member of `worker_runtime`. Apply the forward migration `20261205180200_isp_worker_login_provisioning.sql` only after review/approval, then provision a strong password for `smsw_worker_login` through the secured Supabase database control plane. Put the resulting connection string only in Railway's `SMSW_WORKER_DATABASE_URL` secret. The worker checks both `session_user = smsw_worker_login` and `current_user = worker_runtime`; it will fail closed if either identity or RLS bypass setting is wrong.

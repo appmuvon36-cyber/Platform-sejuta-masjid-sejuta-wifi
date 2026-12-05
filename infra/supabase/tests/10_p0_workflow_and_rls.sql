@@ -878,6 +878,12 @@ select tests.ok(
   'API login wrapper is non-inheriting, non-bypass and can assume api_runtime'
 );
 select tests.ok(
+  (select rolcanlogin and not rolinherit and not rolbypassrls
+   from pg_roles where rolname = 'smsw_api_login')
+  and pg_has_role('smsw_api_login', 'api_runtime', 'SET'),
+  'API login identity is non-inheriting, non-bypass and can assume api_runtime'
+);
+select tests.ok(
   (select not rolcanlogin and not rolinherit and not rolbypassrls
    from pg_roles where rolname = 'smsw_worker')
   and pg_has_role('smsw_worker', 'worker_runtime', 'SET'),
