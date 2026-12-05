@@ -123,6 +123,7 @@ async def document_review_summary(conn: AsyncConnection[Row], partner_id: UUID) 
     row = await cursor.fetchone()
     return dict(row)
 
+
 async def set_partner_decision(
     conn: AsyncConnection[Row],
     *,
@@ -286,6 +287,7 @@ async def create_application(
     partner = await cursor.fetchone()
     if partner is None:
         from app.core.errors import Conflict
+
         raise Conflict(
             "The ISP application could not be created.",
             code="ISP_APPLICATION_CREATE_FAILED",
@@ -340,6 +342,7 @@ async def submit_application_for_review(
         raise Forbidden()
     if partner["application_status"] not in ("draft", "changes_required"):
         from app.core.errors import Conflict
+
         raise Conflict(
             "Only draft or changes-required applications can be submitted.",
             code="INVALID_STATE_TRANSITION",
@@ -357,6 +360,7 @@ async def submit_application_for_review(
     documents = await cursor.fetchone()
     if documents["required_count"] < 3:
         from app.core.errors import Conflict
+
         raise Conflict(
             "Upload the deed, business license and telecom license before submission.",
             code="PARTNER_DOCUMENTS_INCOMPLETE",
@@ -384,9 +388,11 @@ async def start_application_review(
     row = await cursor.fetchone()
     if row is None:
         from app.core.errors import NotFound
+
         raise NotFound()
     if row["application_status"] != "submitted":
         from app.core.errors import Conflict
+
         raise Conflict(
             "Only submitted applications can enter review.",
             code="INVALID_STATE_TRANSITION",
@@ -567,7 +573,6 @@ async def get_campaign_allocation_scope(
     return await cursor.fetchone()
 
 
-
 async def mark_application_changes_required(
     conn: AsyncConnection[Row],
     *,
@@ -664,5 +669,6 @@ async def update_isp_job(
     row = await cursor.fetchone()
     if row is None:
         from app.core.errors import NotFound
+
         raise NotFound()
     return row

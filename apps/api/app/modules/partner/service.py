@@ -135,7 +135,6 @@ async def review_document(
     return PartnerDocumentView.model_validate(row)
 
 
-
 async def submit_application(
     conn: AsyncConnection[Row], *, actor_id: uuid.UUID, body: PartnerApplicationCreate
 ) -> PartnerApplicationReceipt:
@@ -238,6 +237,7 @@ async def provider_candidates(
             )
         )
     return result
+
 
 async def isp_jobs(conn: AsyncConnection[Row], *, limit: int = 100) -> list[IspJobView]:
     rows = await repository.list_isp_jobs(conn, limit=limit)

@@ -146,7 +146,6 @@ async def reject_isp_application(
     return envelope(result)
 
 
-
 DocumentType = Literal[
     "deed_of_establishment",
     "business_license",
@@ -170,6 +169,7 @@ async def list_isp_documents(
         partner = await service.repository.get_partner_scope(conn, partner_id)
         if partner is None:
             from app.core.errors import NotFound
+
             raise NotFound()
     if actor.has_permission("isp_partner.document.review"):
         require_recent_mfa(actor, services.settings.step_up_max_age_seconds)
@@ -202,6 +202,7 @@ async def upload_isp_document(
         partner = await service.repository.get_partner_scope(conn, partner_id)
     if partner is None:
         from app.core.errors import NotFound
+
         raise NotFound()
     await ensure_permission(
         services,
@@ -212,6 +213,7 @@ async def upload_isp_document(
     )
     if partner["application_status"] not in ("draft", "changes_required"):
         from app.core.errors import Conflict
+
         raise Conflict(
             "Documents can be uploaded only while the application is draft or changes required.",
             code="INVALID_STATE_TRANSITION",
@@ -304,7 +306,6 @@ async def review_isp_document(
     return envelope(result)
 
 
-
 applicant_router = APIRouter(prefix="/isp", tags=["isp-onboarding"])
 
 
@@ -363,9 +364,13 @@ async def submit_own_isp_application(
         partner = await service.repository.get_partner_scope(conn, application_id)
     if partner is None:
         from app.core.errors import NotFound
+
         raise NotFound()
     await ensure_permission(
-        services, request, actor, "isp_application.manage_own",
+        services,
+        request,
+        actor,
+        "isp_application.manage_own",
         organization_id=partner["organization_id"],
     )
     async with services.db.transaction(actor.token.claims) as conn:
@@ -381,7 +386,10 @@ async def submit_own_isp_application(
             ),
         )
         await record_success(
-            conn, services, request, actor,
+            conn,
+            services,
+            request,
+            actor,
             action="isp_application.submit_for_review",
             resource_type="isp_partner",
             resource_id=application_id,
@@ -435,22 +443,28 @@ async def download_isp_document(
         partner = await service.repository.get_partner_scope(conn, partner_id)
         if partner is None:
             from app.core.errors import NotFound
+
             raise NotFound()
         document = await service.repository.get_partner_document_storage(
             conn, partner_id, document_id
         )
     if document is None:
         from app.core.errors import NotFound
+
         raise NotFound()
     if actor.has_permission("isp_partner.document.review"):
         require_recent_mfa(actor, services.settings.step_up_max_age_seconds)
     else:
         await ensure_permission(
-            services, request, actor, "isp_application.manage_own",
+            services,
+            request,
+            actor,
+            "isp_application.manage_own",
             organization_id=partner["organization_id"],
         )
     if document["scan_status"] != "clean" or document["storage_bucket"] != "isp-documents":
         from app.core.errors import Conflict
+
         raise Conflict(
             "The document is not available until malware scanning is complete.",
             code="DOCUMENT_SCAN_REQUIRED",
@@ -486,6 +500,7 @@ async def get_provider_candidates(
         scope = await service.repository.get_campaign_allocation_scope(conn, campaign_id)
     if scope is None:
         from app.core.errors import NotFound
+
         raise NotFound()
     await ensure_permission(
         services,
@@ -497,7 +512,6 @@ async def get_provider_candidates(
     async with services.db.transaction(actor.token.claims) as conn:
         candidates = await service.provider_candidates(conn, campaign_id)
     return envelope(candidates)
-
 
 
 isp_jobs_router = APIRouter(prefix="/isp/jobs", tags=["isp-assigned-jobs"])
@@ -549,7 +563,10 @@ async def accept_isp_job(
             ),
         )
         await record_success(
-            conn, services, request, actor,
+            conn,
+            services,
+            request,
+            actor,
             action="isp_job.accept",
             resource_type="service_job",
             resource_id=job_id,
