@@ -28,6 +28,8 @@ dan urutan grup migrasi `docs/IMPLEMENTATION_ROADMAP_v1.1.md` §4.
 | `20261205001800_finance_ledger.sql` | 0012 (P1) | Bagan akun, jurnal + entri double-entry append-only (seimbang saat commit), transaksi yang memposting jurnal & mendanai sponsorship, rekonsiliasi, penyesuaian/pembalikan dengan dual approval, invoice, settlement mitra dual control |
 | `20261205001900_support_notifications.sql` | 0013 (P1) | Tiket dukungan + event append-only (catatan internal tersembunyi dari pemohon), artikel FAQ/panduan/pengumuman di database |
 | `20261205002000_content_media.sql` | Konten | Berita/artikel, media, galeri, bucket storage `mosque-documents` (privat) dan `public-media` (publik) |
+| `20261205170000_isp_private_storage.sql` | ISP security | Private ISP quarantine/final buckets and narrow worker scan/audit grants (pending approval) |
+| `20261205180000_isp_evidence_governance.sql` | ISP allocation | Structured capacity, contractual SLA metrics/thresholds, conflict disclosure/review and candidate evidence gates (pending approval) |
 | `20261205002100_households_platform_only.sql` | ADR 0003 | Data warga hanya untuk tim resmi platform: tanpa lead/job/grant ISP untuk rumah, status minat `contacted`, notice privasi v2.0 |
 | `20261205002200_household_operator.sql` | ADR 0003 | Role `household_operator` + permission `household_interest.contact`: baca/koreksi kontak dan alamat warga, input minat `assisted`, hapus = anonimisasi `household.anonymize_household()` |
 
@@ -103,3 +105,21 @@ Verification confirms active_organization_id exists; runtime wrappers are NOLOGI
 anon, authenticated and service_role cannot execute public.rls_auto_enable(). No business data was seeded
 or deleted. smsw_api remains NOLOGIN until its owner-managed password is provisioned using the runbook.
 Railway API lacks SMSW_DATABASE_URL, so a live FastAPI-to-PostgreSQL transaction is not verified.
+
+
+## ISP document scanning and provider evidence — 2026-12-05
+
+The repository now includes a dedicated worker under `apps/worker`. It claims
+`isp.document.uploaded` events from the existing transactional outbox, validates
+quarantined ISP documents against stored size/MIME/SHA-256 metadata, scans with
+ClamAV INSTREAM, promotes clean files from the private quarantine bucket to the
+private verified bucket, and records scan audit events. Worker access is limited
+to document scan/storage metadata and the existing `worker_runtime` database
+role. The worker login, Storage secret, private ClamAV service, Railway worker
+service and bucket migration are provisioning dependencies.
+
+Migration `20261205170000_isp_private_storage.sql` and
+`20261205180000_isp_evidence_governance.sql` are committed but not applied.
+The Supabase project still records 26 applied migrations (latest
+`20261205151615_rate_limit_maintenance_function`) at the last read-only check.
+No production data was changed by this implementation.
