@@ -3,6 +3,7 @@
 import { SmartDiscoveryPanel } from '@/components/integrations/SmartDiscoveryPanel';
 import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { MosqueCard } from '@/components/portal/MosqueCard';
+import { LatestPosts } from '@/components/content/LatestPosts';
 import { PublicShell } from '@/components/portal/PublicShell';
 import { useResource } from '@/lib/api/useResource';
 import { getPlatformStats, listProvinces, listPublicCampaigns, listPublicMosques } from '@sejuta/api-client';
@@ -316,7 +317,7 @@ export default function HomePage() {
               </h2>
               <div className="flex items-center gap-3">
                 <Link href="/artikel" className="text-xs font-bold text-[#15803D] dark:text-emerald-400 hover:underline">
-                  Semua 20 Artikel →
+                  Semua Artikel →
                 </Link>
                 <Link href="/berita" className="text-xs font-bold text-[#1769C2] hover:underline">
                   Berita →
@@ -324,15 +325,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="space-y-3">
-              <Link
-                href="/artikel"
-                className="flex items-center justify-between p-3 rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 text-xs font-bold text-[#15803D] dark:text-emerald-300 hover:bg-emerald-100/70 transition"
-              >
-                <span>Baca 20 Artikel: Manfaat WiFi Masjid, Ramadhan &amp; Tadarusan</span>
-                <span>Buka Halaman Artikel →</span>
-              </Link>
-            </div>
+            <LatestPosts />
           </section>
 
           <section className="lg:col-span-4 rounded-2xl bg-gradient-to-br from-[#102F60] to-[#1769C2] text-white p-5 flex flex-col justify-between gap-4">

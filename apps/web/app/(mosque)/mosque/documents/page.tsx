@@ -1,196 +1,251 @@
 'use client';
 
 import { MosqueShell } from '@/components/mosque/MosqueShell';
+import { WithMosque } from '@/components/mosque/MosqueWorkspace';
+import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
+import { formatDate } from '@/lib/api/labels';
+import { apiErrorMessage } from '@/lib/api/messages';
+import { useResource } from '@/lib/api/useResource';
 import { useApp } from '@/lib/store/AppContext';
-import type { MosqueDocument } from '@sejuta/schemas';
-import { CheckCircle2, Clock, Download, Eye, FileText, Lock, Plus, ShieldCheck, X } from 'lucide-react';
+import {
+  DOCUMENT_UPLOAD_MAX_BYTES,
+  DOCUMENT_UPLOAD_TYPES,
+  getMosqueDocumentLink,
+  listMosqueDocuments,
+  uploadMosqueDocument,
+  type MosqueDocumentType,
+  type MosqueDocumentView,
+  type MosqueProfile,
+} from '@sejuta/api-client';
+import { CheckCircle2, Clock, Download, FileText, Plus, ShieldCheck, X, XCircle } from 'lucide-react';
 import { useState } from 'react';
 
-export default function MosqueDocumentsPage() {
-  const { documents, mosqueSession, addMosqueDocument, showToast } = useApp();
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [previewDoc, setPreviewDoc] = useState<MosqueDocument | null>(null);
-  const [title, setTitle] = useState('');
-  const [fileName, setFileName] = useState('');
-  const [category, setCategory] = useState<MosqueDocument['category']>('SK_DKM');
+const TYPE_LABELS: Record<MosqueDocumentType, string> = {
+  registration_certificate: 'Akta / Tanda Daftar Masjid',
+  takmir_decree: 'SK Pengurus (Takmir/DKM)',
+  land_certificate: 'Sertifikat / Bukti Status Tanah',
+  domicile_letter: 'Surat Keterangan Domisili',
+  chairperson_identity: 'Identitas Ketua Pengurus',
+  other: 'Dokumen Pendukung Lainnya',
+};
 
-  const handleUpload = (e: React.FormEvent) => {
+function sizeLabel(bytes: number): string {
+  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+function ReviewBadge({ doc }: { doc: MosqueDocumentView }) {
+  if (doc.review_status === 'approved') {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#15803D] dark:text-emerald-400">
+        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+        Disetujui platform
+      </span>
+    );
+  }
+  if (doc.review_status === 'rejected') {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B91C1C]">
+        <XCircle className="w-3.5 h-3.5 shrink-0" />
+        Ditolak{doc.review_note ? `: ${doc.review_note}` : ''}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+      <Clock className="w-3.5 h-3.5 shrink-0" />
+      Menunggu tinjauan
+    </span>
+  );
+}
+
+function DocumentsBody({ mosque }: { mosque: MosqueProfile }) {
+  const { showToast } = useApp();
+  const docs = useResource((signal) => listMosqueDocuments(mosque.id, signal), [mosque.id]);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [docType, setDocType] = useState<MosqueDocumentType>('takmir_decree');
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+
+  const pickFile = (picked: File | null) => {
+    setFormError(null);
+    if (picked && !(DOCUMENT_UPLOAD_TYPES as readonly string[]).includes(picked.type)) {
+      setFormError('Format berkas harus PDF, JPG, PNG, atau WebP.');
+      setFile(null);
+      return;
+    }
+    if (picked && picked.size > DOCUMENT_UPLOAD_MAX_BYTES) {
+      setFormError('Ukuran berkas maksimal 10 MB.');
+      setFile(null);
+      return;
+    }
+    setFile(picked);
+  };
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !fileName.trim()) return;
-    addMosqueDocument({
-      mosqueId: mosqueSession.mosqueId,
-      title: title.trim(),
-      fileName: fileName.trim(),
-      category,
-      fileSize: '1.1 MB',
-    });
-    setTitle('');
-    setFileName('');
-    setUploadOpen(false);
+    if (!file) {
+      setFormError('Pilih berkas yang akan diunggah.');
+      return;
+    }
+    setBusy(true);
+    setFormError(null);
+    try {
+      await uploadMosqueDocument(mosque.id, docType, file);
+      showToast('Dokumen berhasil diunggah dan menunggu tinjauan platform.');
+      setUploadOpen(false);
+      setFile(null);
+      docs.reload();
+    } catch (error) {
+      setFormError(apiErrorMessage(error, 'Dokumen gagal diunggah.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const download = async (doc: MosqueDocumentView) => {
+    setOpening(doc.id);
+    try {
+      const link = await getMosqueDocumentLink(mosque.id, doc.id);
+      window.open(link.url, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      showToast(apiErrorMessage(error, 'Tautan dokumen gagal dibuat.'));
+    } finally {
+      setOpening(null);
+    }
   };
 
   return (
-    <MosqueShell title="Dokumen Masjid" showBack>
-      <div className="max-w-3xl space-y-4">
-        <div className="rounded-2xl bg-sky-50 dark:bg-[#0F1F3A] border border-sky-200 dark:border-[#1E3A5F] p-3.5 flex items-start gap-2.5 text-xs text-[#172033] dark:text-slate-200">
-          <ShieldCheck className="w-4 h-4 text-[#1769C2] shrink-0 mt-0.5" />
-          <span>
-            Dokumen verifikasi disimpan pada repositori privat dan hanya diakses menggunakan tautan sementara yang aman untuk peninjauan platform.
-          </span>
-        </div>
+    <div className="max-w-3xl space-y-4">
+      <div className="rounded-2xl bg-sky-50 dark:bg-[#0F1F3A] border border-sky-200 dark:border-[#1E3A5F] p-3.5 flex items-start gap-2.5 text-xs text-[#172033] dark:text-slate-200">
+        <ShieldCheck className="w-4 h-4 text-[#1769C2] shrink-0 mt-0.5" />
+        <span>
+          Dokumen verifikasi disimpan di penyimpanan privat. Unduhan memakai tautan sementara yang berlaku dua menit dan hanya
+          dibuat untuk pengurus masjid serta peninjau platform.
+        </span>
+      </div>
 
+      {docs.error ? (
+        <ApiErrorPanel error={docs.error} onRetry={docs.reload} />
+      ) : !docs.data ? (
+        <LoadingPanel label="Memuat dokumen..." />
+      ) : docs.data.length === 0 ? (
+        <EmptyPanel title="Belum ada dokumen verifikasi yang diunggah." />
+      ) : (
         <div className="space-y-2.5">
-          {documents.map((doc) => (
+          {docs.data.map((doc) => (
             <div
               key={doc.id}
               className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-3.5 sm:p-4 flex items-center justify-between gap-2.5 shadow-xs"
             >
-              <button
-                type="button"
-                onClick={() => setPreviewDoc(doc)}
-                className="flex items-start gap-3 min-w-0 flex-1 text-left"
-              >
+              <div className="flex items-start gap-3 min-w-0 flex-1">
                 <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-[#15803D] flex items-center justify-center shrink-0">
                   <FileText className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-[#102F60] dark:text-white truncate">{doc.title}</p>
-                  <p className="text-xs text-[#5B6474] dark:text-slate-300 font-mono truncate">
-                    {doc.fileName} • {doc.fileSize}
+                  <p className="text-sm font-bold text-[#102F60] dark:text-white truncate">{TYPE_LABELS[doc.document_type]}</p>
+                  <p className="text-xs text-[#5B6474] dark:text-slate-300 truncate">
+                    {doc.original_filename} • {sizeLabel(doc.file_size_bytes)} • {formatDate(doc.created_at)}
                   </p>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold mt-1 text-[#15803D] dark:text-emerald-400">
-                    {doc.verified ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    ) : (
-                      <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    )}
-                    {doc.verified ? 'Terverifikasi Platform' : 'Menunggu Tinjauan'}
-                  </span>
+                  <div className="mt-1">
+                    <ReviewBadge doc={doc} />
+                  </div>
                 </div>
-              </button>
-
+              </div>
               <button
                 type="button"
-                onClick={() => setPreviewDoc(doc)}
-                aria-label={`Pratinjau ${doc.fileName}`}
-                className="min-w-[44px] min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800 shrink-0"
+                onClick={() => void download(doc)}
+                disabled={opening === doc.id}
+                aria-label={`Unduh ${doc.original_filename}`}
+                className="min-w-[44px] min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800 shrink-0 disabled:opacity-60"
               >
-                <Eye className="w-4 h-4 text-[#102F60] dark:text-white" />
+                <Download className="w-4 h-4 text-[#102F60] dark:text-white" />
               </button>
             </div>
           ))}
         </div>
-
-        <button
-          type="button"
-          onClick={() => setUploadOpen(true)}
-          className="w-full min-h-[44px] rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-sm font-bold inline-flex items-center justify-center gap-2"
-        >
-          <Plus className="w-4 h-4" />
-          Upload Dokumen Baru
-        </button>
-      </div>
-
-      {/* Modal Card: Pratinjau Dokumen Privat */}
-      {previewDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4">
-          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-[#102F60] dark:text-white">Pratinjau Dokumen Privat</h2>
-              <button
-                type="button"
-                onClick={() => setPreviewDoc(null)}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 space-y-2 text-xs">
-              <p className="font-bold text-sm text-[#102F60] dark:text-white">{previewDoc.title}</p>
-              <p className="font-mono text-[#5B6474] dark:text-slate-300 break-all">
-                Berkas: {previewDoc.fileName} ({previewDoc.fileSize})
-              </p>
-              <p className="text-[#5B6474] dark:text-slate-300">Diunggah: {previewDoc.uploadedAt}</p>
-              <p className="inline-flex items-center gap-1.5 font-semibold text-[#1769C2]">
-                <Lock className="w-3.5 h-3.5" />
-                Tautan akses terbatas aktif 15 menit (khusus pengurus berwenang)
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                showToast(`Mengunduh salinan aman ${previewDoc.fileName}...`);
-                setPreviewDoc(null);
-              }}
-              className="w-full min-h-[44px] rounded-xl bg-[#102F60] hover:bg-[#133E82] text-white text-sm font-bold inline-flex items-center justify-center gap-2"
-            >
-              <Download className="w-4 h-4" />
-              Unduh Dokumen Aman
-            </button>
-          </div>
-        </div>
       )}
 
-      {/* Upload Modal */}
+      <button
+        type="button"
+        onClick={() => setUploadOpen(true)}
+        className="w-full min-h-[44px] rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-sm font-bold inline-flex items-center justify-center gap-2"
+      >
+        <Plus className="w-4 h-4" />
+        Unggah Dokumen Baru
+      </button>
+
       {uploadOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4">
+        <div role="dialog" aria-modal="true" aria-label="Unggah dokumen verifikasi" className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4">
           <form
-            onSubmit={handleUpload}
+            onSubmit={submit}
             className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-5 space-y-3"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#102F60] dark:text-white">Upload Berkas Verifikasi</h2>
+              <h2 className="text-base font-bold text-[#102F60] dark:text-white">Unggah Dokumen Verifikasi</h2>
               <button
                 type="button"
                 onClick={() => setUploadOpen(false)}
+                aria-label="Tutup"
                 className="min-w-[44px] min-h-[44px] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div>
-              <label className="block text-xs font-bold mb-1">Kategori Berkas</label>
+              <label htmlFor="doc-type" className="block text-xs font-bold mb-1">
+                Jenis Dokumen
+              </label>
               <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value as MosqueDocument['category'])}
+                id="doc-type"
+                value={docType}
+                onChange={(e) => setDocType(e.target.value as MosqueDocumentType)}
                 className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3 text-sm"
               >
-                <option value="SK_DKM">SK Pengurus DKM</option>
-                <option value="SURAT_PERMOHONAN">Surat Permohonan WiFi</option>
-                <option value="FOTO_MASJID">Foto Masjid</option>
-                <option value="DOKUMENTASI_LOKASI">Dokumentasi Lokasi Router</option>
+                {(Object.keys(TYPE_LABELS) as MosqueDocumentType[]).map((t) => (
+                  <option key={t} value={t}>
+                    {TYPE_LABELS[t]}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold mb-1">Judul Dokumen *</label>
+              <label htmlFor="doc-file" className="block text-xs font-bold mb-1">
+                Berkas (PDF, JPG, PNG, WebP; maks. 10 MB) *
+              </label>
               <input
-                type="text"
+                id="doc-file"
+                type="file"
                 required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Masukkan judul dokumen resmi masjid"
-                className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3 text-sm"
+                accept={DOCUMENT_UPLOAD_TYPES.join(',')}
+                onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
+                className="w-full text-sm file:mr-3 file:min-h-[40px] file:px-3 file:rounded-xl file:border-0 file:bg-[#102F60] file:text-white file:text-xs file:font-bold"
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold mb-1">Nama Berkas (.pdf / .jpg) *</label>
-              <input
-                type="text"
-                required
-                value={fileName}
-                onChange={(e) => setFileName(e.target.value)}
-                placeholder="Masukkan nama berkas dokumen beserta ekstensi"
-                className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3 text-sm"
-              />
-            </div>
-            <button type="submit" className="w-full min-h-[44px] rounded-xl bg-[#15803D] text-white text-sm font-bold">
-              Unggah Dokumen
+            {formError && (
+              <p role="alert" className="text-xs font-semibold text-[#B91C1C]">
+                {formError}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full min-h-[44px] rounded-xl bg-[#15803D] text-white text-sm font-bold disabled:opacity-60"
+            >
+              {busy ? 'Mengunggah...' : 'Unggah Dokumen'}
             </button>
           </form>
         </div>
       )}
+    </div>
+  );
+}
+
+export default function MosqueDocumentsPage() {
+  return (
+    <MosqueShell title="Dokumen Masjid" showBack>
+      <WithMosque>{(mosque) => <DocumentsBody mosque={mosque} />}</WithMosque>
     </MosqueShell>
   );
 }

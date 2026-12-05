@@ -1,16 +1,12 @@
 import type {
   Campaign,
   CampaignAuditEvent,
-  FaqItem,
-  GalleryItem,
   HouseholdInterest,
   IspCoverageZone,
   IspJob,
   IspPartner,
   IspSettlement,
   Mosque,
-  MosqueDocument,
-  NewsArticle,
   NotificationItem,
 } from '@sejuta/schemas';
 
@@ -352,56 +348,6 @@ export const SEED_INTERESTS: HouseholdInterest[] = [
   },
 ];
 
-export const SEED_DOCUMENTS: MosqueDocument[] = [
-  { id: 'doc-1', mosqueId: 'mosque-al-ikhlas', title: 'SK Pengurus DKM Masjid Al-Ikhlas', fileName: 'sk_dkm_2026.pdf', category: 'SK_DKM', uploadedAt: '2026-10-02', verified: true, fileSize: '1.2 MB' },
-  { id: 'doc-2', mosqueId: 'mosque-al-ikhlas', title: 'Surat Permohonan Program Free WiFi', fileName: 'permohonan_wifi_alikhlas.pdf', category: 'SURAT_PERMOHONAN', uploadedAt: '2026-10-03', verified: true, fileSize: '840 KB' },
-  { id: 'doc-3', mosqueId: 'mosque-al-ikhlas', title: 'Foto Tampak Depan Masjid', fileName: 'foto_masjid_depan.jpg', category: 'FOTO_MASJID', uploadedAt: '2026-10-03', verified: true, fileSize: '2.4 MB' },
-  { id: 'doc-4', mosqueId: 'mosque-al-ikhlas', title: 'Dokumentasi Ruang Penempatan Router', fileName: 'lokasi_perangkat_wifi.jpg', category: 'DOKUMENTASI_LOKASI', uploadedAt: '2026-10-04', verified: true, fileSize: '1.9 MB' },
-];
-
-export const SEED_GALLERY: GalleryItem[] = [
-  { id: 'gal-1', mosqueId: 'mosque-al-ikhlas', title: 'Sosialisasi Program Sejuta WiFi Bersama Jamaah', caption: 'Pengurus DKM memaparkan manfaat internet komunitas berbasis gotong royong.', type: 'FOTO', mediaUrl: '/images/community_mosque_study.jpg', date: '10 Okt 2026' },
-  { id: 'gal-2', mosqueId: 'mosque-al-ikhlas', title: 'Tampak Utama Masjid Al-Ikhlas Bogor', caption: 'Area masjid siap menjadi titik akses edukasi dan literasi digital warga.', type: 'FOTO', mediaUrl: '/images/mosque_al_ikhlas.jpg', date: '05 Okt 2026' },
-  { id: 'gal-3', mosqueId: 'mosque-agung-bogor', title: 'Aktivasi Layanan WiFi Masjid Agung Bogor', caption: 'Layanan Free WiFi resmi aktif 12 bulan untuk jamaah dan pelajar sekitar.', type: 'FOTO', mediaUrl: '/images/hero_mosque_bogor.jpg', date: '20 Okt 2026' },
-  { id: 'gal-4', mosqueId: 'mosque-at-taqwa', title: 'Kajian Remaja & Pelatihan Digital', caption: 'Kolaborasi pemuda masjid memanfaatkan konektivitas untuk belajar bersama.', type: 'VIDEO', mediaUrl: '/images/mosque_at_taqwa.jpg', date: '18 Okt 2026' },
-];
-
-export const SEED_NEWS: NewsArticle[] = [
-  {
-    id: 'news-1',
-    title: 'Peluncuran Program Sejuta Masjid, Sejuta WiFi',
-    category: 'Program',
-    publishedAt: '1 Des 2026',
-    readMinutes: 4,
-    excerpt: 'Ekosistem kolaborasi antara masjid, rumah tangga sekitar, ISP mitra resmi, dan sponsor CSR menghadirkan internet yang transparan dan berkelanjutan.',
-    content:
-      'Program Sejuta Masjid, Sejuta WiFi resmi diluncurkan sebagai platform gotong royong digital. Program ini BUKAN penggalangan donasi uang publik, melainkan kolaborasi minat berlangganan internet rumah tangga berbayar di sekitar masjid. Di web ini warga cukup mengisi formulir minat tanpa transaksi pembayaran; selanjutnya tim Super Admin akan menghubungi pendaftar untuk proses pemasangan WiFi rumah berbayar di luar platform agar masjid memperoleh fasilitas Free WiFi selama 12 bulan.',
-    imageUrl: '/images/hero_mosque_bogor.jpg',
-  },
-  {
-    id: 'news-2',
-    title: 'Manfaat Internet Aman untuk Kegiatan Pendidikan di Masjid',
-    category: 'Edukasi',
-    publishedAt: '28 Nov 2026',
-    readMinutes: 3,
-    excerpt: 'Bagaimana koneksi WiFi terkelola membantu kelas tahfidz daring, perpustakaan digital, dan administrasi DKM lebih rapi.',
-    content:
-      'Konektivitas yang stabil di lingkungan masjid membuka akses materi pembelajaran bagi pelajar, mempermudah siaran kajian lokal, serta meningkatkan transparansi administrasi pengurus masjid. Platform memastikan setiap perangkat terpasang melalui mitra ISP berizin resmi.',
-    imageUrl: '/images/community_mosque_study.jpg',
-  },
-  {
-    id: 'news-3',
-    title: 'Masjid Agung Bogor Resmi Mengaktifkan Free WiFi 12 Bulan',
-    category: 'Kegiatan',
-    publishedAt: '25 Nov 2026',
-    readMinutes: 3,
-    excerpt: 'Setelah target 25 minat tercapai dan bukti aktivasi diverifikasi platform, layanan WiFi Masjid Agung Bogor kini beroperasi penuh.',
-    content:
-      'Masjid Agung Bogor menjadi salah satu lokasi awal yang menuntaskan seluruh tahap mulai dari pengumpulan 25 formulir minat rumah tangga, validasi coverage ISP mitra, penjadwalan instalasi, hingga verifikasi aktivasi layanan selama 12 bulan ke depan.',
-    imageUrl: '/images/mosque_al_ikhlas.jpg',
-  },
-];
-
 export const SEED_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'not-pub-1',
@@ -556,44 +502,6 @@ export const SEED_NOTIFICATIONS: NotificationItem[] = [
     group: 'Kemarin',
     read: true,
     href: '/partner/installations/job-at-taqwa',
-  },
-];
-
-export const SEED_FAQS: FaqItem[] = [
-  {
-    id: 'faq-1',
-    category: 'Umum',
-    question: 'Apa itu program Sejuta Masjid, Sejuta WiFi?',
-    answer:
-      'Sejuta Masjid, Sejuta WiFi adalah platform ekosistem internet komunitas berbasis gotong royong. Ketika minimal 25 rumah tangga di sekitar masjid mendaftarkan minat berlangganan internet rumah berbayar (diproses di luar platform setelah dihubungi Super Admin), masjid berpeluang memperoleh fasilitas Free WiFi selama 12 bulan.',
-  },
-  {
-    id: 'faq-2',
-    category: 'Rumah Tangga',
-    question: 'Apakah pengisian formulir minat berbayar atau dilakukan transaksi di platform?',
-    answer:
-      'Di dalam platform web ini tidak ada transaksi pembayaran; warga hanya mengisi formulir keminatan untuk mendukung masjidnya menerima Free WiFi. Namun, pemasangan internet rumah bagi warga bersifat berbayar sesuai paket langganan yang dipilih—setelah mengisi formulir, Super Admin akan menghubungi Anda untuk memproses pemasangan WiFi berbayar di luar platform.',
-  },
-  {
-    id: 'faq-3',
-    category: 'Masjid',
-    question: 'Bagaimana cara mendaftarkan masjid ke dalam program?',
-    answer:
-      'Pengurus DKM dapat membuka portal Pengelolaan Masjid, mendaftarkan akun pengurus, mengisi profil masjid beserta kelurahan/kecamatan, dan mengunggah dokumen pendukung seperti SK DKM dan foto masjid.',
-  },
-  {
-    id: 'faq-4',
-    category: 'Masjid',
-    question: 'Kapan Free WiFi masjid selama 12 bulan mulai dihitung?',
-    answer:
-      'Masa berlaku Free WiFi 12 bulan baru dimulai setelah seluruh tahapan terverifikasi aktif (validasi cakupan ISP, konfirmasi pelanggan, pendanaan/subsidi, instalasi di masjid, serta verifikasi bukti aktivasi layanan). Mencapai 25 formulir minat belum berarti WiFi langsung aktif.',
-  },
-  {
-    id: 'faq-5',
-    category: 'Privasi',
-    question: 'Bagaimana perlindungan data pribadi rumah tangga yang mendaftar?',
-    answer:
-      'Platform menerapkan prinsip privasi dan persetujuan terpisah. Pengurus masjid maupun halaman publik tidak dapat melihat nama lengkap, nomor HP, atau alamat persis pemohon rumah tangga; pengurus hanya melihat agregat jumlah capaian kampanye kecuali ada dasar hukum dan persetujuan sah.',
   },
 ];
 

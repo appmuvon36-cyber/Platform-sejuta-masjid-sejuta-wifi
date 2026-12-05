@@ -52,6 +52,8 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** Client-generated key for commands that must not run twice (API_CONTRACTS §1.2). */
   idempotencyKey?: string;
+  /** A file sent as the raw body (upload endpoints); its type is the Content-Type. */
+  file?: Blob;
 }
 
 /** A page of a cursor-paginated list (API_CONTRACTS §1.2). */
@@ -92,7 +94,8 @@ export async function apiPage<T>(path: string, signal?: AbortSignal): Promise<Pa
 async function apiEnvelope<T>(path: string, options: RequestOptions): Promise<Envelope<T> | null> {
   const method = options.method ?? 'GET';
   const headers: Record<string, string> = { accept: 'application/json' };
-  if (options.body !== undefined) headers['content-type'] = 'application/json';
+  if (options.file !== undefined) headers['content-type'] = options.file.type;
+  else if (options.body !== undefined) headers['content-type'] = 'application/json';
   if (options.idempotencyKey) headers['idempotency-key'] = options.idempotencyKey;
   if (UNSAFE_METHODS.has(method)) {
     const csrf = readCookie(CSRF_COOKIE);
@@ -104,7 +107,7 @@ async function apiEnvelope<T>(path: string, options: RequestOptions): Promise<En
     response = await fetch(`${API_BASE}${path}`, {
       method,
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.file ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
       credentials: 'same-origin',
       cache: 'no-store',
       redirect: 'error',

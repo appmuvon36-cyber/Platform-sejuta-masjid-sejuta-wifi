@@ -19,6 +19,8 @@ export function buildContentSecurityPolicy(nonce: string, isDev: boolean): strin
       'https://maps.googleapis.com',
       'https://*.googleusercontent.com',
       'https://*.ggpht.com',
+      // Published images from the Supabase Storage public-media bucket.
+      'https://*.supabase.co',
     ],
     'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
     'connect-src': [

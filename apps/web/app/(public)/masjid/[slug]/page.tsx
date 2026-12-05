@@ -4,6 +4,7 @@ import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/Api
 import { PublicShell } from '@/components/portal/PublicShell';
 import { areaLabel, campaignBadgeStatus, formatDate, MOSQUE_TYPE_LABELS } from '@/lib/api/labels';
 import { useResource } from '@/lib/api/useResource';
+import { PublicGallery } from '@/components/content/PublicGallery';
 import { useApp } from '@/lib/store/AppContext';
 import { getPublicMosque } from '@sejuta/api-client';
 import { CampaignProgress } from '@sejuta/ui/CampaignProgress';
@@ -13,7 +14,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 
-type Tab = 'tentang' | 'pengurus' | 'program';
+type Tab = 'tentang' | 'pengurus' | 'program' | 'galeri';
 
 export default function MosqueDetailPage() {
   const params = useParams<{ slug: string }>();
@@ -104,12 +105,13 @@ export default function MosqueDetailPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] p-1 border border-[#E2E8F0] dark:border-[#1E3A5F]" role="tablist">
+            <div className="grid grid-cols-4 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] p-1 border border-[#E2E8F0] dark:border-[#1E3A5F]" role="tablist">
               {(
                 [
                   { key: 'program', label: 'Program' },
                   { key: 'tentang', label: 'Tentang' },
                   { key: 'pengurus', label: 'Pengurus' },
+                  { key: 'galeri', label: 'Galeri' },
                 ] as const
               ).map((item) => (
                 <button
@@ -126,6 +128,10 @@ export default function MosqueDetailPage() {
                 </button>
               ))}
             </div>
+
+            {tab === 'galeri' && (
+              <PublicGallery mosqueId={mosque.id} emptyTitle="Masjid ini belum mengunggah foto kegiatan." />
+            )}
 
             {tab === 'tentang' && (
               <div className="space-y-4 pt-1">

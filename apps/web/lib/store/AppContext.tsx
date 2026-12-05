@@ -6,16 +6,12 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import {
   SEED_CAMPAIGN_AUDITS,
   SEED_CAMPAIGNS,
-  SEED_DOCUMENTS,
-  SEED_FAQS,
-  SEED_GALLERY,
   SEED_INTERESTS,
   SEED_ISP_COVERAGE,
   SEED_ISP_JOBS,
   SEED_ISP_PARTNERS,
   SEED_ISP_SETTLEMENTS,
   SEED_MOSQUES,
-  SEED_NEWS,
   SEED_NOTIFICATIONS,
 } from '@/lib/data/seed';
 import {
@@ -48,7 +44,6 @@ import type {
   Campaign,
   CampaignAuditEvent,
   CampaignStatus,
-  FaqItem,
   FinanceAuditEntry,
   FinanceBudget,
   FinanceInvoice,
@@ -56,7 +51,6 @@ import type {
   FinancePayout,
   FinanceReconciliation,
   FinanceTransaction,
-  GalleryItem,
   GeoIspComparisonRow,
   GeoRegionMetric,
   HouseholdInterest,
@@ -72,8 +66,6 @@ import type {
   IspSettlement,
   IspTeamMember,
   Mosque,
-  MosqueDocument,
-  NewsArticle,
   NotificationItem,
   NotificationScope,
   PlatformAdPlacement,
@@ -106,11 +98,7 @@ interface AppContextValue {
   mosques: Mosque[];
   campaigns: Campaign[];
   interests: HouseholdInterest[];
-  documents: MosqueDocument[];
-  gallery: GalleryItem[];
-  news: NewsArticle[];
   notifications: NotificationItem[];
-  faqs: FaqItem[];
   tickets: SupportTicket[];
 
   favoriteMosqueIds: string[];
@@ -137,8 +125,6 @@ interface AppContextValue {
   ) => { interest: HouseholdInterest; duplicate: boolean };
   updateHouseholdProfile: (updates: { name: string; email: string; phone: string }) => void;
 
-  addMosqueDocument: (doc: Omit<MosqueDocument, 'id' | 'uploadedAt' | 'verified'>) => void;
-  addGalleryItem: (item: Omit<GalleryItem, 'id'>) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: (scope: NotificationScope) => void;
   submitSupportTicket: (ticket: Omit<SupportTicket, 'id' | 'createdAt' | 'status'>) => SupportTicket;
@@ -395,14 +381,10 @@ export function AppProvider({
   const [mosques, setMosques] = useState<Mosque[]>(SEED_MOSQUES);
   const [campaigns, setCampaigns] = useState<Campaign[]>(SEED_CAMPAIGNS);
   const [interests, setInterests] = useState<HouseholdInterest[]>(SEED_INTERESTS);
-  const [documents, setDocuments] = useState<MosqueDocument[]>(SEED_DOCUMENTS);
-  const [gallery, setGallery] = useState<GalleryItem[]>(SEED_GALLERY);
-  const [news] = useState<NewsArticle[]>(SEED_NEWS);
   const [notifications, setNotifications] = useState<NotificationItem[]>([
     ...SEED_NOTIFICATIONS,
     ...SEED_EXTRA_NOTIFICATIONS,
   ]);
-  const [faqs] = useState<FaqItem[]>(SEED_FAQS);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [favoriteMosqueIds, setFavoriteMosqueIds] = useState<string[]>([
     'mosque-al-ikhlas',
@@ -656,26 +638,6 @@ export function AppProvider({
 
 
 
-
-  const addMosqueDocument = useCallback(
-    (doc: Omit<MosqueDocument, 'id' | 'uploadedAt' | 'verified'>) => {
-      const today = new Date().toISOString().slice(0, 10);
-      setDocuments((prev) => [
-        { ...doc, id: `doc-${Date.now()}`, uploadedAt: today, verified: false },
-        ...prev,
-      ]);
-      showToast('Dokumen berhasil diunggah ke repositori privat.');
-    },
-    [showToast]
-  );
-
-  const addGalleryItem = useCallback(
-    (item: Omit<GalleryItem, 'id'>) => {
-      setGallery((prev) => [{ ...item, id: `gal-${Date.now()}` }, ...prev]);
-      showToast('Media kegiatan berhasil ditambahkan ke galeri.');
-    },
-    [showToast]
-  );
 
   const markNotificationRead = useCallback((id: string) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
@@ -2011,11 +1973,7 @@ export function AppProvider({
         mosques,
         campaigns,
         interests,
-        documents,
-        gallery,
-        news,
         notifications,
-        faqs,
         tickets,
         favoriteMosqueIds,
         toggleFavoriteMosque,
@@ -2023,8 +1981,6 @@ export function AppProvider({
         mosqueSession,
         submitInterest,
         updateHouseholdProfile,
-        addMosqueDocument,
-        addGalleryItem,
         markNotificationRead,
         markAllNotificationsRead,
         submitSupportTicket,

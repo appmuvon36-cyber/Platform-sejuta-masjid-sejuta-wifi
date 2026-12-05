@@ -1,5 +1,7 @@
 export * from './advertising';
 export * from './auth';
+export * from './content';
+export * from './documents';
 export * from './finance';
 export * from './generated';
 export * from './help';

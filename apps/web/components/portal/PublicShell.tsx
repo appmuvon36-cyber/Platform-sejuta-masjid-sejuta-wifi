@@ -169,7 +169,7 @@ export function PublicShell({
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-4 font-semibold">
-            <Link href="/artikel" className="hover:underline text-[#15803D] dark:text-emerald-400">Artikel (20)</Link>
+            <Link href="/artikel" className="hover:underline text-[#15803D] dark:text-emerald-400">Artikel</Link>
             <Link href="/cara-kerja" className="hover:underline">Cara Kerja</Link>
             <Link href="/faq" className="hover:underline">FAQ</Link>
             <Link href="/tentang" className="hover:underline">Tentang Kami</Link>
@@ -248,7 +248,7 @@ export function PublicShell({
                   { href: '/kampanye', label: 'Kampanye Program', icon: Send },
                   { href: '/daftar-minat', label: 'Daftar Internet Rumah', icon: FileCheck2 },
                   { href: '/tracking', label: 'Lacak Status Minat', icon: Info },
-                  { href: '/artikel', label: 'Artikel Program (20)', icon: BookOpen },
+                  { href: '/artikel', label: 'Artikel Program', icon: BookOpen },
                   { href: '/berita', label: 'Berita & Edukasi', icon: Newspaper },
                   { href: '/galeri', label: 'Galeri Kegiatan', icon: Info },
                   { href: '/informasi', label: 'Pusat Informasi', icon: HelpCircle },
