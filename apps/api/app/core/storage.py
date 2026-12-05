@@ -51,7 +51,7 @@ class StorageClient:
     def _headers(self) -> dict[str, str]:
         if not self._key:
             raise ServiceUnavailable(message="File uploads are not configured.")
-        return {"apikey": self._key}
+        return {"apikey": self._key, "authorization": f"Bearer {self._key}"}
 
     def public_url(self, bucket: str, path: str) -> str:
         _check(bucket, path)
