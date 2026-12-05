@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+
 import httpx
 
 
@@ -73,7 +75,6 @@ class PrivateStorage:
         except StorageNotFound:
             await self.copy(source_bucket, source, destination_bucket, destination)
             existing = await self.download(destination_bucket, destination, max_bytes)
-        import hashlib
         if hashlib.sha256(existing).hexdigest() != expected_sha256:
             raise ValueError("PROMOTED_OBJECT_CHECKSUM_MISMATCH")
         await self.delete(source_bucket, source)
