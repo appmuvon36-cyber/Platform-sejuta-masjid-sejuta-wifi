@@ -292,4 +292,4 @@ async def test_isp_session_organization_context_is_session_bound_and_audited(
     )
     refreshed = await api.get("/api/v1/auth/me")
     assert refreshed.status_code == 200, refreshed.text
-    assert refreshed.json()["data"]["actor"]["active_organization_id"] is None
+    assert refreshed.json()["data"]["actor"]["active_organization_id"] == str(org_b)

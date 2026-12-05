@@ -33924,6 +33924,18 @@
       "put": {
         "description": "Select one active ISP organization for this authenticated session.",
         "operationId": "select_organization_context_api_v1_auth_session_organization__organization_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -34079,18 +34091,6 @@
         "summary": "Select Organization Context",
         "tags": [
           "auth"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "organization_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Organization Id",
-              "type": "string"
-            }
-          }
         ]
       }
     },
