@@ -356,3 +356,31 @@ async def submit_application_for_review(
         (actor_id, partner_id),
     )
     return await cursor.fetchone()
+
+
+async def start_application_review(
+    conn: AsyncConnection[Row], *, partner_id: UUID, actor_id: UUID
+) -> dict[str, Any]:
+    cursor = await conn.execute(
+        "select application_status from partner.isp_partners where id = %s for update",
+        (partner_id,),
+    )
+    row = await cursor.fetchone()
+    if row is None:
+        from app.core.errors import NotFound
+        raise NotFound()
+    if row["application_status"] != "submitted":
+        from app.core.errors import Conflict
+        raise Conflict("Only submitted applications can enter review.", code="INVALID_STATE_TRANSITION")
+    await conn.execute("select set_config('app.reason_code', 'REVIEW_STARTED', true)")
+    cursor = await conn.execute(
+        """
+        update partner.isp_partners
+           set application_status = 'under_review', updated_by = %s,
+               updated_at = now(), version = version + 1
+         where id = %s
+         returning id, application_status, operational_status, approval_at, updated_at
+        """,
+        (actor_id, partner_id),
+    )
+    return await cursor.fetchone()
