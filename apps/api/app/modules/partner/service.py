@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from psycopg import AsyncConnection
 
@@ -180,17 +180,49 @@ async def provider_candidates(
         blockers: list[str] = []
         if row["campaign_status"] not in ("target_reached", "isp_validation"):
             blockers.append("CAMPAIGN_NOT_READY")
-        if not row["capacity_notes"]:
-            blockers.append("CAPACITY_EVIDENCE_MISSING")
-        blockers.append("CAPACITY_NOT_STRUCTURED")
         if row["package_id"] is None:
             blockers.append("VERIFIED_PACKAGE_MISSING")
         if row["contract_id"] is None:
             blockers.append("ACTIVE_CONTRACT_MISSING")
         if not row["sla_reference_available"]:
             blockers.append("SLA_CONTRACT_REFERENCE_MISSING")
-        blockers.append("SLA_PERFORMANCE_NOT_VERIFIED")
-        blockers.append("CONFLICT_OF_INTEREST_NOT_VERIFIED")
+        if row["capacity_record_id"] is None or not row["capacity_evidence_available"]:
+            blockers.append("VERIFIED_CAPACITY_EVIDENCE_MISSING")
+        elif (
+            row["max_concurrent_installations"] is None
+            or row["max_concurrent_installations"] - row["active_installation_jobs"] <= 0
+        ):
+            blockers.append("INSTALLATION_CAPACITY_EXHAUSTED")
+        if row["sla_metric_id"] is None or not row["sla_evidence_available"]:
+            blockers.append("VERIFIED_SLA_METRICS_MISSING")
+        if (
+            row["minimum_uptime_percentage"] is None
+            or row["max_response_time_p95_minutes"] is None
+            or row["max_restoration_time_p95_minutes"] is None
+            or row["minimum_jobs_within_sla_percentage"] is None
+        ):
+            blockers.append("CONTRACT_SLA_THRESHOLDS_MISSING")
+        elif row["sla_metric_id"] is not None and (
+            row["uptime_percentage"] < row["minimum_uptime_percentage"]
+            or row["response_time_p95_minutes"] > row["max_response_time_p95_minutes"]
+            or row["restoration_time_p95_minutes"] > row["max_restoration_time_p95_minutes"]
+            or row["jobs_within_sla_percentage"] is None
+            or row["jobs_within_sla_percentage"] < row["minimum_jobs_within_sla_percentage"]
+        ):
+            blockers.append("SLA_BELOW_CONTRACT")
+        if row["conflict_disclosure_status"] is None:
+            blockers.append("CONFLICT_DISCLOSURE_MISSING")
+        elif row["conflict_disclosure_status"] == "pending":
+            blockers.append("CONFLICT_REVIEW_PENDING")
+        elif row["conflict_disclosure_status"] == "conflict_found":
+            blockers.append("CONFLICT_OF_INTEREST_FOUND")
+        elif row["conflict_disclosure_status"] == "recused":
+            blockers.append("PROVIDER_RECUSED")
+        if (
+            row["conflict_disclosure_valid_until"] is not None
+            and row["conflict_disclosure_valid_until"] < date.today()
+        ):
+            blockers.append("CONFLICT_DISCLOSURE_EXPIRED")
         result.append(
             ProviderCandidateView.model_validate(
                 {
@@ -201,8 +233,6 @@ async def provider_candidates(
             )
         )
     return result
-
-
 
 async def isp_jobs(
     conn: AsyncConnection[Row], *, limit: int = 100
