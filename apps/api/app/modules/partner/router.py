@@ -23,6 +23,8 @@ from app.modules.partner.schemas import (
     PartnerRegistryItem,
     PartnerDocumentReview,
     PartnerDocumentView,
+    PartnerApplicationCreate,
+    PartnerApplicationReceipt,
 )
 
 router = APIRouter(prefix="/admin/isp", tags=["isp-registry"])
