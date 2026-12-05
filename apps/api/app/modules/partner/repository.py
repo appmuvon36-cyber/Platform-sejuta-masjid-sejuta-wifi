@@ -327,3 +327,52 @@ async def list_own_applications(
         (actor_id,),
     )
     return list(await cursor.fetchall())
+
+
+async def submit_application_for_review(
+    conn: AsyncConnection[Row], *, partner_id: UUID, actor_id: UUID
+) -> dict[str, Any]:
+    cursor = await conn.execute(
+        """
+        select id, application_status, created_by
+          from partner.isp_partners
+         where id = %s
+         for update
+        """,
+        (partner_id,),
+    )
+    partner = await cursor.fetchone()
+    if partner is None:
+        from app.core.errors import NotFound
+        raise NotFound()
+    if partner["created_by"] != actor_id:
+        from app.core.errors import Forbidden
+        raise Forbidden()
+    if partner["application_status"] not in ("draft", "changes_required"):
+        from app.core.errors import Conflict
+        raise Conflict("Only draft or changes-required applications can be submitted.", code="INVALID_STATE_TRANSITION")
+    cursor = await conn.execute(
+        """
+        select count(distinct document_type)::integer as required_count
+          from partner.isp_partner_documents
+         where isp_partner_id = %s
+           and document_type in ('deed_of_establishment', 'business_license', 'telecom_license')
+        """,
+        (partner_id,),
+    )
+    documents = await cursor.fetchone()
+    if documents["required_count"] < 3:
+        from app.core.errors import Conflict
+        raise Conflict("Upload the deed, business license and telecom license before submission.", code="PARTNER_DOCUMENTS_INCOMPLETE")
+    await conn.execute("select set_config('app.reason_code', 'APPLICATION_SUBMITTED', true)")
+    cursor = await conn.execute(
+        """
+        update partner.isp_partners
+           set application_status = 'submitted', updated_by = %s,
+               updated_at = now(), version = version + 1
+         where id = %s
+         returning id, application_status, operational_status, approval_at, updated_at
+        """,
+        (actor_id, partner_id),
+    )
+    return await cursor.fetchone()
