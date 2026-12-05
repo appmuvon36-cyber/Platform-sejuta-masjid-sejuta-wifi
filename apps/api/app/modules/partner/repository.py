@@ -10,14 +10,6 @@ from psycopg import AsyncConnection
 from app.core.database import Row
 
 
-_COLUMNS = (
-    "p.id, p.organization_id, o.display_name as organization_name, "
-    "p.application_status, p.operational_status, p.partner_code, "
-    "p.license_reference, p.primary_contact, p.support_contact, p.risk_tier, "
-    "p.submitted_at, p.approval_at, p.created_at, p.updated_at"
-)
-
-
 async def list_applications(
     conn: AsyncConnection[Row], *, status: str | None, limit: int
 ) -> list[dict[str, Any]]:
@@ -101,6 +93,7 @@ async def set_partner_decision(
     reason_code: str,
     reason: str | None,
 ) -> dict[str, Any]:
+    await conn.execute("select set_config('app.reason_code', %s, true)", (reason_code,))
     cursor = await conn.execute(
         "update partner.isp_partners "
         "set application_status = %s, status_reason_code = %s, review_note = %s, "
