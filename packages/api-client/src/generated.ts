@@ -51,6 +51,61 @@ export interface ActorView {
   status: string;
 }
 
+export interface AdCampaignCreate {
+  name: string;
+  objective: "awareness" | "traffic" | "announcement";
+  start_at: string;
+  end_at: string;
+  budget: number | string;
+  sponsored_label?: string;
+  advertiser_id: string;
+}
+
+export interface AdCampaignDetail {
+  campaign: AdCampaignView;
+  creatives: Array<CreativeView>;
+  placements: Array<AdPlacementLinkView>;
+}
+
+export interface AdCampaignMetrics {
+  impressions: number;
+  clicks: number;
+  ctr_percent: string;
+}
+
+export interface AdCampaignUpdate {
+  name: string;
+  objective: "awareness" | "traffic" | "announcement";
+  start_at: string;
+  end_at: string;
+  budget: number | string;
+  sponsored_label?: string;
+}
+
+export interface AdCampaignView {
+  id: string;
+  advertiser_id: string;
+  advertiser_name: string;
+  advertiser_verified: boolean;
+  name: string;
+  objective: "awareness" | "traffic" | "announcement";
+  status: "draft" | "in_review" | "changes_required" | "approved" | "published" | "paused" | "completed" | "rejected";
+  start_at: string;
+  end_at: string;
+  budget: string;
+  currency: string;
+  sponsored_label: string;
+  submitted_by: string | null;
+  submitted_at: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  review_note: string | null;
+  published_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  metrics: AdCampaignMetrics;
+}
+
 export interface AdEventInput {
   ad_campaign_id: string;
   placement_id: string;
@@ -59,6 +114,20 @@ export interface AdEventInput {
 
 export interface AdEventResult {
   recorded: boolean;
+}
+
+export interface AdPlacementLinkInput {
+  placement_id: string;
+  region_id?: string | null;
+}
+
+export interface AdPlacementLinkView {
+  id: string;
+  placement_id: string;
+  placement_key: string;
+  placement_name: string;
+  region_id: string | null;
+  region_name: string | null;
 }
 
 export interface AddressInput {
@@ -369,28 +438,12 @@ export interface BoardMemberView {
   valid_until: string | null;
 }
 
-export interface CampaignCreate {
-  name: string;
-  objective: "awareness" | "traffic" | "announcement";
-  start_at: string;
-  end_at: string;
-  budget: number | string;
-  sponsored_label?: string;
-  advertiser_id: string;
-}
-
 export interface CampaignCreateRequest {
   title: string;
   summary: string;
   description?: string | null;
   collection_deadline?: string | null;
   eligibility_areas: Array<AreaCodes>;
-}
-
-export interface CampaignDetail {
-  campaign: CampaignView;
-  creatives: Array<CreativeView>;
-  placements: Array<CampaignPlacementView>;
 }
 
 export interface CampaignDetailView {
@@ -423,26 +476,6 @@ export interface CampaignEventView {
   occurred_at: string;
 }
 
-export interface CampaignMetrics {
-  impressions: number;
-  clicks: number;
-  ctr_percent: string;
-}
-
-export interface CampaignPlacementInput {
-  placement_id: string;
-  region_id?: string | null;
-}
-
-export interface CampaignPlacementView {
-  id: string;
-  placement_id: string;
-  placement_key: string;
-  placement_name: string;
-  region_id: string | null;
-  region_name: string | null;
-}
-
 export interface CampaignProgress {
   target_interest_count: number;
   valid_interest_count: number;
@@ -467,45 +500,12 @@ export interface CampaignSummary {
   area: AreaView;
 }
 
-export interface CampaignUpdate {
-  name: string;
-  objective: "awareness" | "traffic" | "announcement";
-  start_at: string;
-  end_at: string;
-  budget: number | string;
-  sponsored_label?: string;
-}
-
 export interface CampaignUpdateRequest {
   version: number;
   title?: string | null;
   summary?: string | null;
   description?: string | null;
   collection_deadline?: string | null;
-}
-
-export interface CampaignView {
-  id: string;
-  advertiser_id: string;
-  advertiser_name: string;
-  advertiser_verified: boolean;
-  name: string;
-  objective: "awareness" | "traffic" | "announcement";
-  status: "draft" | "in_review" | "changes_required" | "approved" | "published" | "paused" | "completed" | "rejected";
-  start_at: string;
-  end_at: string;
-  budget: string;
-  currency: string;
-  sponsored_label: string;
-  submitted_by: string | null;
-  submitted_at: string | null;
-  approved_by: string | null;
-  approved_at: string | null;
-  review_note: string | null;
-  published_at: string | null;
-  created_by: string | null;
-  created_at: string;
-  metrics: CampaignMetrics;
 }
 
 export interface CategoryTotal {

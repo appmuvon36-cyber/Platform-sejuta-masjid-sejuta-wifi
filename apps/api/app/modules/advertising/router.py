@@ -27,19 +27,19 @@ from app.core.rate_limit import AD_EVENT_PER_IP
 from app.core.services import Services
 from app.modules.advertising import repository as repo
 from app.modules.advertising.schemas import (
+    AdCampaignCreate,
+    AdCampaignDetail,
+    AdCampaignMetrics,
+    AdCampaignStatus,
+    AdCampaignUpdate,
+    AdCampaignView,
     AdEventInput,
     AdEventResult,
+    AdPlacementLinkInput,
+    AdPlacementLinkView,
     AdvertiserInput,
     AdvertiserVerification,
     AdvertiserView,
-    CampaignCreate,
-    CampaignDetail,
-    CampaignMetrics,
-    CampaignPlacementInput,
-    CampaignPlacementView,
-    CampaignStatus,
-    CampaignUpdate,
-    CampaignView,
     CreativeInput,
     CreativeView,
     PlacementCreate,
@@ -72,7 +72,7 @@ _BOT_UA = re.compile(
 _DEDUP_WINDOW_SECONDS = 1800
 
 
-def _campaign_view(row: Row) -> CampaignView:
+def _campaign_view(row: Row) -> AdCampaignView:
     impressions, clicks = int(row["impressions"]), int(row["clicks"])
     ctr = (
         (Decimal(clicks) * 100 / Decimal(impressions)).quantize(
@@ -81,20 +81,20 @@ def _campaign_view(row: Row) -> CampaignView:
         if impressions
         else Decimal("0.00")
     )
-    fields = {name: row[name] for name in CampaignView.model_fields if name != "metrics"}
-    return CampaignView(
-        **fields, metrics=CampaignMetrics(impressions=impressions, clicks=clicks, ctr_percent=ctr)
+    fields = {name: row[name] for name in AdCampaignView.model_fields if name != "metrics"}
+    return AdCampaignView(
+        **fields, metrics=AdCampaignMetrics(impressions=impressions, clicks=clicks, ctr_percent=ctr)
     )
 
 
-async def _detail(conn: AsyncConnection[Row], campaign_id: uuid.UUID) -> CampaignDetail:
+async def _detail(conn: AsyncConnection[Row], campaign_id: uuid.UUID) -> AdCampaignDetail:
     campaign = await repo.get_campaign(conn, campaign_id)
     creatives = await repo.list_creatives(conn, campaign_id)
     placements = await repo.list_campaign_placements(conn, campaign_id)
-    return CampaignDetail(
+    return AdCampaignDetail(
         campaign=_campaign_view(campaign),
         creatives=[CreativeView.model_validate(r) for r in creatives],
-        placements=[CampaignPlacementView.model_validate(r) for r in placements],
+        placements=[AdPlacementLinkView.model_validate(r) for r in placements],
     )
 
 
@@ -243,9 +243,9 @@ async def update_placement(
 async def list_campaigns(
     services: ServicesDep,
     actor: Reader,
-    status_filter: Annotated[CampaignStatus | None, Query(alias="status")] = None,
+    status_filter: Annotated[AdCampaignStatus | None, Query(alias="status")] = None,
     advertiser_id: uuid.UUID | None = None,
-) -> Envelope[list[CampaignView]]:
+) -> Envelope[list[AdCampaignView]]:
     async with services.db.transaction(actor.token.claims) as conn:
         rows = await repo.list_campaigns(conn, status_filter, advertiser_id)
     return envelope([_campaign_view(r) for r in rows])
@@ -253,8 +253,8 @@ async def list_campaigns(
 
 @campaign_router.post("", status_code=status.HTTP_201_CREATED)
 async def create_campaign(
-    body: CampaignCreate, request: Request, services: ServicesDep, actor: Manager
-) -> Envelope[CampaignDetail]:
+    body: AdCampaignCreate, request: Request, services: ServicesDep, actor: Manager
+) -> Envelope[AdCampaignDetail]:
     async with services.db.transaction(actor.token.claims) as conn:
         with domain_errors():
             campaign_id = await repo.insert_campaign(
@@ -275,15 +275,15 @@ async def create_campaign(
 @campaign_router.get("/{ad_id}")
 async def get_campaign(
     ad_id: uuid.UUID, services: ServicesDep, actor: Reader
-) -> Envelope[CampaignDetail]:
+) -> Envelope[AdCampaignDetail]:
     async with services.db.transaction(actor.token.claims) as conn:
         return envelope(await _detail(conn, ad_id))
 
 
 @campaign_router.patch("/{ad_id}")
 async def update_campaign(
-    ad_id: uuid.UUID, body: CampaignUpdate, services: ServicesDep, actor: Manager
-) -> Envelope[CampaignDetail]:
+    ad_id: uuid.UUID, body: AdCampaignUpdate, services: ServicesDep, actor: Manager
+) -> Envelope[AdCampaignDetail]:
     async with services.db.transaction(actor.token.claims) as conn:
         with domain_errors():
             await repo.update_campaign(conn, ad_id, body.model_dump(mode="python"))
@@ -293,7 +293,7 @@ async def update_campaign(
 @campaign_router.post("/{ad_id}/creatives", status_code=status.HTTP_201_CREATED)
 async def add_creative(
     ad_id: uuid.UUID, body: CreativeInput, services: ServicesDep, actor: Manager
-) -> Envelope[CampaignDetail]:
+) -> Envelope[AdCampaignDetail]:
     _check_landing_host(services, body.landing_url)
     async with services.db.transaction(actor.token.claims) as conn:
         await repo.get_campaign(conn, ad_id)
@@ -307,7 +307,7 @@ async def add_creative(
 @campaign_router.put("/creatives/{creative_id}")
 async def update_creative(
     creative_id: uuid.UUID, body: CreativeInput, services: ServicesDep, actor: Manager
-) -> Envelope[CampaignDetail]:
+) -> Envelope[AdCampaignDetail]:
     _check_landing_host(services, body.landing_url)
     async with services.db.transaction(actor.token.claims) as conn:
         with domain_errors():
@@ -320,7 +320,7 @@ async def update_creative(
 @campaign_router.delete("/creatives/{creative_id}")
 async def delete_creative(
     creative_id: uuid.UUID, services: ServicesDep, actor: Manager
-) -> Envelope[CampaignDetail]:
+) -> Envelope[AdCampaignDetail]:
     async with services.db.transaction(actor.token.claims) as conn:
         with domain_errors():
             campaign_id = await repo.delete_creative(conn, creative_id)
@@ -329,8 +329,8 @@ async def delete_creative(
 
 @campaign_router.post("/{ad_id}/placements", status_code=status.HTTP_201_CREATED)
 async def add_campaign_placement(
-    ad_id: uuid.UUID, body: CampaignPlacementInput, services: ServicesDep, actor: Manager
-) -> Envelope[CampaignDetail]:
+    ad_id: uuid.UUID, body: AdPlacementLinkInput, services: ServicesDep, actor: Manager
+) -> Envelope[AdCampaignDetail]:
     async with services.db.transaction(actor.token.claims) as conn:
         await repo.get_campaign(conn, ad_id)
         with domain_errors():
@@ -341,7 +341,7 @@ async def add_campaign_placement(
 @campaign_router.delete("/placements/{link_id}")
 async def remove_campaign_placement(
     link_id: uuid.UUID, services: ServicesDep, actor: Manager
-) -> Envelope[CampaignDetail]:
+) -> Envelope[AdCampaignDetail]:
     async with services.db.transaction(actor.token.claims) as conn:
         with domain_errors():
             campaign_id = await repo.delete_campaign_placement(conn, link_id)
@@ -350,7 +350,7 @@ async def remove_campaign_placement(
 
 async def _transition(
     services: Services, actor: Actor, ad_id: uuid.UUID, target: str, note: str | None
-) -> CampaignDetail:
+) -> AdCampaignDetail:
     async with services.db.transaction(actor.token.claims) as conn:
         with domain_errors():
             await repo.set_campaign_status(conn, ad_id, target, note)
@@ -360,14 +360,14 @@ async def _transition(
 @campaign_router.post("/{ad_id}/submit-review")
 async def submit_for_review(
     ad_id: uuid.UUID, services: ServicesDep, actor: Manager
-) -> Envelope[CampaignDetail]:
+) -> Envelope[AdCampaignDetail]:
     return envelope(await _transition(services, actor, ad_id, "in_review", None))
 
 
 @campaign_router.post("/{ad_id}/review")
 async def review_campaign(
     ad_id: uuid.UUID, body: ReviewDecision, services: ServicesDep, actor: Reviewer
-) -> Envelope[CampaignDetail]:
+) -> Envelope[AdCampaignDetail]:
     require_recent_mfa(actor, services.settings.step_up_max_age_seconds)
     return envelope(await _transition(services, actor, ad_id, body.decision, body.note))
 
@@ -375,7 +375,7 @@ async def review_campaign(
 @campaign_router.post("/{ad_id}/publish")
 async def publish_campaign(
     ad_id: uuid.UUID, services: ServicesDep, actor: Publisher
-) -> Envelope[CampaignDetail]:
+) -> Envelope[AdCampaignDetail]:
     require_recent_mfa(actor, services.settings.step_up_max_age_seconds)
     return envelope(await _transition(services, actor, ad_id, "published", None))
 
@@ -383,12 +383,12 @@ async def publish_campaign(
 @campaign_router.post("/{ad_id}/pause")
 async def pause_campaign(
     ad_id: uuid.UUID, services: ServicesDep, actor: Publisher
-) -> Envelope[CampaignDetail]:
+) -> Envelope[AdCampaignDetail]:
     return envelope(await _transition(services, actor, ad_id, "paused", None))
 
 
 @campaign_router.post("/{ad_id}/complete")
 async def complete_campaign(
     ad_id: uuid.UUID, services: ServicesDep, actor: Publisher
-) -> Envelope[CampaignDetail]:
+) -> Envelope[AdCampaignDetail]:
     return envelope(await _transition(services, actor, ad_id, "completed", None))

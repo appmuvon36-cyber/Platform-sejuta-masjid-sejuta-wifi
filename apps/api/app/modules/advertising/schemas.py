@@ -24,7 +24,7 @@ PageContext = Literal[
 PlacementFormat = Literal["banner", "card", "native"]
 PlacementStatus = Literal["available", "disabled"]
 Objective = Literal["awareness", "traffic", "announcement"]
-CampaignStatus = Literal[
+AdCampaignStatus = Literal[
     "draft",
     "in_review",
     "changes_required",
@@ -83,7 +83,7 @@ class PlacementUpdate(_Input):
     policy: Annotated[str, StringConstraints(max_length=1000)] | None = None
 
 
-class _CampaignFields(_Input):
+class _AdCampaignFields(_Input):
     name: Annotated[str, StringConstraints(min_length=3, max_length=160)]
     objective: Objective
     start_at: datetime
@@ -92,7 +92,7 @@ class _CampaignFields(_Input):
     sponsored_label: Annotated[str, StringConstraints(min_length=3, max_length=40)] = "Bersponsor"
 
     @model_validator(mode="after")
-    def _period(self) -> _CampaignFields:
+    def _period(self) -> _AdCampaignFields:
         if self.end_at <= self.start_at:
             raise ValueError("end_at must be after start_at")
         if self.start_at.tzinfo is None or self.end_at.tzinfo is None:
@@ -100,11 +100,11 @@ class _CampaignFields(_Input):
         return self
 
 
-class CampaignCreate(_CampaignFields):
+class AdCampaignCreate(_AdCampaignFields):
     advertiser_id: uuid.UUID
 
 
-class CampaignUpdate(_CampaignFields):
+class AdCampaignUpdate(_AdCampaignFields):
     pass
 
 
@@ -115,7 +115,7 @@ class CreativeInput(_Input):
     landing_url: LandingUrl
 
 
-class CampaignPlacementInput(_Input):
+class AdPlacementLinkInput(_Input):
     placement_id: uuid.UUID
     region_id: uuid.UUID | None = None
 
@@ -165,20 +165,20 @@ class PlacementView(BaseModel):
     created_at: datetime
 
 
-class CampaignMetrics(BaseModel):
+class AdCampaignMetrics(BaseModel):
     impressions: int
     clicks: int
     ctr_percent: Decimal
 
 
-class CampaignView(BaseModel):
+class AdCampaignView(BaseModel):
     id: uuid.UUID
     advertiser_id: uuid.UUID
     advertiser_name: str
     advertiser_verified: bool
     name: str
     objective: Objective
-    status: CampaignStatus
+    status: AdCampaignStatus
     start_at: datetime
     end_at: datetime
     budget: Decimal
@@ -192,7 +192,7 @@ class CampaignView(BaseModel):
     published_at: datetime | None
     created_by: uuid.UUID | None
     created_at: datetime
-    metrics: CampaignMetrics
+    metrics: AdCampaignMetrics
 
 
 class CreativeView(BaseModel):
@@ -205,7 +205,7 @@ class CreativeView(BaseModel):
     created_at: datetime
 
 
-class CampaignPlacementView(BaseModel):
+class AdPlacementLinkView(BaseModel):
     id: uuid.UUID
     placement_id: uuid.UUID
     placement_key: str
@@ -214,10 +214,10 @@ class CampaignPlacementView(BaseModel):
     region_name: str | None
 
 
-class CampaignDetail(BaseModel):
-    campaign: CampaignView
+class AdCampaignDetail(BaseModel):
+    campaign: AdCampaignView
     creatives: list[CreativeView]
-    placements: list[CampaignPlacementView]
+    placements: list[AdPlacementLinkView]
 
 
 class PublicAdView(BaseModel):

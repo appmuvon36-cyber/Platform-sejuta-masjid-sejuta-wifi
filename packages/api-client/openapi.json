@@ -283,6 +283,366 @@
         "title": "ActorView",
         "type": "object"
       },
+      "AdCampaignCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "advertiser_id": {
+            "format": "uuid",
+            "title": "Advertiser Id",
+            "type": "string"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Budget"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Name",
+            "type": "string"
+          },
+          "objective": {
+            "enum": [
+              "awareness",
+              "traffic",
+              "announcement"
+            ],
+            "title": "Objective",
+            "type": "string"
+          },
+          "sponsored_label": {
+            "default": "Bersponsor",
+            "maxLength": 40,
+            "minLength": 3,
+            "title": "Sponsored Label",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "objective",
+          "start_at",
+          "end_at",
+          "budget",
+          "advertiser_id"
+        ],
+        "title": "AdCampaignCreate",
+        "type": "object"
+      },
+      "AdCampaignDetail": {
+        "properties": {
+          "campaign": {
+            "$ref": "#/components/schemas/AdCampaignView"
+          },
+          "creatives": {
+            "items": {
+              "$ref": "#/components/schemas/CreativeView"
+            },
+            "title": "Creatives",
+            "type": "array"
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/AdPlacementLinkView"
+            },
+            "title": "Placements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "campaign",
+          "creatives",
+          "placements"
+        ],
+        "title": "AdCampaignDetail",
+        "type": "object"
+      },
+      "AdCampaignMetrics": {
+        "properties": {
+          "clicks": {
+            "title": "Clicks",
+            "type": "integer"
+          },
+          "ctr_percent": {
+            "title": "Ctr Percent",
+            "type": "string"
+          },
+          "impressions": {
+            "title": "Impressions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "impressions",
+          "clicks",
+          "ctr_percent"
+        ],
+        "title": "AdCampaignMetrics",
+        "type": "object"
+      },
+      "AdCampaignUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "budget": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Budget"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Name",
+            "type": "string"
+          },
+          "objective": {
+            "enum": [
+              "awareness",
+              "traffic",
+              "announcement"
+            ],
+            "title": "Objective",
+            "type": "string"
+          },
+          "sponsored_label": {
+            "default": "Bersponsor",
+            "maxLength": 40,
+            "minLength": 3,
+            "title": "Sponsored Label",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "objective",
+          "start_at",
+          "end_at",
+          "budget"
+        ],
+        "title": "AdCampaignUpdate",
+        "type": "object"
+      },
+      "AdCampaignView": {
+        "properties": {
+          "advertiser_id": {
+            "format": "uuid",
+            "title": "Advertiser Id",
+            "type": "string"
+          },
+          "advertiser_name": {
+            "title": "Advertiser Name",
+            "type": "string"
+          },
+          "advertiser_verified": {
+            "title": "Advertiser Verified",
+            "type": "boolean"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "budget": {
+            "title": "Budget",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/AdCampaignMetrics"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "objective": {
+            "enum": [
+              "awareness",
+              "traffic",
+              "announcement"
+            ],
+            "title": "Objective",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note"
+          },
+          "sponsored_label": {
+            "title": "Sponsored Label",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "in_review",
+              "changes_required",
+              "approved",
+              "published",
+              "paused",
+              "completed",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "submitted_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted By"
+          }
+        },
+        "required": [
+          "id",
+          "advertiser_id",
+          "advertiser_name",
+          "advertiser_verified",
+          "name",
+          "objective",
+          "status",
+          "start_at",
+          "end_at",
+          "budget",
+          "currency",
+          "sponsored_label",
+          "submitted_by",
+          "submitted_at",
+          "approved_by",
+          "approved_at",
+          "review_note",
+          "published_at",
+          "created_by",
+          "created_at",
+          "metrics"
+        ],
+        "title": "AdCampaignView",
+        "type": "object"
+      },
       "AdEventInput": {
         "additionalProperties": false,
         "properties": {
@@ -324,6 +684,88 @@
           "recorded"
         ],
         "title": "AdEventResult",
+        "type": "object"
+      },
+      "AdPlacementLinkInput": {
+        "additionalProperties": false,
+        "properties": {
+          "placement_id": {
+            "format": "uuid",
+            "title": "Placement Id",
+            "type": "string"
+          },
+          "region_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Id"
+          }
+        },
+        "required": [
+          "placement_id"
+        ],
+        "title": "AdPlacementLinkInput",
+        "type": "object"
+      },
+      "AdPlacementLinkView": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "placement_id": {
+            "format": "uuid",
+            "title": "Placement Id",
+            "type": "string"
+          },
+          "placement_key": {
+            "title": "Placement Key",
+            "type": "string"
+          },
+          "placement_name": {
+            "title": "Placement Name",
+            "type": "string"
+          },
+          "region_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Id"
+          },
+          "region_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Name"
+          }
+        },
+        "required": [
+          "id",
+          "placement_id",
+          "placement_key",
+          "placement_name",
+          "region_id",
+          "region_name"
+        ],
+        "title": "AdPlacementLinkView",
         "type": "object"
       },
       "AddressInput": {
@@ -2570,70 +3012,6 @@
         "title": "BoardMemberView",
         "type": "object"
       },
-      "CampaignCreate": {
-        "additionalProperties": false,
-        "properties": {
-          "advertiser_id": {
-            "format": "uuid",
-            "title": "Advertiser Id",
-            "type": "string"
-          },
-          "budget": {
-            "anyOf": [
-              {
-                "exclusiveMinimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Budget"
-          },
-          "end_at": {
-            "format": "date-time",
-            "title": "End At",
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 160,
-            "minLength": 3,
-            "title": "Name",
-            "type": "string"
-          },
-          "objective": {
-            "enum": [
-              "awareness",
-              "traffic",
-              "announcement"
-            ],
-            "title": "Objective",
-            "type": "string"
-          },
-          "sponsored_label": {
-            "default": "Bersponsor",
-            "maxLength": 40,
-            "minLength": 3,
-            "title": "Sponsored Label",
-            "type": "string"
-          },
-          "start_at": {
-            "format": "date-time",
-            "title": "Start At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "objective",
-          "start_at",
-          "end_at",
-          "budget",
-          "advertiser_id"
-        ],
-        "title": "CampaignCreate",
-        "type": "object"
-      },
       "CampaignCreateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2689,34 +3067,6 @@
           "eligibility_areas"
         ],
         "title": "CampaignCreateRequest",
-        "type": "object"
-      },
-      "CampaignDetail": {
-        "properties": {
-          "campaign": {
-            "$ref": "#/components/schemas/CampaignView"
-          },
-          "creatives": {
-            "items": {
-              "$ref": "#/components/schemas/CreativeView"
-            },
-            "title": "Creatives",
-            "type": "array"
-          },
-          "placements": {
-            "items": {
-              "$ref": "#/components/schemas/CampaignPlacementView"
-            },
-            "title": "Placements",
-            "type": "array"
-          }
-        },
-        "required": [
-          "campaign",
-          "creatives",
-          "placements"
-        ],
-        "title": "CampaignDetail",
         "type": "object"
       },
       "CampaignDetailView": {
@@ -2934,111 +3284,6 @@
         "title": "CampaignEventView",
         "type": "object"
       },
-      "CampaignMetrics": {
-        "properties": {
-          "clicks": {
-            "title": "Clicks",
-            "type": "integer"
-          },
-          "ctr_percent": {
-            "title": "Ctr Percent",
-            "type": "string"
-          },
-          "impressions": {
-            "title": "Impressions",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "impressions",
-          "clicks",
-          "ctr_percent"
-        ],
-        "title": "CampaignMetrics",
-        "type": "object"
-      },
-      "CampaignPlacementInput": {
-        "additionalProperties": false,
-        "properties": {
-          "placement_id": {
-            "format": "uuid",
-            "title": "Placement Id",
-            "type": "string"
-          },
-          "region_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region Id"
-          }
-        },
-        "required": [
-          "placement_id"
-        ],
-        "title": "CampaignPlacementInput",
-        "type": "object"
-      },
-      "CampaignPlacementView": {
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "placement_id": {
-            "format": "uuid",
-            "title": "Placement Id",
-            "type": "string"
-          },
-          "placement_key": {
-            "title": "Placement Key",
-            "type": "string"
-          },
-          "placement_name": {
-            "title": "Placement Name",
-            "type": "string"
-          },
-          "region_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region Id"
-          },
-          "region_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region Name"
-          }
-        },
-        "required": [
-          "id",
-          "placement_id",
-          "placement_key",
-          "placement_name",
-          "region_id",
-          "region_name"
-        ],
-        "title": "CampaignPlacementView",
-        "type": "object"
-      },
       "CampaignProgress": {
         "properties": {
           "percent": {
@@ -3175,64 +3420,6 @@
         "title": "CampaignSummary",
         "type": "object"
       },
-      "CampaignUpdate": {
-        "additionalProperties": false,
-        "properties": {
-          "budget": {
-            "anyOf": [
-              {
-                "exclusiveMinimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Budget"
-          },
-          "end_at": {
-            "format": "date-time",
-            "title": "End At",
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 160,
-            "minLength": 3,
-            "title": "Name",
-            "type": "string"
-          },
-          "objective": {
-            "enum": [
-              "awareness",
-              "traffic",
-              "announcement"
-            ],
-            "title": "Objective",
-            "type": "string"
-          },
-          "sponsored_label": {
-            "default": "Bersponsor",
-            "maxLength": 40,
-            "minLength": 3,
-            "title": "Sponsored Label",
-            "type": "string"
-          },
-          "start_at": {
-            "format": "date-time",
-            "title": "Start At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "objective",
-          "start_at",
-          "end_at",
-          "budget"
-        ],
-        "title": "CampaignUpdate",
-        "type": "object"
-      },
       "CampaignUpdateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3296,193 +3483,6 @@
           "version"
         ],
         "title": "CampaignUpdateRequest",
-        "type": "object"
-      },
-      "CampaignView": {
-        "properties": {
-          "advertiser_id": {
-            "format": "uuid",
-            "title": "Advertiser Id",
-            "type": "string"
-          },
-          "advertiser_name": {
-            "title": "Advertiser Name",
-            "type": "string"
-          },
-          "advertiser_verified": {
-            "title": "Advertiser Verified",
-            "type": "boolean"
-          },
-          "approved_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approved At"
-          },
-          "approved_by": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approved By"
-          },
-          "budget": {
-            "title": "Budget",
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "created_by": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created By"
-          },
-          "currency": {
-            "title": "Currency",
-            "type": "string"
-          },
-          "end_at": {
-            "format": "date-time",
-            "title": "End At",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "metrics": {
-            "$ref": "#/components/schemas/CampaignMetrics"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "objective": {
-            "enum": [
-              "awareness",
-              "traffic",
-              "announcement"
-            ],
-            "title": "Objective",
-            "type": "string"
-          },
-          "published_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Published At"
-          },
-          "review_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Note"
-          },
-          "sponsored_label": {
-            "title": "Sponsored Label",
-            "type": "string"
-          },
-          "start_at": {
-            "format": "date-time",
-            "title": "Start At",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "draft",
-              "in_review",
-              "changes_required",
-              "approved",
-              "published",
-              "paused",
-              "completed",
-              "rejected"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "submitted_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Submitted At"
-          },
-          "submitted_by": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Submitted By"
-          }
-        },
-        "required": [
-          "id",
-          "advertiser_id",
-          "advertiser_name",
-          "advertiser_verified",
-          "name",
-          "objective",
-          "status",
-          "start_at",
-          "end_at",
-          "budget",
-          "currency",
-          "sponsored_label",
-          "submitted_by",
-          "submitted_at",
-          "approved_by",
-          "approved_at",
-          "review_note",
-          "published_at",
-          "created_by",
-          "created_at",
-          "metrics"
-        ],
-        "title": "CampaignView",
         "type": "object"
       },
       "CategoryTotal": {
@@ -3790,6 +3790,22 @@
         "title": "Envelope[AccountView]",
         "type": "object"
       },
+      "Envelope_AdCampaignDetail_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AdCampaignDetail"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[AdCampaignDetail]",
+        "type": "object"
+      },
       "Envelope_AdEventResult_": {
         "properties": {
           "data": {
@@ -3964,22 +3980,6 @@
           "meta"
         ],
         "title": "Envelope[CampaignDetailView]",
-        "type": "object"
-      },
-      "Envelope_CampaignDetail_": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/CampaignDetail"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
-          }
-        },
-        "required": [
-          "data",
-          "meta"
-        ],
-        "title": "Envelope[CampaignDetail]",
         "type": "object"
       },
       "Envelope_ChallengeView_": {
@@ -4466,6 +4466,26 @@
         "title": "Envelope[list[AccountView]]",
         "type": "object"
       },
+      "Envelope_list_AdCampaignView__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AdCampaignView"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[list[AdCampaignView]]",
+        "type": "object"
+      },
       "Envelope_list_AdjustmentView__": {
         "properties": {
           "data": {
@@ -4664,26 +4684,6 @@
           "meta"
         ],
         "title": "Envelope[list[CampaignSummary]]",
-        "type": "object"
-      },
-      "Envelope_list_CampaignView__": {
-        "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/CampaignView"
-            },
-            "title": "Data",
-            "type": "array"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
-          }
-        },
-        "required": [
-          "data",
-          "meta"
-        ],
-        "title": "Envelope[list[CampaignView]]",
         "type": "object"
       },
       "Envelope_list_ImpactReportView__": {
@@ -10962,7 +10962,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_list_CampaignView__"
+                  "$ref": "#/components/schemas/Envelope_list_AdCampaignView__"
                 }
               }
             },
@@ -11120,7 +11120,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CampaignCreate"
+                "$ref": "#/components/schemas/AdCampaignCreate"
               }
             }
           },
@@ -11131,7 +11131,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                  "$ref": "#/components/schemas/Envelope_AdCampaignDetail_"
                 }
               }
             },
@@ -11304,7 +11304,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                  "$ref": "#/components/schemas/Envelope_AdCampaignDetail_"
                 }
               }
             },
@@ -11485,7 +11485,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                  "$ref": "#/components/schemas/Envelope_AdCampaignDetail_"
                 }
               }
             },
@@ -11658,7 +11658,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                  "$ref": "#/components/schemas/Envelope_AdCampaignDetail_"
                 }
               }
             },
@@ -11831,7 +11831,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                  "$ref": "#/components/schemas/Envelope_AdCampaignDetail_"
                 }
               }
             },
@@ -12001,7 +12001,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CampaignUpdate"
+                "$ref": "#/components/schemas/AdCampaignUpdate"
               }
             }
           },
@@ -12012,7 +12012,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                  "$ref": "#/components/schemas/Envelope_AdCampaignDetail_"
                 }
               }
             },
@@ -12185,7 +12185,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                  "$ref": "#/components/schemas/Envelope_AdCampaignDetail_"
                 }
               }
             },
@@ -12368,7 +12368,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                  "$ref": "#/components/schemas/Envelope_AdCampaignDetail_"
                 }
               }
             },
@@ -12541,7 +12541,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                  "$ref": "#/components/schemas/Envelope_AdCampaignDetail_"
                 }
               }
             },
@@ -12713,7 +12713,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CampaignPlacementInput"
+                "$ref": "#/components/schemas/AdPlacementLinkInput"
               }
             }
           },
@@ -12724,7 +12724,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                  "$ref": "#/components/schemas/Envelope_AdCampaignDetail_"
                 }
               }
             },
@@ -12897,7 +12897,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                  "$ref": "#/components/schemas/Envelope_AdCampaignDetail_"
                 }
               }
             },
@@ -13080,7 +13080,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                  "$ref": "#/components/schemas/Envelope_AdCampaignDetail_"
                 }
               }
             },
@@ -13253,7 +13253,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                  "$ref": "#/components/schemas/Envelope_AdCampaignDetail_"
                 }
               }
             },
