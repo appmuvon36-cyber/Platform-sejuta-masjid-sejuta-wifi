@@ -44,7 +44,7 @@ class Settings:
             clamav_host=clamav_host,
             clamav_port=int(os.getenv("SMSW_CLAMAV_PORT", "3310")),
             worker_id=os.getenv("SMSW_WORKER_ID", "smsw-isp-document-scanner")[:64],
-            expected_login_role=os.getenv("SMSW_WORKER_LOGIN_ROLE", "smsw_worker_login"),
+            expected_login_role=os.getenv("SMSW_WORKER_LOGIN_ROLE", "smsw_worker"),
             poll_seconds=float(os.getenv("SMSW_WORKER_POLL_SECONDS", "3")),
             batch_size=int(os.getenv("SMSW_WORKER_BATCH_SIZE", "10")),
             lease_seconds=int(os.getenv("SMSW_WORKER_LEASE_SECONDS", "180")),
