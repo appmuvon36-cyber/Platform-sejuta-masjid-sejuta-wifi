@@ -192,7 +192,7 @@ async def insert_partner_document(
         return row
     await conn.execute(
         "select integration.enqueue(%s, %s, %s, jsonb_build_object('document_id', %s))",
-        ("isp_document", row["id"], "isp.document.uploaded", str(row["id"])),
+        ("isp_partner_document", row["id"], "isp.document.scan_requested", str(row["id"])),
     )
     return row
 

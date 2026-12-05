@@ -226,11 +226,6 @@ async def upload_isp_document(
                 checksum=upload.sha256,
                 actor_id=actor.profile_id,
             )
-            await conn.execute(
-                "select integration.enqueue('isp_partner_document', %s, "
-                "'isp.document.scan_requested', jsonb_build_object('document_id', %s))",
-                (row["id"], row["id"]),
-            )
             await record_success(
                 conn, services, request, actor,
                 action="isp_partner.document.upload",

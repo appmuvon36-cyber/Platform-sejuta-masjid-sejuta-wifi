@@ -27,6 +27,7 @@ FINAL_BUCKET = "isp-documents"
 ALLOWED_MIME_TYPES = {"application/pdf", "image/jpeg", "image/png"}
 MAX_FILE_BYTES = 20_971_520
 WORKER_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+STORAGE_PATH_PATTERN = re.compile(r"^isp/[0-9a-f-]{36}/[0-9a-f-]{36}\\.(pdf|jpg|png)$")
 DbRow = dict[str, Any]
 
 
@@ -121,7 +122,7 @@ class Worker:
     ) -> bytes:
         if bucket not in {QUARANTINE_BUCKET, FINAL_BUCKET}:
             raise ScanPermanentError("INVALID_STORAGE_BUCKET")
-        if not path.startswith(("isp/", "quarantine/isp/")) or ".." in path or path.startswith("/"):
+        if not STORAGE_PATH_PATTERN.fullmatch(path):
             raise ScanPermanentError("INVALID_STORAGE_PATH")
 
         url = (
@@ -138,25 +139,27 @@ class Worker:
             headers["x-upsert"] = "true"
 
         try:
-            response = await self.http.request(
+            async with self.http.stream(
                 method, url, content=content, headers=headers
-            )
+            ) as response:
+                if method == "DELETE" and response.status_code == 404:
+                    return b""
+                if response.status_code >= 500 or response.status_code in {408, 425, 429}:
+                    raise ScanTransientError("STORAGE_TEMPORARY_ERROR")
+                if response.status_code >= 300:
+                    logger.warning(
+                        "storage operation rejected",
+                        extra={"operation": method, "status": response.status_code},
+                    )
+                    raise ScanTransientError("STORAGE_OPERATION_REJECTED")
+                body = bytearray()
+                async for chunk in response.aiter_bytes():
+                    if len(body) + len(chunk) > MAX_FILE_BYTES:
+                        raise ScanPermanentError("FILE_TOO_LARGE")
+                    body.extend(chunk)
+                return bytes(body)
         except httpx.HTTPError as exc:
             raise ScanTransientError("STORAGE_UNAVAILABLE") from exc
-
-        if method == "DELETE" and response.status_code == 404:
-            return b""
-        if response.status_code >= 500 or response.status_code in {408, 425, 429}:
-            raise ScanTransientError("STORAGE_TEMPORARY_ERROR")
-        if response.status_code >= 300:
-            logger.warning(
-                "storage operation rejected",
-                extra={"operation": method, "status": response.status_code},
-            )
-            raise ScanTransientError("STORAGE_OPERATION_REJECTED")
-        if len(response.content) > MAX_FILE_BYTES:
-            raise ScanPermanentError("FILE_TOO_LARGE")
-        return response.content
 
     async def clamav_scan(self, data: bytes) -> bool:
         """Return True for clean, False for malware; raise for protocol failures."""
@@ -173,8 +176,8 @@ class Worker:
                 writer.write(chunk)
             writer.write(struct.pack("!I", 0))
             await writer.drain()
-            response = await asyncio.wait_for(reader.readline(), timeout=90)
-        except (OSError, asyncio.TimeoutError) as exc:
+            response = await asyncio.wait_for(reader.readuntil(b"\\0"), timeout=90)
+        except (OSError, asyncio.TimeoutError, asyncio.IncompleteReadError) as exc:
             raise ScanTransientError("CLAMAV_UNAVAILABLE") from exc
         finally:
             if writer is not None:
@@ -182,7 +185,7 @@ class Worker:
                 with suppress(OSError, RuntimeError):
                     await writer.wait_closed()
 
-        result = response.strip()
+        result = response.removesuffix(b"\\0").strip()
         if result.endswith(b" OK"):
             return True
         if result.endswith(b" FOUND"):
