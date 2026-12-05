@@ -9,7 +9,7 @@ from psycopg import AsyncConnection
 from app.core.database import Row
 from app.core.errors import Conflict, NotFound
 from app.modules.partner import repository
-from app.modules.partner.schemas import PartnerDecisionResult, PartnerDocumentView, PartnerRegistryItem
+from app.modules.partner.schemas import PartnerApplicationCreate, PartnerApplicationReceipt, PartnerDecisionResult, PartnerDocumentView, PartnerRegistryItem
 
 
 async def review_queue(
@@ -119,3 +119,27 @@ async def review_document(
         actor_id=actor_id,
     )
     return PartnerDocumentView.model_validate(row)
+
+
+
+async def submit_application(
+    conn: AsyncConnection[Row], *, actor_id: uuid.UUID, body: PartnerApplicationCreate
+) -> PartnerApplicationReceipt:
+    row = await repository.create_application(
+        conn,
+        actor_id=actor_id,
+        legal_name=body.legal_name,
+        display_name=body.display_name,
+        registration_number=body.registration_number,
+        license_reference=body.license_reference,
+        primary_contact=body.primary_contact,
+        support_contact=body.support_contact,
+    )
+    return PartnerApplicationReceipt.model_validate(row)
+
+
+async def own_applications(
+    conn: AsyncConnection[Row], actor_id: uuid.UUID
+) -> list[PartnerApplicationReceipt]:
+    rows = await repository.list_own_applications(conn, actor_id)
+    return [PartnerApplicationReceipt.model_validate(row) for row in rows]
