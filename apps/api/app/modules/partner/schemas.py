@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -57,3 +57,30 @@ class PartnerDecisionResult(BaseModel):
     operational_status: OperationalStatus
     approval_at: datetime | None
     updated_at: datetime
+
+
+class PartnerDocumentView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    document_type: Literal[
+        "deed_of_establishment", "business_license", "telecom_license",
+        "tax_registration", "director_identity", "data_processing_agreement",
+        "sla_document", "other",
+    ]
+    original_filename: str
+    mime_type: Literal["application/pdf", "image/jpeg", "image/png"]
+    file_size_bytes: int
+    scan_status: Literal["pending", "clean", "infected", "failed"]
+    review_status: Literal["pending", "approved", "rejected", "expired"]
+    review_note: str | None
+    reviewed_at: datetime | None
+    valid_until: date | None
+    created_at: datetime
+
+
+class PartnerDocumentReview(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    decision: Literal["approved", "rejected", "expired"]
+    reason: str = Field(min_length=5, max_length=2000)
