@@ -207,7 +207,7 @@ async def upload_isp_document(
         frozenset({"application/pdf", "image/jpeg", "image/png"}),
         min(services.settings.max_upload_bytes, 20_971_520),
     )
-    object_path = f"quarantine/isp/{partner_id}/{uuid.uuid4()}.{upload.extension}"
+    object_path = f"isp/{partner_id}/{uuid.uuid4()}.{upload.extension}"
     await services.storage.upload(
         ISP_DOCUMENT_QUARANTINE_BUCKET, object_path, upload.data, upload.mime_type,
         cache_control="max-age=0",

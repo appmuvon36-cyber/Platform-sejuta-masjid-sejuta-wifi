@@ -121,7 +121,7 @@ class Worker:
     ) -> bytes:
         if bucket not in {QUARANTINE_BUCKET, FINAL_BUCKET}:
             raise ScanPermanentError("INVALID_STORAGE_BUCKET")
-        if not path.startswith("isp/") or ".." in path or path.startswith("/"):
+        if not path.startswith(("isp/", "quarantine/isp/")) or ".." in path or path.startswith("/"):
             raise ScanPermanentError("INVALID_STORAGE_PATH")
 
         url = (
