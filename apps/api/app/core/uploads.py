@@ -29,7 +29,7 @@ IMAGE_MAX_BYTES = 5_242_880
 # lets them through only on paths matching UPLOAD_PATH.
 UPLOAD_MEDIA_TYPES = DOCUMENT_TYPES
 UPLOAD_PATH = re.compile(
-    r"^/api/v1/(mosques/[0-9a-f-]{36}/(documents|gallery)|admin/content/(media|gallery))$"
+    r"^/api/v1/(mosques/[0-9a-f-]{36}/(documents|gallery)|admin/isp/partners/[0-9a-f-]{36}/documents|admin/content/(media|gallery))$"
 )
 
 _FILENAME_UNSAFE = re.compile(r"[^\w .()-]", re.UNICODE)
