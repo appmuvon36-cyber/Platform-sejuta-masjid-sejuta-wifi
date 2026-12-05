@@ -57,13 +57,16 @@ class StorageClient:
         _check(bucket, path)
         return f"{self._base}/object/public/{bucket}/{path}"
 
-    async def upload(self, bucket: str, path: str, data: bytes, content_type: str) -> None:
+    async def upload(
+        self, bucket: str, path: str, data: bytes, content_type: str, *,
+        cache_control: str = "max-age=31536000",
+    ) -> None:
         _check(bucket, path)
         headers = {
             **self._headers(),
             "content-type": content_type,
             "x-upsert": "false",
-            "cache-control": "max-age=31536000",
+            "cache-control": cache_control,
         }
         try:
             response = await self._http.post(
