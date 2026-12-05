@@ -41,18 +41,17 @@ from app.modules.partner.schemas import (
 
 router = APIRouter(prefix="/admin/isp", tags=["isp-registry"])
 
-ApplicationReviewer = Annotated[
-    Actor, Depends(require_permission("isp_partner.review"))
-]
-PartnerApprover = Annotated[
-    Actor, Depends(require_permission("isp_partner.approve"))
-]
-PartnerReader = Annotated[
-    Actor, Depends(require_permission("isp_partner.read"))
-]
+ApplicationReviewer = Annotated[Actor, Depends(require_permission("isp_partner.review"))]
+PartnerApprover = Annotated[Actor, Depends(require_permission("isp_partner.approve"))]
+PartnerReader = Annotated[Actor, Depends(require_permission("isp_partner.read"))]
 ApplicationFilter = Literal[
-    "submitted", "under_review", "changes_required", "approved", "rejected",
-    "suspended", "terminated",
+    "submitted",
+    "under_review",
+    "changes_required",
+    "approved",
+    "rejected",
+    "suspended",
+    "terminated",
 ]
 
 
@@ -149,9 +148,14 @@ async def reject_isp_application(
 
 
 DocumentType = Literal[
-    "deed_of_establishment", "business_license", "telecom_license",
-    "tax_registration", "director_identity", "data_processing_agreement",
-    "sla_document", "other",
+    "deed_of_establishment",
+    "business_license",
+    "telecom_license",
+    "tax_registration",
+    "director_identity",
+    "data_processing_agreement",
+    "sla_document",
+    "other",
 ]
 
 
@@ -171,7 +175,10 @@ async def list_isp_documents(
         require_recent_mfa(actor, services.settings.step_up_max_age_seconds)
     else:
         await ensure_permission(
-            services, request, actor, "isp_application.manage_own",
+            services,
+            request,
+            actor,
+            "isp_application.manage_own",
             organization_id=partner["organization_id"],
         )
     async with services.db.transaction(actor.token.claims) as conn:
@@ -197,7 +204,10 @@ async def upload_isp_document(
         from app.core.errors import NotFound
         raise NotFound()
     await ensure_permission(
-        services, request, actor, "isp_application.manage_own",
+        services,
+        request,
+        actor,
+        "isp_application.manage_own",
         organization_id=partner["organization_id"],
     )
     if partner["application_status"] not in ("draft", "changes_required"):
@@ -215,7 +225,10 @@ async def upload_isp_document(
     )
     object_path = f"quarantine/isp/{partner_id}/{uuid.uuid4()}.{upload.extension}"
     await services.storage.upload(
-        ISP_DOCUMENT_QUARANTINE_BUCKET, object_path, upload.data, upload.mime_type,
+        ISP_DOCUMENT_QUARANTINE_BUCKET,
+        object_path,
+        upload.data,
+        upload.mime_type,
         cache_control="max-age=0",
     )
     try:
@@ -233,7 +246,10 @@ async def upload_isp_document(
                 actor_id=actor.profile_id,
             )
             await record_success(
-                conn, services, request, actor,
+                conn,
+                services,
+                request,
+                actor,
                 action="isp_partner.document.upload",
                 resource_type="isp_partner_document",
                 resource_id=row["id"],
@@ -276,7 +292,10 @@ async def review_isp_document(
             ),
         )
         await record_success(
-            conn, services, request, actor,
+            conn,
+            services,
+            request,
+            actor,
             action="isp_partner.document.review",
             resource_type="isp_partner_document",
             resource_id=document_id,
@@ -306,11 +325,16 @@ async def submit_isp_application(
             body=body,
             model=PartnerApplicationReceipt,
             command=lambda: service.submit_application(
-                conn, actor_id=actor.profile_id, body=body
+                conn,
+                actor_id=actor.profile_id,
+                body=body,
             ),
         )
         await record_success(
-            conn, services, request, actor,
+            conn,
+            services,
+            request,
+            actor,
             action="isp_application.submit",
             resource_type="isp_partner",
             resource_id=result.id,
@@ -382,11 +406,15 @@ async def start_isp_application_review(
             body={},
             model=PartnerDecisionResult,
             command=lambda: service.start_application_review(
-                conn, partner_id=application_id
+                conn,
+                partner_id=application_id,
             ),
         )
         await record_success(
-            conn, services, request, actor,
+            conn,
+            services,
+            request,
+            actor,
             action="isp_application.review_started",
             resource_type="isp_partner",
             resource_id=application_id,
@@ -432,7 +460,10 @@ async def download_isp_document(
     )
     async with services.db.transaction(actor.token.claims) as conn:
         await record_success(
-            conn, services, request, actor,
+            conn,
+            services,
+            request,
+            actor,
             action="isp_partner.document.download",
             resource_type="isp_partner_document",
             resource_id=document_id,
@@ -457,7 +488,10 @@ async def get_provider_candidates(
         from app.core.errors import NotFound
         raise NotFound()
     await ensure_permission(
-        services, request, actor, "job.assignment.create",
+        services,
+        request,
+        actor,
+        "job.assignment.create",
         region_id=scope["region_id"],
     )
     async with services.db.transaction(actor.token.claims) as conn:
@@ -541,12 +575,17 @@ async def decline_isp_job(
             body=body,
             model=IspJobView,
             command=lambda: service.change_isp_job(
-                conn, job_id=job_id, target_status="declined",
+                conn,
+                job_id=job_id,
+                target_status="declined",
                 reason_code="ISP_DECLINED",
             ),
         )
         await record_success(
-            conn, services, request, actor,
+            conn,
+            services,
+            request,
+            actor,
             action="isp_job.decline",
             resource_type="service_job",
             resource_id=job_id,
@@ -573,12 +612,18 @@ async def schedule_isp_job(
             body=body,
             model=IspJobView,
             command=lambda: service.change_isp_job(
-                conn, job_id=job_id, target_status="scheduled",
-                reason_code="ISP_SCHEDULED", scheduled_at=body.scheduled_at,
+                conn,
+                job_id=job_id,
+                target_status="scheduled",
+                reason_code="ISP_SCHEDULED",
+                scheduled_at=body.scheduled_at,
             ),
         )
         await record_success(
-            conn, services, request, actor,
+            conn,
+            services,
+            request,
+            actor,
             action="isp_job.schedule",
             resource_type="service_job",
             resource_id=job_id,
@@ -604,12 +649,17 @@ async def update_isp_job_status(
             body=body,
             model=IspJobView,
             command=lambda: service.change_isp_job(
-                conn, job_id=job_id, target_status=body.status,
+                conn,
+                job_id=job_id,
+                target_status=body.status,
                 reason_code="ISP_IN_PROGRESS",
             ),
         )
         await record_success(
-            conn, services, request, actor,
+            conn,
+            services,
+            request,
+            actor,
             action="isp_job.status_change",
             resource_type="service_job",
             resource_id=job_id,

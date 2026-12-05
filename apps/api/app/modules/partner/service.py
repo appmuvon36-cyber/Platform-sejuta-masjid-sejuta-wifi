@@ -35,9 +35,7 @@ async def registry(
     return [PartnerRegistryItem.model_validate(row) for row in rows]
 
 
-async def partner_detail(
-    conn: AsyncConnection[Row], partner_id: uuid.UUID
-) -> PartnerRegistryItem:
+async def partner_detail(conn: AsyncConnection[Row], partner_id: uuid.UUID) -> PartnerRegistryItem:
     row = await repository.get_partner(conn, partner_id)
     if row is None:
         raise NotFound()
@@ -89,9 +87,7 @@ async def decide_application(
 
 
 
-async def partner_documents(
-    conn: AsyncConnection[Row], partner_id: uuid.UUID
-) -> list[PartnerDocumentView]:
+async def partner_documents(conn: AsyncConnection[Row], partner_id: uuid.UUID) -> list[PartnerDocumentView]:
     rows = await repository.list_partner_documents(conn, partner_id)
     return [PartnerDocumentView.model_validate(row) for row in rows]
 
@@ -173,9 +169,7 @@ async def submit_application_for_review(
 async def start_application_review(
     conn: AsyncConnection[Row], *, partner_id: uuid.UUID
 ) -> PartnerDecisionResult:
-    row = await repository.start_application_review(
-        conn, partner_id=partner_id
-    )
+    row = await repository.start_application_review(conn, partner_id=partner_id)
     return PartnerDecisionResult.model_validate(row)
 
 
@@ -243,16 +237,12 @@ async def provider_candidates(
         )
     return result
 
-async def isp_jobs(
-    conn: AsyncConnection[Row], *, limit: int = 100
-) -> list[IspJobView]:
+async def isp_jobs(conn: AsyncConnection[Row], *, limit: int = 100) -> list[IspJobView]:
     rows = await repository.list_isp_jobs(conn, limit=limit)
     return [IspJobView.model_validate(row) for row in rows]
 
 
-async def isp_job(
-    conn: AsyncConnection[Row], job_id: uuid.UUID
-) -> IspJobView:
+async def isp_job(conn: AsyncConnection[Row], job_id: uuid.UUID) -> IspJobView:
     row = await repository.get_isp_job(conn, job_id)
     if row is None:
         raise NotFound()

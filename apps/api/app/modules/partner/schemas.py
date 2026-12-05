@@ -10,8 +10,14 @@ from typing import Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 ApplicationStatus = Literal[
-    "draft", "submitted", "under_review", "changes_required",
-    "approved", "rejected", "suspended", "terminated",
+    "draft",
+    "submitted",
+    "under_review",
+    "changes_required",
+    "approved",
+    "rejected",
+    "suspended",
+    "terminated",
 ]
 OperationalStatus = Literal["onboarding", "active", "paused", "suspended", "inactive"]
 RiskTier = Literal["low", "medium", "high"]
@@ -64,9 +70,14 @@ class PartnerDocumentView(BaseModel):
 
     id: uuid.UUID
     document_type: Literal[
-        "deed_of_establishment", "business_license", "telecom_license",
-        "tax_registration", "director_identity", "data_processing_agreement",
-        "sla_document", "other",
+        "deed_of_establishment",
+        "business_license",
+        "telecom_license",
+        "tax_registration",
+        "director_identity",
+        "data_processing_agreement",
+        "sla_document",
+        "other",
     ]
     original_filename: str
     mime_type: Literal["application/pdf", "image/jpeg", "image/png"]
@@ -163,8 +174,16 @@ class IspJobView(BaseModel):
     mosque_id: uuid.UUID
     mosque_name: str
     status: Literal[
-        "assigned", "accepted", "declined", "scheduled", "in_progress",
-        "completion_submitted", "returned", "verified", "cancelled", "expired",
+        "assigned",
+        "accepted",
+        "declined",
+        "scheduled",
+        "in_progress",
+        "completion_submitted",
+        "returned",
+        "verified",
+        "cancelled",
+        "expired",
     ]
     priority: int
     scheduled_at: datetime | None

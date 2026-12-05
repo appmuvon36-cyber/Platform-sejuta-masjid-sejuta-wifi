@@ -60,9 +60,7 @@ async def list_partners(
     return list(await cursor.fetchall())
 
 
-async def get_partner(
-    conn: AsyncConnection[Row], partner_id: UUID
-) -> dict[str, Any] | None:
+async def get_partner(conn: AsyncConnection[Row], partner_id: UUID) -> dict[str, Any] | None:
     cursor = await conn.execute(
         """
         select p.id, p.organization_id, o.display_name as organization_name,
@@ -93,9 +91,7 @@ async def lock_partner_for_decision(
     return await cursor.fetchone()
 
 
-async def document_review_summary(
-    conn: AsyncConnection[Row], partner_id: UUID
-) -> dict[str, Any]:
+async def document_review_summary(conn: AsyncConnection[Row], partner_id: UUID) -> dict[str, Any]:
     cursor = await conn.execute(
         """
         with latest_documents as (
@@ -155,9 +151,7 @@ async def set_partner_decision(
     return await cursor.fetchone()
 
 
-async def get_partner_scope(
-    conn: AsyncConnection[Row], partner_id: UUID
-) -> dict[str, Any] | None:
+async def get_partner_scope(conn: AsyncConnection[Row], partner_id: UUID) -> dict[str, Any] | None:
     cursor = await conn.execute(
         "select id, organization_id, application_status from partner.isp_partners where id = %s",
         (partner_id,),
@@ -271,6 +265,7 @@ async def create_application(
     organization = await cursor.fetchone()
     if organization is None:
         from app.core.errors import Conflict
+
         raise Conflict(
             "The ISP organization could not be registered.",
             code="ORGANIZATION_REGISTRATION_FAILED",
@@ -303,9 +298,7 @@ async def create_application(
     return {**partner, "organization_name": org["display_name"]}
 
 
-async def list_own_applications(
-    conn: AsyncConnection[Row], actor_id: UUID
-) -> list[dict[str, Any]]:
+async def list_own_applications(conn: AsyncConnection[Row], actor_id: UUID) -> list[dict[str, Any]]:
     cursor = await conn.execute(
         """
         select p.id, p.organization_id, o.display_name as organization_name,
@@ -339,9 +332,11 @@ async def submit_application_for_review(
     partner = await cursor.fetchone()
     if partner is None:
         from app.core.errors import NotFound
+
         raise NotFound()
     if partner["created_by"] != actor_id:
         from app.core.errors import Forbidden
+
         raise Forbidden()
     if partner["application_status"] not in ("draft", "changes_required"):
         from app.core.errors import Conflict
@@ -608,9 +603,7 @@ select j.id, j.job_type, j.mosque_id, m.name as mosque_name, j.status, j.priorit
 """
 
 
-async def list_isp_jobs(
-    conn: AsyncConnection[Row], *, limit: int
-) -> list[dict[str, Any]]:
+async def list_isp_jobs(conn: AsyncConnection[Row], *, limit: int) -> list[dict[str, Any]]:
     cursor = await conn.execute(
         _JOB_VIEW + " order by j.due_at nulls last, j.priority, j.created_at desc limit %s",
         (limit,),
@@ -618,16 +611,12 @@ async def list_isp_jobs(
     return list(await cursor.fetchall())
 
 
-async def get_isp_job(
-    conn: AsyncConnection[Row], job_id: UUID
-) -> dict[str, Any] | None:
+async def get_isp_job(conn: AsyncConnection[Row], job_id: UUID) -> dict[str, Any] | None:
     cursor = await conn.execute(_JOB_VIEW + " and j.id = %s", (job_id,))
     return await cursor.fetchone()
 
 
-async def lock_isp_job(
-    conn: AsyncConnection[Row], job_id: UUID
-) -> dict[str, Any] | None:
+async def lock_isp_job(conn: AsyncConnection[Row], job_id: UUID) -> dict[str, Any] | None:
     cursor = await conn.execute(
         """
         select j.id, j.status

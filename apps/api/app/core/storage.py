@@ -59,7 +59,12 @@ class StorageClient:
         return f"{self._base}/object/public/{bucket}/{path}"
 
     async def upload(
-        self, bucket: str, path: str, data: bytes, content_type: str, *,
+        self,
+        bucket: str,
+        path: str,
+        data: bytes,
+        content_type: str,
+        *,
         cache_control: str = "max-age=31536000",
     ) -> None:
         _check(bucket, path)
