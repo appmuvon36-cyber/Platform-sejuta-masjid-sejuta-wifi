@@ -67,20 +67,20 @@ select ('00000000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid, k || '@te
 from (values (1, 'u_mosque_a'), (2, 'u_mosque_b'), (3, 'campaign_op'), (4, 'alloc_op'), (5, 'partner_op'),
              (6, 'service_verifier'), (7, 'service_activator'), (8, 'privacy'), (9, 'identity'),
              (10, 'security'), (11, 'isp_a_admin'), (12, 'isp_a_op'), (13, 'isp_b_admin'), (14, 'isp_b_op'),
-             (15, 'platform_admin'), (16, 'household_user')) v(n, k);
+             (15, 'platform_admin'), (16, 'household_user'), (17, 'household_op')) v(n, k);
 
 do $$
 declare k text; n int := 0;
 begin
   foreach k in array array['u_mosque_a', 'u_mosque_b', 'campaign_op', 'alloc_op', 'partner_op', 'service_verifier',
                            'service_activator', 'privacy', 'identity', 'security', 'isp_a_admin', 'isp_a_op',
-                           'isp_b_admin', 'isp_b_op', 'platform_admin', 'household_user'] loop
+                           'isp_b_admin', 'isp_b_op', 'platform_admin', 'household_user', 'household_op'] loop
     n := n + 1;
     perform tests.put(k, ('00000000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid);
   end loop;
 end $$;
 
-select tests.ok((select count(*) from app.profiles) = 16, 'auth trigger provisions a profile per user');
+select tests.ok((select count(*) from app.profiles) = 17, 'auth trigger provisions a profile per user');
 
 insert into app.role_assignments (profile_id, role_id, scope_type, grant_channel, reason)
 select tests.id(u), r.id, 'platform', 'bootstrap', 'test bootstrap'
@@ -88,7 +88,7 @@ from (values ('campaign_op', 'campaign_operator'), ('alloc_op', 'allocation_oper
              ('partner_op', 'partner_operator'), ('service_verifier', 'service_operator'),
              ('service_activator', 'service_operator'), ('privacy', 'privacy_officer'),
              ('identity', 'identity_admin'), ('security', 'security_admin'),
-             ('platform_admin', 'platform_admin')) a(u, rk)
+             ('platform_admin', 'platform_admin'), ('household_op', 'household_operator')) a(u, rk)
 join app.roles r on r.key = a.rk;
 
 -- Administrative codes go through the same importer as the official dataset.
@@ -244,7 +244,7 @@ select tests.fails($$update privacy.consent_notices set content_snapshot = 'chan
 -- Public interest submission (anonymous)
 -- ---------------------------------------------------------------------------
 create function tests.submit(p_ref text, p_dedup text, p_district text, p_village text, p_consents jsonb,
-                             p_pin bytea default '\x04'::bytea)
+                             p_pin bytea default '\x04'::bytea, p_channel text default 'web')
 returns uuid language sql as $$
   select interest_form_id from household.submit_interest(
     p_campaign_id => tests.id('campaign'),
@@ -262,10 +262,10 @@ returns uuid language sql as $$
     p_connectivity_need => 'home_internet',
     p_notice_id => tests.id('notice'),
     p_consents => p_consents,
-    p_capture_channel => 'web',
+    p_capture_channel => p_channel,
     p_terms_acknowledged => true)
 $$;
-grant execute on function tests.submit(text, text, text, text, jsonb, bytea) to api_runtime;
+grant execute on function tests.submit(text, text, text, text, jsonb, bytea, text) to api_runtime;
 
 create function tests.consents(p_extra jsonb default '{}') returns jsonb language sql immutable as $$
   select '{"platform_processing": true, "program_administration": true}'::jsonb
@@ -298,6 +298,8 @@ select tests.fails($$select tests.submit('ref-9', 'hh-9', '32.01.01', null, test
                    'REGION_CODE_REQUIRED', 'household needs the full region chain');
 select tests.fails($$select tests.submit('ref-10', 'hh-10', '32.01.01', '32.01.01.2001', tests.consents(), null)$$,
                    'LOCATION_PIN_REQUIRED', 'house location pin is required');
+select tests.fails($$select tests.submit('ref-12', 'hh-12', '32.01.01', '32.01.01.2001', tests.consents(), '\x04', 'assisted')$$,
+                   'FORBIDDEN', 'only the platform team can capture an assisted interest');
 select tests.ok(tests.count('select 1 from household.interest_forms') = 0, 'anonymous caller cannot list interests');
 select tests.ok(tests.count('select 1 from household.household_contacts') = 0, 'anonymous caller cannot read contacts');
 update household.interest_forms set status = 'withdrawn' where id = tests.id('form1');
@@ -316,10 +318,17 @@ select tests.fails($$insert into app.addresses (subject_type, province_code, cit
                      values ('household', '32', '32.01', '32.01.01', '32.01.01.2001', '\x05', 1, -6.5, 106.8, 'exact')$$,
                    'addresses_household_coordinates_encrypted', 'household coordinates cannot be stored in clear');
 
-select tests.login(null);
+select tests.login(tests.id('household_op'));
 set role api_runtime;
-select tests.put('form2', tests.submit('ref-2', 'hh-2', '32.01.01', '32.01.01.2001', tests.consents()));
+select tests.put('form2', tests.submit('ref-2', 'hh-2', '32.01.01', '32.01.01.2001', tests.consents(), '\x04', 'assisted'));
 reset role;
+select tests.ok((select h.primary_profile_id is null and f.submitted_by_profile_id = tests.id('household_op')
+                        and f.capture_channel = 'assisted' and f.status = 'valid'
+                 from household.interest_forms f join household.households h on h.id = f.household_id
+                 where f.id = tests.id('form2'))
+                and not exists (select 1 from privacy.consent_records where interest_form_id = tests.id('form2')
+                                and profile_id is not null),
+                'assisted capture is valid and never attaches the household or consent to the operator');
 select tests.ok((select count(*) from privacy.consent_records where interest_form_id = tests.id('form1')) = 3
                 and (select count(*) from privacy.consent_records where interest_form_id = tests.id('form2')) = 2,
                 'consent evidence stored per granted purpose');
@@ -687,6 +696,59 @@ select tests.login(tests.id('u_mosque_a'));
 set role api_runtime;
 select tests.fails($$select app.register_organization('platform_region', 'X', 'X')$$, 'cannot self-register',
                    'platform organizations cannot self-register');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Household master data for the platform team (household_operator)
+-- ---------------------------------------------------------------------------
+select tests.put('hh1', (select household_id from household.interest_forms where id = tests.id('form1')));
+select tests.put('hh2', (select household_id from household.interest_forms where id = tests.id('form2')));
+select tests.login(tests.id('household_op'));
+set role api_runtime;
+select tests.ok(tests.count('select 1 from household.household_contacts') = 2
+                and tests.count('select 1 from household.interest_forms') = 2
+                and tests.count('select 1 from app.addresses where subject_type = ''household''') = 2,
+                'household operator reads every household contact, interest and address');
+update household.household_contacts set phone_ciphertext = '\x22', phone_hmac = repeat('b', 64),
+       preferred_contact_channel = 'phone_call' where household_id = tests.id('hh2');
+update app.addresses set postal_code = '16112', coordinates_ciphertext = '\x24'
+ where id = (select address_id from household.households where id = tests.id('hh2'));
+select household.anonymize_household(tests.id('hh1'), 'OPERATOR_DELETE');
+select tests.fails($$select household.anonymize_household(tests.id('hh1'), 'OPERATOR_DELETE')$$,
+                   'already anonymized', 'a household is anonymized only once');
+update household.household_contacts set phone_ciphertext = '\x23', phone_hmac = repeat('c', 64)
+ where household_id = tests.id('hh1');
+reset role;
+select tests.ok((select phone_hmac = repeat('b', 64) and preferred_contact_channel = 'phone_call'
+                 from household.household_contacts where household_id = tests.id('hh2'))
+                and (select postal_code = '16112' and coordinates_ciphertext = '\x24' from app.addresses
+                     where id = (select address_id from household.households where id = tests.id('hh2'))),
+                'household operator corrects contact and address data');
+select tests.ok((select name_ciphertext is null and phone_ciphertext is null and phone_hmac is null
+                 from household.household_contacts where household_id = tests.id('hh1'))
+                and (select address_line_ciphertext is null and coordinates_ciphertext is null and postal_code is null
+                            and anonymized_at is not null and village_code = '32.01.01.2001'
+                     from app.addresses where id = (select address_id from household.households where id = tests.id('hh1')))
+                and (select anonymized_at is not null and primary_profile_id is null
+                     from household.households where id = tests.id('hh1')),
+                'anonymization erases contact and exact location, keeps region codes, and stays read-only');
+select tests.ok((select status from household.interest_forms where id = tests.id('form1')) = 'withdrawn'
+                and exists (select 1 from audit.audit_events where action = 'household.anonymize'
+                            and resource_id = tests.id('hh1')),
+                'anonymization ends open interests and is audited');
+select tests.login(tests.id('u_mosque_a'));
+set role api_runtime;
+select tests.fails($$select household.anonymize_household(tests.id('hh2'), 'OPERATOR_DELETE')$$,
+                   'FORBIDDEN', 'mosque admin cannot anonymize households');
+reset role;
+select tests.login(tests.id('isp_b_op'));
+set role api_runtime;
+select tests.ok(tests.count('select 1 from household.household_contacts') = 0, 'ISP still sees no household contact');
+reset role;
+select tests.login(tests.id('campaign_op'));
+set role api_runtime;
+select tests.fails($$update household.households set anonymized_at = now() where id = tests.id('hh2')$$,
+                   'permission denied', 'anonymization only happens through anonymize_household');
 reset role;
 
 \o

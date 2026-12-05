@@ -41,8 +41,12 @@ Migrasi `20261205002100_households_platform_only.sql`:
 - Klien form minat mengirim `notice_id` v2.0 dan tidak lagi mengirim `provider_contact_if_assigned`
   (kunci itu kini ditolak sebagai tujuan tidak dikenal).
 - Label dan hitungan status di web/API memakai `contacted`, bukan `referred`.
-- Halaman master data minat di Super Admin (CRUD, tombol WhatsApp) dibangun di modul admin; database hanya
-  mengizinkan pembacaan oleh role platform dengan `household_interest.read_scoped` dan perubahan status
-  oleh `household_interest.verify`.
+- Halaman master data minat di Super Admin (CRUD, tombol WhatsApp) dibangun di modul admin. Migrasi
+  `20261205002200_household_operator.sql` menyediakan role `household_operator` (MFA) dengan permission
+  `household_interest.contact`: membaca dan mengoreksi kontak serta alamat warga (tetap terenkripsi; API
+  mendekripsi dan mengaudit setiap pembukaan), input minat oleh tim dengan `capture_channel = 'assisted'`
+  lewat `household.submit_interest` (rumah tangga tidak ditautkan ke operator), dan hapus sebagai anonimisasi
+  `household.anonymize_household(household_id, reason_code)`: kontak dan lokasi persis dihapus, minat aktif
+  ditarik, kode wilayah tetap untuk agregat, dicatat di audit, tidak bisa dibatalkan.
 - Bila kelak ISP perlu dilibatkan untuk pemasangan rumah, itu keputusan baru dengan persetujuan terpisah dan
   migrasi baru, bukan pembukaan ulang jalur lama.

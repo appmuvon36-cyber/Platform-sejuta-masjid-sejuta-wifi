@@ -29,6 +29,7 @@ dan urutan grup migrasi `docs/IMPLEMENTATION_ROADMAP_v1.1.md` §4.
 | `20261205001900_support_notifications.sql` | 0013 (P1) | Tiket dukungan + event append-only (catatan internal tersembunyi dari pemohon), artikel FAQ/panduan/pengumuman di database |
 | `20261205002000_content_media.sql` | Konten | Berita/artikel, media, galeri, bucket storage `mosque-documents` (privat) dan `public-media` (publik) |
 | `20261205002100_households_platform_only.sql` | ADR 0003 | Data warga hanya untuk tim resmi platform: tanpa lead/job/grant ISP untuk rumah, status minat `contacted`, notice privasi v2.0 |
+| `20261205002200_household_operator.sql` | ADR 0003 | Role `household_operator` + permission `household_interest.contact`: baca/koreksi kontak dan alamat warga, input minat `assisted`, hapus = anonimisasi `household.anonymize_household()` |
 
 Migrasi P1 diberi timestamp sesudah 0015/0016 (bukan 0011/0012) karena memakai helper RLS 0015 dan harus
 diterapkan sesudah set P0 yang sudah live. Nomor grup logisnya tetap 0011, 0012 dan 0013.
@@ -87,5 +88,5 @@ masjid → kampanye → minat warga → tindak lanjut tim platform → assignmen
 plus uji bahwa ISP tidak pernah bisa membaca data warga dan uji allow/deny RLS dari RBAC §10;
 P1: onboarding & verifikasi sponsor, perjanjian, alokasi vs dana, jurnal seimbang, pembalikan/koreksi dual approval,
 settlement, review & penayangan iklan, tiket dukungan dan notifikasi; konten: `tests/30_content_media.sql`;
-total 157 assertion).
+total 167 assertion).
 Fixture tes hanya ada di database tes itu. Jangan jalankan skrip ini ke project Supabase.
