@@ -276,7 +276,7 @@ async def run() -> None:
         storage = PrivateStorage(
             settings.supabase_url, settings.supabase_secret_key, http
         )
-        worker_id = f"{settings.worker_id}-{uuid.uuid4().hex[:12]}"[:64]
+        worker_id = f"{settings.worker_id[:50]}-{uuid.uuid4().hex[:12]}"
         processor = DocumentProcessor(settings, db, storage, worker_id)
         await db.open()
         logger.info("worker started", extra={"worker_id": worker_id})
