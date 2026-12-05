@@ -204,3 +204,37 @@ export function getIspPartnerDocumentDownload(
     { method: 'POST', body: {} },
   );
 }
+
+
+export interface ProviderCandidateView {
+  partner_id: string;
+  partner_code: string;
+  organization_name: string;
+  campaign_status: string;
+  coverage_zone_id: string;
+  coverage_source: 'isp_declared' | 'platform_survey' | 'isp_api';
+  capacity_notes: string | null;
+  package_id: string | null;
+  package_code: string | null;
+  package_name: string | null;
+  download_speed_mbps: string | null;
+  upload_speed_mbps: string | null;
+  monthly_price: string | null;
+  installation_fee: string | null;
+  currency: string | null;
+  contract_id: string | null;
+  sla_reference_available: boolean;
+  selection_eligible: boolean;
+  blockers: string[];
+}
+
+export function getProviderCandidates(
+  campaignId: string,
+  signal?: AbortSignal,
+): Promise<ProviderCandidateView[]> {
+  const params = new URLSearchParams({ campaign_id: campaignId });
+  return apiRequest<ProviderCandidateView[]>(
+    `/admin/provider-candidates?${params.toString()}`,
+    { signal },
+  );
+}
