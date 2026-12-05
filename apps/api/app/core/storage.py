@@ -21,6 +21,7 @@ logger = logging.getLogger("smsw.storage")
 
 DOCUMENTS_BUCKET = "mosque-documents"
 ISP_DOCUMENTS_BUCKET = "isp-documents"
+ISP_DOCUMENT_QUARANTINE_BUCKET = "isp-document-quarantine"
 PUBLIC_MEDIA_BUCKET = "public-media"
 
 _SAFE_PATH = re.compile(r"^[a-z0-9-]+(/[a-z0-9-]+)*/[0-9a-f-]{36}\.(pdf|jpg|png|webp)$")
