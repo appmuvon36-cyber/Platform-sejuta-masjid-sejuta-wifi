@@ -40,7 +40,7 @@ begin
        and (public is distinct from false
             or file_size_limit is null
             or file_size_limit > 20971520
-            or not (allowed_mime_types @> array['application/pdf', 'image/jpeg', 'image/png']::text[]))
+            or not (coalesce(allowed_mime_types, '{}'::text[]) @> array['application/pdf', 'image/jpeg', 'image/png']::text[]))
   ) then
     raise exception 'ISP_PRIVATE_BUCKET_CONFIGURATION_INVALID';
   end if;
