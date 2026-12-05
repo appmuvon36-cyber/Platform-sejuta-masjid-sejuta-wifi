@@ -14,7 +14,7 @@ from app.core.storage import ISP_DOCUMENTS_BUCKET
 from app.core.uploads import clean_filename, read_upload
 from app.modules.audit.service import record_success
 from app.modules.identity.actor import Actor
-from app.modules.identity.dependencies import ServicesDep, ensure_permission, require_permission, require_recent_mfa
+from app.modules.identity.dependencies import ActorDep, ServicesDep, ensure_permission, require_permission, require_recent_mfa
 from app.modules.partner import service
 from app.modules.partner.schemas import (
     PartnerDecision,
@@ -264,4 +264,46 @@ async def review_isp_document(
             resource_id=document_id,
             metadata={"decision": body.decision},
         )
+    return envelope(result)
+
+
+
+applicant_router = APIRouter(prefix="/isp", tags=["isp-onboarding"])
+
+
+@applicant_router.post("/applications", status_code=status.HTTP_201_CREATED)
+async def submit_isp_application(
+    body: PartnerApplicationCreate,
+    idempotency_key: IdempotencyKey,
+    services: ServicesDep,
+    actor: ActorDep,
+    request: Request,
+) -> Envelope[PartnerApplicationReceipt]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        result = await run_idempotent(
+            conn,
+            actor=actor,
+            endpoint="POST:/api/v1/isp/applications",
+            key=idempotency_key,
+            body=body,
+            model=PartnerApplicationReceipt,
+            command=lambda: service.submit_application(
+                conn, actor_id=actor.profile_id, body=body
+            ),
+        )
+        await record_success(
+            conn, services, request, actor,
+            action="isp_application.submit",
+            resource_type="isp_partner",
+            resource_id=result.id,
+        )
+    return envelope(result)
+
+
+@applicant_router.get("/applications")
+async def list_my_isp_applications(
+    services: ServicesDep, actor: ActorDep
+) -> Envelope[list[PartnerApplicationReceipt]]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        result = await service.own_applications(conn, actor.profile_id)
     return envelope(result)
