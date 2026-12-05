@@ -50,6 +50,7 @@ _CONFLICT = {
     "ALLOCATION_EXCEEDS_FUNDS",
     "DUAL_APPROVAL_REQUIRED",
     "ADVERTISER_NOT_VERIFIED",
+    "SPONSORSHIP_NOT_ACTIVE",
 }
 _FIELDS = {
     "CONSENT_REQUIRED": "consents",
@@ -75,6 +76,7 @@ _MESSAGES = {
     "DUAL_APPROVAL_REQUIRED": "This change needs an approved ledger adjustment.",
     "LEDGER_UNBALANCED": "Debit and credit lines must balance.",
     "ADVERTISER_NOT_VERIFIED": "The advertiser must be verified before publishing.",
+    "SPONSORSHIP_NOT_ACTIVE": "The sponsorship agreement is not active.",
     "SELF_APPROVAL_FORBIDDEN": "A different person must approve this action.",
 }
 

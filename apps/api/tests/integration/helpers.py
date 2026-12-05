@@ -76,3 +76,60 @@ class Actors:
         email, password, _, privileged = self._credentials[name]
         await sign_in(self.api, email, password, mfa=privileged)
         return self.api
+
+
+async def active_agreement(actors: Actors, *, amount: str = "25000000.00") -> dict[str, str]:
+    """A verified sponsor with an active agreement, created through the API by
+    two distinct sponsorship operators (``sponsor_maker`` and ``sponsor_checker``)."""
+    actors.add("sponsor_applicant")
+    actors.add("sponsor_maker", "sponsorship_operator")
+    actors.add("sponsor_checker", "sponsorship_operator")
+    api = await actors.use("sponsor_applicant")
+    application = await api.post(
+        "/api/v1/sponsor/applications",
+        json={
+            "organization_name": f"Yayasan Uji {uuid.uuid4().hex[:6]}",
+            "organization_kind": "foundation",
+            "contact_name": "Kontak Uji",
+            "contact_email": "kontak@example.org",
+            "contact_phone": "081234567002",
+            "program_interest": "mosque_wifi",
+        },
+        headers=idempotent(api),
+    )
+    assert application.status_code == 201, application.text
+    await actors.use("sponsor_maker")
+    accepted = await api.post(
+        f"/api/v1/admin/sponsorship/applications/{application.json()['data']['id']}/accept",
+        json={},
+        headers=csrf(api),
+    )
+    sponsor_id = accepted.json()["data"]["sponsor_id"]
+    await actors.use("sponsor_checker")
+    verified = await api.post(
+        f"/api/v1/admin/sponsorship/sponsors/{sponsor_id}/verification",
+        json={"decision": "verified", "risk_status": "low"},
+        headers=csrf(api),
+    )
+    assert verified.status_code == 200, verified.text
+    created = await api.post(
+        "/api/v1/admin/sponsorship/agreements",
+        json={
+            "sponsor_id": sponsor_id,
+            "program_type": "general_support",
+            "title": "Dukungan Program Uji",
+            "agreement_number": f"PKS/{uuid.uuid4().hex[:8]}",
+            "committed_amount": amount,
+            "start_date": "2026-01-01",
+            "end_date": "2027-12-31",
+        },
+        headers=idempotent(api),
+    )
+    assert created.status_code == 201, created.text
+    agreement_id = created.json()["data"]["id"]
+    await actors.use("sponsor_maker")
+    activated = await api.post(
+        f"/api/v1/admin/sponsorship/agreements/{agreement_id}/activate", headers=csrf(api)
+    )
+    assert activated.status_code == 200, activated.text
+    return {"agreement_id": agreement_id, "sponsor_id": sponsor_id}

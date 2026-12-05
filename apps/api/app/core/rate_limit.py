@@ -44,6 +44,7 @@ SPONSOR_APPLICATION_PER_ACTOR = RatePolicy(
     "sponsor.application.actor", limit=5, window_seconds=86_400
 )
 AD_EVENT_PER_IP = RatePolicy("ads.event.ip", limit=120, window_seconds=60)
+FINANCE_WRITE_PER_ACTOR = RatePolicy("finance.write.actor", limit=120, window_seconds=3_600)
 
 
 class RateLimiter:

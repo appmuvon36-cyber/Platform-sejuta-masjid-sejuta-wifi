@@ -881,6 +881,29 @@ create policy settlements_update on finance.settlements for update to api_runtim
   using (app.has_permission('finance.settlement.manage') or app.has_permission('finance.settlement.approve'))
   with check (app.has_permission('finance.settlement.manage') or app.has_permission('finance.settlement.approve'));
 
+-- Display names of platform staff for maker-checker trails ("approved by").
+-- Only staff (an active platform role) can read them, and only staff names
+-- are returned; citizens and organization members stay invisible.
+create or replace function app.staff_display_name(p_profile uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p.display_name
+  from app.profiles p
+  where p.id = p_profile
+    and app.actor_is_active()
+    and exists (select 1 from app.role_assignments ra
+                where ra.profile_id = app.current_profile_id() and ra.revoked_at is null
+                  and ra.valid_from <= now() and (ra.expires_at is null or ra.expires_at > now()))
+    and exists (select 1 from app.role_assignments ra
+                where ra.profile_id = p.id and ra.revoked_at is null)
+$$;
+revoke all on function app.staff_display_name(uuid) from public;
+grant execute on function app.staff_display_name(uuid) to api_runtime;
+
 do $$
 declare
   r text;
