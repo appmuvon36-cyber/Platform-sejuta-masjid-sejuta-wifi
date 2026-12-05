@@ -60,7 +60,7 @@ class MessageCreate(_Input):
     internal: bool = False
 
 
-class StatusChange(_Input):
+class TicketStatusChange(_Input):
     status: Literal["in_progress", "waiting_requester", "closed"]
 
 

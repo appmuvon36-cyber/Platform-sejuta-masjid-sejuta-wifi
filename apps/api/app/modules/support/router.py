@@ -37,13 +37,13 @@ from app.modules.support.schemas import (
     PublicArticleView,
     Rating,
     Resolve,
-    StatusChange,
     StatusCount,
     SupportSummary,
     TicketCreate,
     TicketDetail,
     TicketEventView,
     TicketStatus,
+    TicketStatusChange,
     TicketView,
 )
 
@@ -171,7 +171,7 @@ async def unassign(
 
 @router.post("/{ticket_id}/status")
 async def change_status(
-    ticket_id: uuid.UUID, body: StatusChange, services: ServicesDep, actor: TicketManager
+    ticket_id: uuid.UUID, body: TicketStatusChange, services: ServicesDep, actor: TicketManager
 ) -> Envelope[TicketDetail]:
     return envelope(await _change(services, actor, ticket_id, "status", body.status))
 

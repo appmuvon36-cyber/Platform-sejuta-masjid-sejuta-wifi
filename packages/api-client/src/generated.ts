@@ -19,6 +19,11 @@ export interface AccountCreated {
   message: string;
 }
 
+export interface AccountStatusChange {
+  status: "active" | "suspended";
+  reason: string;
+}
+
 export interface AccountUpdate {
   name: string;
   status: "active" | "inactive";
@@ -536,10 +541,6 @@ export interface CreativeView {
   created_at: string;
 }
 
-export interface Decision {
-  note?: string | null;
-}
-
 export interface DecisionNote {
   note?: string | null;
 }
@@ -589,6 +590,14 @@ export interface FeaturedCampaign {
   collection_deadline: string | null;
   progress: CampaignProgress;
   accepting_interest: boolean;
+}
+
+export interface FinalizeRequest {
+  approval_request_id: string;
+}
+
+export interface FinanceDecision {
+  note?: string | null;
 }
 
 export interface FinanceReport {
@@ -1044,6 +1053,13 @@ export interface PublicSponsorView {
   verified_at: string;
 }
 
+export interface QueueItem {
+  key: string;
+  label: string;
+  count: number;
+  link_path: string;
+}
+
 export interface Rating {
   rating: number;
 }
@@ -1070,6 +1086,10 @@ export interface RegionView {
   name: string;
 }
 
+export interface Rejection {
+  reason: string;
+}
+
 export interface RequiredNote {
   note: string;
 }
@@ -1083,10 +1103,43 @@ export interface ReviewDecision {
   note?: string | null;
 }
 
+export interface Revocation {
+  reason: string;
+}
+
 export interface RoleAssignmentView {
   role: string;
   scope_type: "platform" | "region";
   scope_id: string | null;
+}
+
+export interface RoleDecision {
+  reason?: string | null;
+}
+
+export interface RoleRequestCreate {
+  profile_id: string;
+  role_key: string;
+  reason: string;
+  valid_days?: number | null;
+}
+
+export interface RoleRequestView {
+  id: string;
+  profile_id: string;
+  profile_name: string | null;
+  role_key: string;
+  reason: string;
+  status: "pending" | "approved" | "rejected" | "cancelled" | "expired";
+  requested_by: string;
+  requested_by_name: string | null;
+  decided_by: string | null;
+  decided_by_name: string | null;
+  decided_at: string | null;
+  decision_reason: string | null;
+  expires_at: string;
+  created_at: string;
+  assignment_id: string | null;
 }
 
 export interface RoleView {
@@ -1244,10 +1297,6 @@ export interface SponsorView {
   active_agreement_count: number;
 }
 
-export interface StatusChange {
-  status: "in_progress" | "waiting_requester" | "closed";
-}
-
 export interface StatusCount {
   status: "open" | "in_progress" | "waiting_requester" | "resolved" | "closed";
   count: number;
@@ -1292,6 +1341,10 @@ export interface TicketEventView {
   author_role: "requester" | "support" | "system";
   author_name: string | null;
   created_at: string;
+}
+
+export interface TicketStatusChange {
+  status: "in_progress" | "waiting_requester" | "closed";
 }
 
 export interface TicketView {
@@ -1365,6 +1418,44 @@ export interface TransactionView {
   recorded_by: string;
   recorded_by_name: string | null;
   created_at: string;
+}
+
+export interface UserDetail {
+  user: UserView;
+  role_assignments: Array<UserRoleAssignmentView>;
+  memberships: Array<UserMembershipView>;
+}
+
+export interface UserMembershipView {
+  organization_id: string;
+  organization_name: string | null;
+  organization_type: string;
+  role_key: string;
+  status: string;
+}
+
+export interface UserRoleAssignmentView {
+  id: string;
+  role_key: string;
+  role_name: string;
+  scope_type: "platform" | "region";
+  scope_id: string | null;
+  grant_channel: "workflow" | "bootstrap";
+  granted_by_name: string | null;
+  approved_by_name: string | null;
+  reason: string;
+  valid_from: string;
+  expires_at: string | null;
+  revoked_at: string | null;
+  revoke_reason: string | null;
+}
+
+export interface UserView {
+  id: string;
+  display_name: string | null;
+  status: "active" | "suspended" | "closed";
+  created_at: string;
+  active_roles: Array<string>;
 }
 
 export interface VerifyRequest {

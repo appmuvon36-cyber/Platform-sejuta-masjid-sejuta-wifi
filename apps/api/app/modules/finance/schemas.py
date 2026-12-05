@@ -192,7 +192,7 @@ class SettlementUpdate(_Input):
     note: Annotated[str, StringConstraints(max_length=1000)] | None = None
 
 
-class Decision(_Input):
+class FinanceDecision(_Input):
     note: Note | None = None
 
 

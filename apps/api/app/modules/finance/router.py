@@ -36,8 +36,8 @@ from app.modules.finance.schemas import (
     Category,
     CategoryTotal,
     Currency,
-    Decision,
     Direction,
+    FinanceDecision,
     FinanceReport,
     FinanceSummary,
     InvoiceInput,
@@ -472,7 +472,7 @@ async def _decide(
 @router.post("/ledger-adjustments/{adjustment_id}/approve")
 async def approve_adjustment(
     adjustment_id: uuid.UUID,
-    body: Decision,
+    body: FinanceDecision,
     request: Request,
     services: ServicesDep,
     actor: AdjustmentApprover,
@@ -681,7 +681,7 @@ async def reopen_settlement(
 @router.post("/settlements/{settlement_id}/approve")
 async def approve_settlement(
     settlement_id: uuid.UUID,
-    body: Decision,
+    body: FinanceDecision,
     request: Request,
     services: ServicesDep,
     actor: SettlementApprover,
