@@ -30,3 +30,19 @@ create policy isp_documents_worker_update
 
 -- No direct Storage object access is granted to anon/authenticated. FastAPI and
 -- the dedicated worker use server-side credentials and short-lived signed URLs.
+
+
+do $$
+begin
+  if exists (
+    select 1 from storage.buckets
+     where id in ('isp-document-quarantine', 'isp-documents')
+       and (public is distinct from false
+            or file_size_limit is null
+            or file_size_limit > 20971520
+            or not (allowed_mime_types @> array['application/pdf', 'image/jpeg', 'image/png']::text[]))
+  ) then
+    raise exception 'ISP_PRIVATE_BUCKET_CONFIGURATION_INVALID';
+  end if;
+end
+$$;
