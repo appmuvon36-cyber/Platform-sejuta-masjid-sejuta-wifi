@@ -12,7 +12,7 @@ class StorageNotFound(Exception):
     """The requested private object does not exist."""
 
 
-_SAFE_PATH = re.compile(r"^(quarantine|verified)/isp/[0-9a-f-]{36}/[0-9a-f-]{36}\\.(pdf|jpg|png)$")
+_SAFE_PATH = re.compile(r"^(quarantine|verified)/isp/[0-9a-f-]{36}/[0-9a-f-]{36}\.(pdf|jpg|png)$")
 _ALLOWED_BUCKETS = {"isp-document-quarantine", "isp-documents"}
 
 
