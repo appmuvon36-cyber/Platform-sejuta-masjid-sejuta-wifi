@@ -98,6 +98,13 @@ async def document_review_summary(
 ) -> dict[str, Any]:
     cursor = await conn.execute(
         """
+        with latest_documents as (
+            select distinct on (document_type)
+                   document_type, scan_status, review_status, valid_until
+              from partner.isp_partner_documents
+             where isp_partner_id = %s
+             order by document_type, created_at desc, id desc
+        )
         select count(*)::integer as total,
                count(*) filter (
                  where review_status = 'approved' and scan_status = 'clean'
@@ -105,20 +112,18 @@ async def document_review_summary(
                count(*) filter (
                  where review_status <> 'approved' or scan_status <> 'clean'
                )::integer as unresolved,
-               count(distinct document_type) filter (
+               count(*) filter (
                  where document_type in ('deed_of_establishment', 'business_license', 'telecom_license')
                    and review_status = 'approved'
                    and scan_status = 'clean'
                    and (valid_until is null or valid_until >= current_date)
                )::integer as required_approved
-          from partner.isp_partner_documents
-         where isp_partner_id = %s
+          from latest_documents
         """,
         (partner_id,),
     )
     row = await cursor.fetchone()
     return dict(row)
-
 
 async def set_partner_decision(
     conn: AsyncConnection[Row],
@@ -482,3 +487,24 @@ async def get_campaign_allocation_scope(
         (campaign_id,),
     )
     return await cursor.fetchone()
+
+
+
+async def mark_application_changes_required(
+    conn: AsyncConnection[Row],
+    *,
+    partner_id: UUID,
+    reason_code: str,
+    reason: str,
+) -> None:
+    await conn.execute("select set_config('app.reason_code', %s, true)", (reason_code,))
+    await conn.execute(
+        """
+        update partner.isp_partners
+           set application_status = 'changes_required',
+               status_reason_code = %s,
+               review_note = %s
+         where id = %s and application_status = 'under_review'
+        """,
+        (reason_code, reason, partner_id),
+    )
