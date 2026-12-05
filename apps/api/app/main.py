@@ -45,6 +45,9 @@ from app.modules.public_catalog.router import router as public_catalog_router
 from app.modules.sponsorship.router import admin_router as sponsorship_admin_router
 from app.modules.sponsorship.router import public_router as sponsorship_public_router
 from app.modules.sponsorship.router import sponsor_router
+from app.modules.support.router import admin_router as support_admin_router
+from app.modules.support.router import public_router as help_public_router
+from app.modules.support.router import router as support_router
 
 logger = logging.getLogger("smsw.app")
 
@@ -176,6 +179,9 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     v1.include_router(ad_campaign_router)
     v1.include_router(ad_inventory_router)
     v1.include_router(finance_router)
+    v1.include_router(support_router)
+    v1.include_router(support_admin_router)
+    v1.include_router(help_public_router)
     app.include_router(v1)
     # Probes stay outside the rate limit so orchestrators can always reach them.
     app.include_router(health_router, prefix=API_PREFIX)

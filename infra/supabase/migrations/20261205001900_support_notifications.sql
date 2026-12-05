@@ -340,6 +340,7 @@ create index articles_published_idx on support.articles (kind, status, published
 create or replace function support.prepare_article()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 begin
@@ -372,7 +373,25 @@ alter table support.tickets enable row level security;
 alter table support.ticket_events enable row level security;
 alter table support.articles enable row level security;
 
-grant execute on function support.is_participant(uuid) to api_runtime;
+-- Minimum requester context for support operators (display name only).
+create or replace function support.requester_display_name(p_ticket uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p.display_name
+  from support.tickets t
+  join app.profiles p on p.id = t.requester_profile_id
+  where t.id = p_ticket
+    and (t.requester_profile_id = app.current_profile_id()
+         or app.has_permission('support.ticket.read_scoped'))
+$$;
+revoke all on function support.requester_display_name(uuid) from public;
+
+grant execute on function support.is_participant(uuid), support.requester_display_name(uuid)
+  to api_runtime;
 
 grant select, insert on support.tickets to api_runtime;
 grant update (priority, status, assigned_to, resolution_summary, satisfaction_rating) on support.tickets to api_runtime;

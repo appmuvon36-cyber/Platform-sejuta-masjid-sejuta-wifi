@@ -294,6 +294,30 @@ export interface AreaView {
   village_name: string | null;
 }
 
+export interface ArticleInput {
+  kind: "faq" | "guide" | "announcement";
+  slug: string;
+  title: string;
+  summary?: string | null;
+  body: string;
+  topic: "program" | "household" | "mosque" | "isp" | "sponsor" | "account" | "privacy" | "technical" | "maintenance";
+  audience?: "public" | "mosque" | "isp" | "sponsor";
+}
+
+export interface ArticleView {
+  id: string;
+  kind: "faq" | "guide" | "announcement";
+  slug: string;
+  title: string;
+  summary: string | null;
+  body: string;
+  topic: "program" | "household" | "mosque" | "isp" | "sponsor" | "account" | "privacy" | "technical" | "maintenance";
+  audience: "public" | "mosque" | "isp" | "sponsor";
+  status: "draft" | "published" | "archived";
+  published_at: string | null;
+  updated_at: string;
+}
+
 export interface AuditEventView {
   id: string;
   occurred_at: string;
@@ -702,6 +726,11 @@ export interface MembershipView {
   status: string;
 }
 
+export interface MessageCreate {
+  body: string;
+  internal?: boolean;
+}
+
 export interface Meta {
   request_id: string;
   timestamp: string;
@@ -893,6 +922,10 @@ export interface PlatformStats {
   valid_interests: number;
 }
 
+export interface PriorityChange {
+  priority: "low" | "normal" | "high" | "urgent";
+}
+
 export interface PrivacyNoticeView {
   notice_id: string;
   notice_code: string;
@@ -923,11 +956,26 @@ export interface PublicAdView {
   advertiser_name: string;
 }
 
+export interface PublicArticleView {
+  kind: "faq" | "guide" | "announcement";
+  slug: string;
+  title: string;
+  summary: string | null;
+  body: string;
+  topic: "program" | "household" | "mosque" | "isp" | "sponsor" | "account" | "privacy" | "technical" | "maintenance";
+  audience: "public" | "mosque" | "isp" | "sponsor";
+  published_at: string;
+}
+
 export interface PublicSponsorView {
   id: string;
   public_name: string;
   organization_kind: "company" | "foundation" | "government" | "community" | "individual";
   verified_at: string;
+}
+
+export interface Rating {
+  rating: number;
 }
 
 export interface Reconcile {
@@ -954,6 +1002,10 @@ export interface RegionView {
 
 export interface RequiredNote {
   note: string;
+}
+
+export interface Resolve {
+  resolution_summary: string;
 }
 
 export interface ReviewDecision {
@@ -1122,11 +1174,76 @@ export interface SponsorView {
   active_agreement_count: number;
 }
 
+export interface StatusChange {
+  status: "in_progress" | "waiting_requester" | "closed";
+}
+
+export interface StatusCount {
+  status: "open" | "in_progress" | "waiting_requester" | "resolved" | "closed";
+  count: number;
+}
+
 export interface StepUpState {
   aal: "aal1" | "aal2";
   last_verified_at: string | null;
   fresh_until: string | null;
   factors: Array<FactorView>;
+}
+
+export interface SupportSummary {
+  by_status: Array<StatusCount>;
+  unassigned_open: number;
+  assigned_to_me: number;
+  urgent_open: number;
+  median_first_response_minutes: number | null;
+  average_rating: number | null;
+}
+
+export interface TicketCreate {
+  subject: string;
+  category: "account" | "campaign" | "household_interest" | "isp_job" | "service" | "sponsorship" | "finance" | "privacy" | "technical" | "feedback" | "other";
+  message: string;
+  organization_id?: string | null;
+  related_campaign_id?: string | null;
+}
+
+export interface TicketDetail {
+  ticket: TicketView;
+  events: Array<TicketEventView>;
+}
+
+export interface TicketEventView {
+  id: string;
+  event_type: "message" | "internal_note" | "status_change" | "assignment";
+  visibility: "public" | "internal";
+  body: string | null;
+  from_status: string | null;
+  to_status: string | null;
+  author_role: "requester" | "support" | "system";
+  author_name: string | null;
+  created_at: string;
+}
+
+export interface TicketView {
+  id: string;
+  ticket_number: string;
+  subject: string;
+  category: "account" | "campaign" | "household_interest" | "isp_job" | "service" | "sponsorship" | "finance" | "privacy" | "technical" | "feedback" | "other";
+  priority: "low" | "normal" | "high" | "urgent";
+  status: "open" | "in_progress" | "waiting_requester" | "resolved" | "closed";
+  requester_name: string | null;
+  is_mine: boolean;
+  assigned_to: string | null;
+  assigned_to_name: string | null;
+  assigned_at: string | null;
+  related_campaign_id: string | null;
+  first_response_at: string | null;
+  resolved_at: string | null;
+  resolution_summary: string | null;
+  satisfaction_rating: number | null;
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface TransactionCreate {
