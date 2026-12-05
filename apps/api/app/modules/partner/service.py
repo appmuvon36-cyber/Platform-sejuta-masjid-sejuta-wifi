@@ -7,9 +7,9 @@ import uuid
 from psycopg import AsyncConnection
 
 from app.core.database import Row
-from app.core.errors import NotFound
+from app.core.errors import Conflict, NotFound
 from app.modules.partner import repository
-from app.modules.partner.schemas import PartnerDecisionResult, PartnerRegistryItem
+from app.modules.partner.schemas import (\n    PartnerDecisionResult, PartnerDocumentView, PartnerRegistryItem,\n)
 
 
 async def review_queue(
@@ -73,3 +73,45 @@ async def decide_application(
         partner_code=f"ISP-{partner_id.hex[:12].upper()}" if approve else None,
     )
     return PartnerDecisionResult.model_validate(row)
+
+
+
+async def partner_documents(
+    conn: AsyncConnection[Row], partner_id: uuid.UUID
+) -> list[PartnerDocumentView]:
+    rows = await repository.list_partner_documents(conn, partner_id)
+    return [PartnerDocumentView.model_validate(row) for row in rows]
+
+
+async def review_document(
+    conn: AsyncConnection[Row],
+    *,
+    partner_id: uuid.UUID,
+    document_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    decision: str,
+    reason: str,
+) -> PartnerDocumentView:
+    document = await repository.lock_partner_document(conn, partner_id, document_id)
+    if document is None:
+        raise NotFound()
+    if document["uploaded_by"] == actor_id:
+        raise Conflict(
+            "A document uploader cannot review their own document.",
+            code="DUAL_CONTROL_REQUIRED",
+        )
+    if document["review_status"] != "pending":
+        raise Conflict("Only pending documents can be reviewed.", code="INVALID_STATE_TRANSITION")
+    if decision == "approved" and document["scan_status"] != "clean":
+        raise Conflict(
+            "A document can be approved only after a clean malware scan.",
+            code="DOCUMENT_SCAN_REQUIRED",
+        )
+    row = await repository.review_partner_document(
+        conn,
+        document_id=document_id,
+        decision=decision,
+        reason=reason,
+        actor_id=actor_id,
+    )
+    return PartnerDocumentView.model_validate(row)
