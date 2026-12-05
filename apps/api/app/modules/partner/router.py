@@ -26,6 +26,7 @@ from app.modules.partner.schemas import (
     PartnerApplicationCreate,
     PartnerApplicationReceipt,
     PartnerDocumentDownloadLink,
+    ProviderCandidateView,
 )
 
 router = APIRouter(prefix="/admin/isp", tags=["isp-registry"])
@@ -421,3 +422,28 @@ async def download_isp_document(
             resource_id=document_id,
         )
     return envelope(PartnerDocumentDownloadLink(url=signed.url, expires_at=signed.expires_at))
+
+
+
+allocation_router = APIRouter(prefix="/admin", tags=["provider-allocation"])
+
+
+@allocation_router.get("/provider-candidates")
+async def get_provider_candidates(
+    campaign_id: uuid.UUID,
+    request: Request,
+    services: ServicesDep,
+    actor: ActorDep,
+) -> Envelope[list[ProviderCandidateView]]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        scope = await service.repository.get_campaign_allocation_scope(conn, campaign_id)
+    if scope is None:
+        from app.core.errors import NotFound
+        raise NotFound()
+    await ensure_permission(
+        services, request, actor, "job.assignment.create",
+        region_id=scope["region_id"],
+    )
+    async with services.db.transaction(actor.token.claims) as conn:
+        candidates = await service.provider_candidates(conn, campaign_id)
+    return envelope(candidates)
