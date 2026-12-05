@@ -153,11 +153,12 @@ class WorkerDatabase:
 
 class DocumentProcessor:
     def __init__(
-        self, settings: Settings, db: WorkerDatabase, storage: PrivateStorage
+        self, settings: Settings, db: WorkerDatabase, storage: PrivateStorage, worker_id: str
     ) -> None:
         self.settings = settings
         self.db = db
         self.storage = storage
+        self.worker_id = worker_id
 
     async def process(self, event: dict[str, Any]) -> None:
         event_id = event["id"]
@@ -166,7 +167,7 @@ class DocumentProcessor:
             payload = json.loads(payload)
         if event["event_type"] != "isp.document.uploaded":
             await self.db.settle_error(
-                self.settings.worker_id, event_id, "UNSUPPORTED_EVENT_TYPE"
+                self.worker_id, event_id, "UNSUPPORTED_EVENT_TYPE"
             )
             return
         try:
@@ -275,13 +276,14 @@ async def run() -> None:
         storage = PrivateStorage(
             settings.supabase_url, settings.supabase_secret_key, http
         )
-        processor = DocumentProcessor(settings, db, storage)
+        worker_id = f"{settings.worker_id}-{uuid.uuid4().hex[:12]}"[:64]
+        processor = DocumentProcessor(settings, db, storage, worker_id)
         await db.open()
-        logger.info("worker started", extra={"worker_id": settings.worker_id})
+        logger.info("worker started", extra={"worker_id": worker_id})
         try:
             while not stop.is_set():
                 events = await db.claim(
-                    settings.worker_id, settings.batch_size, settings.lease_seconds
+                    worker_id, settings.batch_size, settings.lease_seconds
                 )
                 if not events:
                     try:
@@ -302,7 +304,7 @@ async def run() -> None:
                 )
         finally:
             await db.close()
-            logger.info("worker stopped", extra={"worker_id": settings.worker_id})
+            logger.info("worker stopped", extra={"worker_id": worker_id})
 
 
 if __name__ == "__main__":
