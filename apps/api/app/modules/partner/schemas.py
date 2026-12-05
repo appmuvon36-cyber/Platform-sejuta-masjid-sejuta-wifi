@@ -121,18 +121,19 @@ class ProviderCandidateView(BaseModel):
     partner_id: uuid.UUID
     partner_code: str
     organization_name: str
+    campaign_status: str
     coverage_zone_id: uuid.UUID
     coverage_source: Literal["isp_declared", "platform_survey", "isp_api"]
     capacity_notes: str | None
-    package_id: uuid.UUID
-    package_code: str
-    package_name: str
-    download_speed_mbps: Decimal
-    upload_speed_mbps: Decimal
-    monthly_price: Decimal
-    installation_fee: Decimal
-    currency: str
-    contract_id: uuid.UUID
+    package_id: uuid.UUID | None
+    package_code: str | None
+    package_name: str | None
+    download_speed_mbps: Decimal | None
+    upload_speed_mbps: Decimal | None
+    monthly_price: Decimal | None
+    installation_fee: Decimal | None
+    currency: str | None
+    contract_id: uuid.UUID | None
     sla_reference_available: bool
     selection_eligible: bool
     blockers: list[str]
