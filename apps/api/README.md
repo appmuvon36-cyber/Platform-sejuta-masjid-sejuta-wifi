@@ -126,3 +126,14 @@ tanpa header server dan tanpa proxy header (alamat klien dihitung aplikasi dari
 uv run ruff check . && uv run mypy app scripts && uv run pytest
 uv run python -m scripts.export_openapi   # regenerasi packages/api-client
 ```
+
+
+## ISP document scanning worker
+
+Run the dedicated ISP document scanner from this application package with:
+
+```bash
+uv run python -m app.workers.isp_document_scanner
+```
+
+The worker requires a dedicated smsw_worker database login, private Supabase Storage credentials, and a reachable ClamAV daemon. Configure SMSW_WORKER_DATABASE_URL, SMSW_SUPABASE_URL, SMSW_SUPABASE_SECRET_KEY, SMSW_CLAMD_HOST, and optionally SMSW_CLAMD_PORT, SMSW_WORKER_ID, SMSW_WORKER_POLL_SECONDS, and SMSW_WORKER_BATCH_SIZE. Do not run this worker until the ISP document scanning migration is applied and the private quarantine bucket, role grants, and RLS policies are verified. It claims only ISP document scan events and does not consume other outbox event types.

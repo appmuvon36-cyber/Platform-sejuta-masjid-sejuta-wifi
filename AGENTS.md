@@ -222,6 +222,16 @@ API nyata; perbarui daftar ini di PR yang sama.
   `partner/register` INITIAL_DOCS, FAQ/edukasi/panduan hardcoded.
 - `next.config.ts` remotePattern `picsum.photos`.
 
+## 9.1 Secure ISP document scanning
+
+- ISP uploads must land in the private isp-document-quarantine bucket, never directly in isp-documents.
+- A document is not downloadable or reviewable until a dedicated worker verifies its SHA-256 and ClamAV reports a clean result.
+- The scan request is inserted into integration.outbox_events in the same database transaction as document metadata.
+- The scanner worker uses the dedicated smsw_worker login and worker_runtime role. It may read ISP document metadata and update only scan/storage bookkeeping; it cannot review documents or access household PII.
+- Only clean documents are promoted to isp-documents. Infected/terminally failed objects remain private in quarantine; never issue signed URLs for them.
+- Configure SMSW_WORKER_DATABASE_URL, SMSW_SUPABASE_URL, SMSW_SUPABASE_SECRET_KEY, SMSW_CLAMD_HOST, and SMSW_CLAMD_PORT as Railway service secrets. Never commit their values.
+- The worker claims only isp.document.scan_requested events. It must not consume unrelated outbox events owned by other handlers.
+
 ## 10. Cara kerja
 
 - **Semua implementasi langsung di branch `main`.** Jangan membuat branch baru

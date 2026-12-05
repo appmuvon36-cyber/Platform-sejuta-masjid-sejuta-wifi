@@ -344,6 +344,7 @@ async def submit_application_for_review(
           from partner.isp_partner_documents
          where isp_partner_id = %s
            and document_type in ('deed_of_establishment', 'business_license', 'telecom_license')
+           and scan_status = 'clean' and review_status = 'pending'
         """,
         (partner_id,),
     )
@@ -399,6 +400,7 @@ async def get_partner_document_storage(
         select storage_bucket, storage_object_path, scan_status
           from partner.isp_partner_documents
          where isp_partner_id = %s and id = %s
+           and scan_status = 'clean' and storage_bucket = 'isp-documents'
         """,
         (partner_id, document_id),
     )

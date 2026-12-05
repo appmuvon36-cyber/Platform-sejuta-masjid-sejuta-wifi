@@ -317,6 +317,10 @@ Partner approval is independent from operational activation. The database trigge
 
 ---
 
+### 6.1 ISP document upload and scan lifecycle
+
+ISP legal/compliance documents are uploaded to the private quarantine bucket. The API records a pending scan and enqueues isp.document.scan_requested in the same database transaction as document metadata. The worker verifies the stored SHA-256 and scans the bytes with the configured ClamAV daemon. Only a clean result is promoted to the private isp-documents bucket. Infected and terminally failed documents remain quarantined and cannot be downloaded or reviewed. Download links are issued only for documents with scan_status=clean and final-bucket storage metadata. The worker has no document-review or household-data permission.
+
 ## 7. Provider selection, allocation and assigned jobs
 
 | Method | Endpoint | Purpose | Access |
