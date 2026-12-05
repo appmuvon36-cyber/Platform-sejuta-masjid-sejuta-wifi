@@ -180,3 +180,11 @@ export function submitMyIspApplicationForReview(applicationId: string): Promise<
     { method: 'POST', body: {}, idempotencyKey: newIdempotencyKey() },
   );
 }
+
+
+export function startIspApplicationReview(applicationId: string): Promise<IspDecisionResult> {
+  return apiRequest<IspDecisionResult>(
+    `/admin/isp/applications/${encodeURIComponent(applicationId)}/start-review`,
+    { method: 'POST', body: {}, idempotencyKey: newIdempotencyKey() },
+  );
+}
