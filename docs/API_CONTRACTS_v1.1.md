@@ -4,6 +4,9 @@
 **Version:** 1.1  
 **API style:** REST/JSON over HTTPS; FastAPI is the authoritative application and access layer.
 
+
+> **Superseding decision — ADR 0003 (accepted 2026-12-05):** household contact, address, interest and consent data are platform-only. No household PII or household-interest lead is disclosed to an ISP. ISP assignments/jobs are limited to mosque service installation. This decision supersedes the earlier provider-contact consent example and any household lead projection in this contract.
+
 ---
 
 ## 1. Purpose and contract rules
@@ -191,7 +194,7 @@ Request:
   "privacy_notice_version": "2026-12",
   "consents": {
     "platform_processing": true,
-    "provider_contact_if_assigned": true
+    "program_updates": false
   },
   "campaign_terms_acknowledged": true
 }
@@ -253,10 +256,10 @@ Exceptional states: `rejected`, `paused`, `cancelled`, `suspended`. A target-rea
 
 | Method | Endpoint | Purpose | Access |
 |---|---|---|---|
-| GET | `/household-interests` | List records within authorized scope | Platform privacy/operations roles; mosque only if policy permits aggregate or narrowly scoped view |
+| GET | `/household-interests` | List records within authorized scope | Platform privacy/operations roles only; ISP and mosque roles are prohibited |
 | GET | `/household-interests/{interest_id}` | Read authorized record projection | Purpose- and scope-limited |
 | PATCH | `/household-interests/{interest_id}` | Correct permitted fields with provenance | Authorized privacy/operations role |
-| POST | `/household-interests/{interest_id}/verify` | Verify submission/contact | Assigned authorized operator |
+| POST | `/household-interests/{interest_id}/verify` | Verify submission/contact | Platform household operator/privacy role; ISP is not an assignee |
 | POST | `/household-interests/{interest_id}/withdraw` | Record withdrawal request | Household via verified channel / privacy operator |
 | POST | `/privacy/requests` | Submit data subject request | Public/authenticated subject |
 | GET | `/privacy/requests/{request_id}` | Track own privacy request | Verified requester / privacy team |
@@ -553,3 +556,12 @@ Domain error examples:
 ## 16. Implementation note
 
 This is a logical API contract, not a claim that endpoints already exist. Endpoint names and DTOs should be finalized alongside database migrations and frontend typed clients. Any endpoint exposing household data must receive a privacy and field-scope review before implementation.
+
+
+## ADR 0003 implementation constraint
+
+Any earlier ISP job response example containing household recipient_name, contact_phone, household address or
+household interest references is superseded. ISP job payloads must contain only the minimum mosque service
+installation information required for the assigned job. The database no longer provides household assignment
+leads or ISP household grants. The public interest form must not submit provider_contact_if_assigned; only
+platform_processing is required and program_updates remains optional.

@@ -90,3 +90,16 @@ P1: onboarding & verifikasi sponsor, perjanjian, alokasi vs dana, jurnal seimban
 settlement, review & penayangan iklan, tiket dukungan dan notifikasi; konten: `tests/30_content_media.sql`;
 total 167 assertion).
 Fixture tes hanya ada di database tes itu. Jangan jalankan skrip ini ke project Supabase.
+
+
+## Production migration reconciliation — 2026-12-05
+
+The configured Supabase project records 25 applied migrations. The latest forward migrations are:
+- 20261205110007_session_active_organization
+- 20261205110008_runtime_role_wrappers
+- 20261205130000_revoke_public_rls_trigger_execute
+
+Verification confirms active_organization_id exists; runtime wrappers are NOLOGIN/NOINHERIT/NOBYPASSRLS;
+anon, authenticated and service_role cannot execute public.rls_auto_enable(). No business data was seeded
+or deleted. smsw_api remains NOLOGIN until its owner-managed password is provisioned using the runbook.
+Railway API lacks SMSW_DATABASE_URL, so a live FastAPI-to-PostgreSQL transaction is not verified.

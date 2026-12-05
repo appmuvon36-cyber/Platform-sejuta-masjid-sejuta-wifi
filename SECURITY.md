@@ -124,15 +124,35 @@ Diterapkan di Next.js (`apps/web`) dan FastAPI (`apps/api`):
   dan scan container ditambahkan saat image deploy dibuat (Fase 12).
 - Lockfile wajib di-commit (`bun.lock`, `uv.lock`).
 
-## 13. Status penerapan (5 Desember 2026)
+## 13. Status penerapan — audit 5 Desember 2026
 
-| Kontrol | Status |
-|---|---|
-| Secret scanning di CI | Ada (gitleaks, `.github/workflows/ci.yml`) |
-| Konfigurasi Firebase dari env, bukan file ter-commit | Ada; API key lama masih ada di riwayat git dan perlu dibatasi/di-rotate di Google Cloud |
-| Autentikasi nyata, RBAC, audit | Belum — Fase 01–02 |
-| CSP/HSTS/security headers | Belum — dikerjakan bersama kerangka FastAPI dan Next.js |
-| Rate limit, CSRF, CORS allow-list | Belum — kerangka FastAPI |
-| RLS Supabase | Belum — migrasi Fase 01 |
-| Login palsu dan data seed di `apps/web` | Masih ada; lihat inventaris AGENTS.md §9 |
-| `app/api/ai/*` dan `app/api/workspace/*` | Belum ada rate limit; meneruskan pesan error upstream |
+| Kontrol | Status aktual | Bukti / batasan |
+|---|---|---|
+| Secret scanning | Implemented | Gitleaks CI run 47522117980 SUCCESS |
+| JWT/JWKS verification | Implemented in code/tests | Live Supabase Auth session belum diuji; belum ada Auth user |
+| HttpOnly cookies, session revocation, CSRF, Origin | Implemented in code/tests | Production API belum live |
+| RBAC, MFA, active organization context | Implemented in API/database | Migrations 110007/110008 applied; runtime DB login belum aktif |
+| RLS | Enabled on 81/81 domain tables | FORCE RLS 0/81; runtime role must remain non-owner/NOBYPASSRLS |
+| SECURITY DEFINER event-trigger execute | Hardened | anon/authenticated/service_role EXECUTE=false; Security Advisor WARN cleared |
+| SQL injection prevention | Implemented in code/tests | Parameterized psycopg queries and allow-listed filters |
+| CSP, HSTS, security headers | Implemented in source | Deployed HTTP response headers not yet verified against live API |
+| Rate limiting | Implemented in source/tests | Production runtime behavior not yet verified |
+| SSRF, URL injection, open redirect | Implemented in source/tests | Provider allow-list/configuration remains environment-dependent |
+| Household PII encryption/HMAC | Implemented in source/tests | No real household records exist |
+| Storage access | Partial | Private mosque-documents bucket and public-media bucket exist; Storage policies count 0; API secret key missing, uploads fail closed |
+| Malware scanning/quarantine | Not verified | No worker service exists; do not claim production malware scanning |
+| ISP tenant isolation | Partial | DB active-organization context and API Actor implemented; no live login-role negative test |
+| Audit append-only | Implemented in schema/code | Live privileged workflow not verified |
+| Background outbox processing | Not implemented | Outbox tables exist, but apps/worker and Railway worker service do not |
+| Production runtime | Blocked | API deployment failed because SMSW_DATABASE_URL is absent |
+
+Security Advisor now reports one INFO finding: app.reference_counters has RLS enabled and no direct policy. This is intentionally deny-by-default; access is through approved database functions. There are no remaining WARN findings at this snapshot.
+
+Remaining release blockers:
+1. Provision smsw_api LOGIN password and set SMSW_DATABASE_URL as a Railway secret.
+2. Configure SMSW_SUPABASE_SECRET_KEY if uploads/signed downloads are required.
+3. Deploy API and verify health, readiness and a real transaction.
+4. Provision the first Auth user and security_admin bootstrap with TOTP MFA.
+5. Execute live RLS/authorization positive and negative tests.
+6. Implement a durable worker before claiming outbox, notification or scheduled workflows are operational.
+7. Verify GitHub branch protection/required checks; the current GitHub connector returns 403 for the branch-protection endpoint.

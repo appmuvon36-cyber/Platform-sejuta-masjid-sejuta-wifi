@@ -22,3 +22,17 @@ menjadi prasyarat.
 - `adr/` — Architecture Decision Records.
 - `design-references/` — tangkapan layar dan mockup referensi visual dari ekspor
   Google AI Studio. Bukan aset aplikasi; tidak disajikan ke publik.
+
+
+## Audit and integration evidence (2026-12-05)
+
+- [Repository audit](audit/REPOSITORY_AUDIT.md)
+- [Supabase audit](audit/SUPABASE_AUDIT.md)
+- [Feature implementation matrix](audit/FEATURE_IMPLEMENTATION_MATRIX.md)
+- [Frontend/backend mapping](integration/FRONTEND_BACKEND_MAPPING.md)
+- [Database/API mapping](integration/DATABASE_API_MAPPING.md)
+- [Workflow integration matrix](integration/WORKFLOW_INTEGRATION_MATRIX.md)
+- [Implementation progress](implementation/IMPLEMENTATION_PROGRESS.md)
+- [Integration test report](testing/INTEGRATION_TEST_REPORT.md)
+- [Security verification report](security/SECURITY_VERIFICATION_REPORT.md)
+- [Production readiness report](release/PRODUCTION_READINESS_REPORT.md)
