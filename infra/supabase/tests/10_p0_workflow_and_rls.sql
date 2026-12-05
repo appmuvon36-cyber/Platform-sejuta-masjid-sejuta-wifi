@@ -1,0 +1,604 @@
+-- P0 database test: workflows, invariants and RLS allow/deny under the real
+-- runtime role (api_runtime), following RBAC_PERMISSION_MATRIX_v1.1 §10 and
+-- DATABASE_SCHEMA_v1.1 §26.
+--
+-- Fixtures below exist only inside this disposable test database. They are
+-- never loaded into a Supabase project. Run with infra/supabase/tests/run.sh.
+
+\set ON_ERROR_STOP 1
+\set QUIET 1
+\o /dev/null
+
+-- ---------------------------------------------------------------------------
+-- Test helpers
+-- ---------------------------------------------------------------------------
+create schema tests;
+grant usage on schema tests to api_runtime, worker_runtime;
+
+create function tests.login(p_profile uuid) returns void language sql as $$
+  select set_config('request.jwt.claims',
+                    case when p_profile is null then '' else json_build_object('sub', p_profile)::text end, false),
+         set_config('request.id', 'test-' || gen_random_uuid(), false),
+         set_config('app.reason_code', '', false)
+$$;
+
+create function tests.ok(p_cond boolean, p_msg text) returns void language plpgsql as $$
+begin
+  if p_cond is distinct from true then
+    raise exception 'ASSERTION FAILED: %', p_msg;
+  end if;
+  raise notice 'ok - %', p_msg;
+end $$;
+
+create function tests.fails(p_sql text, p_fragment text, p_msg text) returns void language plpgsql as $$
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    if position(p_fragment in sqlerrm) = 0 then
+      raise exception 'ASSERTION FAILED: % (expected "%", got "%")', p_msg, p_fragment, sqlerrm;
+    end if;
+    raise notice 'ok - % (%)', p_msg, p_fragment;
+    return;
+  end;
+  raise exception 'ASSERTION FAILED: % (statement succeeded)', p_msg;
+end $$;
+
+create function tests.count(p_sql text) returns bigint language plpgsql as $$
+declare v bigint;
+begin
+  execute 'select count(*) from (' || p_sql || ') q' into v;
+  return v;
+end $$;
+
+grant execute on all functions in schema tests to api_runtime, worker_runtime;
+create table tests.ids (k text primary key, v uuid not null);
+grant select, insert, update on tests.ids to api_runtime;
+create function tests.id(p_k text) returns uuid language sql stable as $$ select v from tests.ids where k = p_k $$;
+create function tests.put(p_k text, p_v uuid) returns void language sql as $$
+  insert into tests.ids values (p_k, p_v) on conflict (k) do update set v = excluded.v $$;
+grant execute on function tests.id(text), tests.put(text, uuid) to api_runtime;
+
+-- ---------------------------------------------------------------------------
+-- Fixture: users, platform role bootstrap, administrative codes
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, email)
+select ('00000000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid, k || '@test.invalid'
+from (values (1, 'u_mosque_a'), (2, 'u_mosque_b'), (3, 'campaign_op'), (4, 'alloc_op'), (5, 'partner_op'),
+             (6, 'service_verifier'), (7, 'service_activator'), (8, 'privacy'), (9, 'identity'),
+             (10, 'security'), (11, 'isp_a_admin'), (12, 'isp_a_op'), (13, 'isp_b_admin'), (14, 'isp_b_op'),
+             (15, 'platform_admin'), (16, 'household_user')) v(n, k);
+
+do $$
+declare k text; n int := 0;
+begin
+  foreach k in array array['u_mosque_a', 'u_mosque_b', 'campaign_op', 'alloc_op', 'partner_op', 'service_verifier',
+                           'service_activator', 'privacy', 'identity', 'security', 'isp_a_admin', 'isp_a_op',
+                           'isp_b_admin', 'isp_b_op', 'platform_admin', 'household_user'] loop
+    n := n + 1;
+    perform tests.put(k, ('00000000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid);
+  end loop;
+end $$;
+
+select tests.ok((select count(*) from app.profiles) = 16, 'auth trigger provisions a profile per user');
+
+insert into app.role_assignments (profile_id, role_id, scope_type, grant_channel, reason)
+select tests.id(u), r.id, 'platform', 'bootstrap', 'test bootstrap'
+from (values ('campaign_op', 'campaign_operator'), ('alloc_op', 'allocation_operator'),
+             ('partner_op', 'partner_operator'), ('service_verifier', 'service_operator'),
+             ('service_activator', 'service_operator'), ('privacy', 'privacy_officer'),
+             ('identity', 'identity_admin'), ('security', 'security_admin'),
+             ('platform_admin', 'platform_admin')) a(u, rk)
+join app.roles r on r.key = a.rk;
+
+insert into app.provinces values ('32', 'Test Province', 'test-fixture', 't1');
+insert into app.cities values ('32.01', '32', 'Test City', 'test-fixture', 't1');
+insert into app.districts values ('32.01.01', '32.01', 'Test District', 'test-fixture', 't1'),
+                                 ('32.01.02', '32.01', 'Other District', 'test-fixture', 't1');
+insert into app.villages values ('32.01.01.2001', '32.01.01', 'Test Village', 'test-fixture', 't1'),
+                                ('32.01.02.2001', '32.01.02', 'Other Village', 'test-fixture', 't1');
+
+-- ---------------------------------------------------------------------------
+-- Supabase client roles have no access
+-- ---------------------------------------------------------------------------
+select tests.ok(not has_table_privilege('anon', 'app.profiles', 'select')
+                and not has_table_privilege('authenticated', 'household.household_contacts', 'select')
+                and not has_schema_privilege('anon', 'household', 'usage'),
+                'anon/authenticated cannot reach business schemas');
+
+-- ---------------------------------------------------------------------------
+-- Region (platform admin)
+-- ---------------------------------------------------------------------------
+select tests.login(tests.id('platform_admin'));
+set role api_runtime;
+with x as (
+  insert into app.regions (code, name, status, published_at) values ('test-region', 'Test Region', 'published', now())
+  returning id)
+select tests.put('region', id) from x;
+insert into app.region_areas (region_id, province_code, city_code) values (tests.id('region'), '32', '32.01');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Mosque registration and verification
+-- ---------------------------------------------------------------------------
+select tests.login(tests.id('u_mosque_a'));
+set role api_runtime;
+select tests.put('org_a', app.register_organization('mosque', 'Yayasan Masjid A', 'Masjid A'));
+with x as (
+  insert into app.addresses (subject_type, province_code, city_code, district_code, village_code, address_line,
+                             latitude, longitude, location_precision, created_by)
+  values ('organization', '32', '32.01', '32.01.01', '32.01.01.2001', 'Jl. Uji 1', -6.5, 106.8, 'exact',
+          tests.id('u_mosque_a'))
+  returning id)
+select tests.put('addr_a', id) from x;
+with x as (
+  insert into mosque.mosques (organization_id, slug, name, address_id)
+  values (tests.id('org_a'), 'masjid-a', 'Masjid A', tests.id('addr_a'))
+  returning id)
+select tests.put('mosque_a', id) from x;
+select tests.fails($$update mosque.mosques set verification_status = 'verified' where id = tests.id('mosque_a')$$,
+                   'INVALID_STATE_TRANSITION', 'mosque cannot jump draft -> verified');
+update mosque.mosques set verification_status = 'submitted' where id = tests.id('mosque_a');
+reset role;
+
+select tests.login(tests.id('u_mosque_b'));
+set role api_runtime;
+select tests.put('org_b', app.register_organization('mosque', 'Yayasan Masjid B', 'Masjid B'));
+select tests.ok(tests.count('select 1 from mosque.mosques where id = tests.id(''mosque_a'')') = 0,
+                'Mosque B cannot read unpublished Mosque A');
+select tests.ok(tests.count('select 1 from app.organizations where id = tests.id(''org_a'')') = 0,
+                'Mosque B cannot read Mosque A organization');
+reset role;
+
+select tests.login(tests.id('campaign_op'));
+set role api_runtime;
+update mosque.mosques set region_id = tests.id('region') where id = tests.id('mosque_a');
+update mosque.mosques set verification_status = 'under_review' where id = tests.id('mosque_a');
+update mosque.mosques set verification_status = 'verified' where id = tests.id('mosque_a');
+update mosque.mosques set public_visibility = true where id = tests.id('mosque_a');
+reset role;
+select tests.ok((select status from app.organizations where id = tests.id('org_a')) = 'approved',
+                'verified mosque approves its organization');
+
+-- ---------------------------------------------------------------------------
+-- Campaign lifecycle
+-- ---------------------------------------------------------------------------
+select tests.login(tests.id('u_mosque_a'));
+set role api_runtime;
+with x as (
+  insert into campaign.campaigns (mosque_id, slug, title, summary, target_interest_count, created_by)
+  values (tests.id('mosque_a'), 'wifi-masjid-a', 'WiFi Masjid A', 'Kampanye minat warga sekitar Masjid A', 2,
+          tests.id('u_mosque_a'))
+  returning id)
+select tests.put('campaign', id) from x;
+insert into campaign.campaign_eligibility_areas (campaign_id, province_code, city_code, district_code)
+values (tests.id('campaign'), '32', '32.01', '32.01.01');
+update campaign.campaigns set status = 'under_review' where id = tests.id('campaign');
+select tests.fails($$update campaign.campaigns set status = 'approved' where id = tests.id('campaign')$$,
+                   'FORBIDDEN', 'mosque admin cannot approve own campaign');
+select tests.fails($$update campaign.campaigns set target_interest_count = 1 where id = tests.id('campaign')$$,
+                   'FORBIDDEN', 'mosque admin cannot edit target after submission');
+reset role;
+
+select tests.login(tests.id('u_mosque_b'));
+set role api_runtime;
+select tests.ok(tests.count('select 1 from campaign.campaigns where id = tests.id(''campaign'')') = 0,
+                'Mosque B cannot read Mosque A campaign');
+reset role;
+
+select tests.login(tests.id('campaign_op'));
+set role api_runtime;
+update campaign.campaigns set status = 'approved' where id = tests.id('campaign');
+update campaign.campaigns set status = 'published' where id = tests.id('campaign');
+select tests.fails($$update campaign.campaigns set status = 'target_reached' where id = tests.id('campaign')$$,
+                   'FORBIDDEN', 'target_reached cannot be set by hand');
+reset role;
+select tests.ok(exists (select 1 from integration.outbox_events where event_type = 'campaign.published'
+                        and aggregate_id = tests.id('campaign')), 'publish writes campaign.published to outbox');
+select tests.ok((select count(*) from campaign.campaign_events where campaign_id = tests.id('campaign')) = 4,
+                'campaign transitions are recorded');
+
+-- ---------------------------------------------------------------------------
+-- Privacy configuration (privacy officer)
+-- ---------------------------------------------------------------------------
+select tests.login(tests.id('privacy'));
+set role api_runtime;
+insert into privacy.processing_purposes (purpose_code, name, description, lawful_basis, required_for_interest)
+values ('program_administration', 'Program administration', 'Process interest for the campaign (test).', 'consent', true),
+       ('isp_lead_sharing', 'Share with assigned ISP', 'Share minimum fields with the assigned ISP (test).', 'consent', false);
+with x as (
+  insert into privacy.consent_notices (notice_code, version, content_snapshot, content_sha256, effective_at)
+  values ('household_interest', '2026-12', repeat('Test notice text. ', 5),
+          encode(sha256(convert_to(repeat('Test notice text. ', 5), 'UTF8')), 'hex'), now() - interval '1 minute')
+  returning id)
+select tests.put('notice', id) from x;
+select tests.fails($$update privacy.consent_notices set content_snapshot = 'changed' where id = tests.id('notice')$$,
+                   'permission denied', 'runtime role cannot edit notice content');
+reset role;
+select tests.fails($$update privacy.consent_notices set content_snapshot = 'changed' where id = tests.id('notice')$$,
+                   'IMMUTABLE_NOTICE', 'consent notice content is immutable even for owner');
+
+-- ---------------------------------------------------------------------------
+-- Public interest submission (anonymous)
+-- ---------------------------------------------------------------------------
+create function tests.submit(p_ref text, p_dedup text, p_district text, p_village text, p_consents jsonb)
+returns uuid language sql as $$
+  select interest_form_id from household.submit_interest(
+    p_campaign_id => tests.id('campaign'),
+    p_public_reference_sha256 => encode(sha256(convert_to(p_ref, 'UTF8')), 'hex'),
+    p_deduplication_key => encode(sha256(convert_to(p_dedup, 'UTF8')), 'hex'),
+    p_key_version => 1::smallint,
+    p_name_ciphertext => '\x01'::bytea,
+    p_phone_ciphertext => '\x02'::bytea,
+    p_phone_hmac => encode(sha256(convert_to('phone-' || p_dedup, 'UTF8')), 'hex'),
+    p_preferred_contact_channel => 'whatsapp',
+    p_province_code => '32', p_city_code => '32.01', p_district_code => p_district, p_village_code => p_village,
+    p_postal_code => '16111',
+    p_address_line_ciphertext => '\x03'::bytea,
+    p_latitude => null, p_longitude => null, p_location_precision => null,
+    p_connectivity_need => 'home_internet',
+    p_notice_id => tests.id('notice'),
+    p_consents => p_consents,
+    p_capture_channel => 'web',
+    p_terms_acknowledged => true)
+$$;
+grant execute on function tests.submit(text, text, text, text, jsonb) to api_runtime;
+
+select tests.login(null);
+set role api_runtime;
+select tests.put('form1', tests.submit('ref-1', 'hh-1', '32.01.01', '32.01.01.2001',
+                                       '{"program_administration": true, "isp_lead_sharing": true}'));
+select tests.put('form2', tests.submit('ref-2', 'hh-2', '32.01.01', '32.01.01.2001',
+                                       '{"program_administration": true, "isp_lead_sharing": false}'));
+select tests.fails($$select tests.submit('ref-3', 'hh-1', '32.01.01', '32.01.01.2001', '{"program_administration": true}')$$,
+                   'DUPLICATE_INTEREST', 'duplicate household interest is rejected');
+select tests.fails($$select tests.submit('ref-4', 'hh-4', '32.01.01', '32.01.01.2001', '{"isp_lead_sharing": true}')$$,
+                   'CONSENT_REQUIRED', 'required consent is enforced');
+select tests.fails($$select tests.submit('ref-5', 'hh-5', '32.01.02', '32.01.02.2001', '{"program_administration": true}')$$,
+                   'LOCATION_NOT_ELIGIBLE', 'address outside eligibility area is rejected');
+select tests.fails($$select tests.submit('ref-6', 'hh-6', '32.01.01', '32.01.01.2001', '{"marketing": true}')$$,
+                   'unknown consent purpose', 'unknown consent purposes are rejected');
+select tests.ok(tests.count('select 1 from household.interest_forms') = 0, 'anonymous caller cannot list interests');
+select tests.ok(tests.count('select 1 from household.household_contacts') = 0, 'anonymous caller cannot read contacts');
+select tests.ok((select status from household.interest_receipt(encode(sha256(convert_to('ref-1', 'UTF8')), 'hex'))) = 'submitted',
+                'receipt lookup by opaque reference returns status only');
+reset role;
+select tests.ok((select count(*) from privacy.consent_records where interest_form_id = tests.id('form1')) = 2
+                and (select count(*) from privacy.consent_records where interest_form_id = tests.id('form2')) = 1,
+                'consent evidence stored per granted purpose');
+
+-- Mosque sees aggregates only
+select tests.login(tests.id('u_mosque_a'));
+set role api_runtime;
+select tests.ok(tests.count('select 1 from household.interest_forms') = 0, 'mosque admin cannot read household records');
+select tests.ok(tests.count('select 1 from household.households') = 0, 'mosque admin cannot read households');
+reset role;
+
+-- Validation drives the derived counter and target_reached
+select tests.login(tests.id('campaign_op'));
+set role api_runtime;
+update household.interest_forms set status = 'valid' where id = tests.id('form1');
+select tests.ok((select status from campaign.campaigns where id = tests.id('campaign')) = 'published',
+                'one valid interest does not reach target 2');
+update household.interest_forms set status = 'valid' where id = tests.id('form2');
+reset role;
+select tests.ok((select status from campaign.campaigns where id = tests.id('campaign')) = 'target_reached',
+                'target reached automatically at the valid count');
+select tests.ok((select valid_interest_count from analytics.v_campaign_progress_public
+                 where campaign_id = tests.id('campaign')) = 2, 'public progress view shows the real count');
+select tests.ok(exists (select 1 from integration.outbox_events where event_type = 'campaign.target_reached'),
+                'target reached writes outbox event');
+select tests.ok(not exists (select 1 from campaign.reconcile_progress()), 'no counter drift');
+
+-- ---------------------------------------------------------------------------
+-- ISP onboarding
+-- ---------------------------------------------------------------------------
+create function tests.onboard_isp(p_admin text, p_name text, p_code text) returns uuid language plpgsql as $$
+declare v_org uuid; v_partner uuid;
+begin
+  perform tests.login(tests.id(p_admin));
+  set local role api_runtime;
+  v_org := app.register_organization('isp', p_name || ' PT', p_name);
+  insert into partner.isp_partners (organization_id) values (v_org) returning id into v_partner;
+  update partner.isp_partners set application_status = 'submitted' where id = v_partner;
+  reset role;
+  perform tests.login(tests.id('partner_op'));
+  set local role api_runtime;
+  update partner.isp_partners set application_status = 'under_review' where id = v_partner;
+  update partner.isp_partners set application_status = 'approved', partner_code = p_code where id = v_partner;
+  update partner.isp_partners set operational_status = 'active' where id = v_partner;
+  reset role;
+  return v_partner;
+end $$;
+
+-- Applicant cannot approve itself.
+select tests.login(tests.id('isp_a_admin'));
+set role api_runtime;
+select tests.put('org_isp_probe', app.register_organization('isp', 'Probe ISP PT', 'Probe ISP'));
+with x as (
+  insert into partner.isp_partners (organization_id) values (tests.id('org_isp_probe'))
+  returning id)
+select tests.put('isp_probe', id) from x;
+update partner.isp_partners set application_status = 'submitted' where id = tests.id('isp_probe');
+select tests.fails($$update partner.isp_partners set application_status = 'under_review' where id = tests.id('isp_probe')$$,
+                   'FORBIDDEN', 'ISP applicant cannot move own application to review');
+reset role;
+
+select tests.put('isp_a', tests.onboard_isp('isp_a_admin', 'ISP A', 'ISPA'));
+select tests.put('isp_b', tests.onboard_isp('isp_b_admin', 'ISP B', 'ISPB'));
+select tests.ok((select r.key from app.organization_members om join app.roles r on r.id = om.role_id
+                 join partner.isp_partners p on p.organization_id = om.organization_id
+                 where p.id = tests.id('isp_a') and om.profile_id = tests.id('isp_a_admin')) = 'isp_admin',
+                'approved applicant becomes isp_admin');
+
+-- Identity admin adds operators.
+select tests.put('org_isp_a', (select organization_id from partner.isp_partners where id = tests.id('isp_a')));
+select tests.put('org_isp_b', (select organization_id from partner.isp_partners where id = tests.id('isp_b')));
+select tests.put('role_isp_operator', (select id from app.roles where key = 'isp_operator'));
+select tests.login(tests.id('identity'));
+set role api_runtime;
+insert into app.organization_members (organization_id, profile_id, role_id, status, activated_at)
+values (tests.id('org_isp_a'), tests.id('isp_a_op'), tests.id('role_isp_operator'), 'active', now()),
+       (tests.id('org_isp_b'), tests.id('isp_b_op'), tests.id('role_isp_operator'), 'active', now());
+select tests.fails($$insert into app.role_assignments (profile_id, role_id, scope_type, granted_by, approved_by, reason)
+                     select tests.id('identity'), id, 'platform', tests.id('identity'), tests.id('security'), 'self elevation'
+                     from app.roles where key = 'platform_admin'$$,
+                   'violates', 'identity admin cannot grant a role to themselves');
+reset role;
+
+-- Packages: ISP drafts, platform verifies.
+select tests.login(tests.id('isp_b_admin'));
+set role api_runtime;
+with x as (
+  insert into partner.isp_packages (isp_partner_id, package_code, name, download_speed_mbps, upload_speed_mbps, monthly_price)
+  values (tests.id('isp_b'), 'MSJ-50', 'Masjid 50', 50, 20, 0)
+  returning id)
+select tests.put('pkg_b', id) from x;
+select tests.fails($$update partner.isp_packages set verified_by_platform = true where id = tests.id('pkg_b')$$,
+                   'FORBIDDEN', 'ISP cannot verify its own package');
+reset role;
+select tests.login(tests.id('partner_op'));
+set role api_runtime;
+update partner.isp_packages set verified_by_platform = true where id = tests.id('pkg_b');
+update partner.isp_packages set availability_status = 'available' where id = tests.id('pkg_b');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Allocation, jobs and ISP isolation
+-- ---------------------------------------------------------------------------
+select tests.login(tests.id('alloc_op'));
+set role api_runtime;
+with x as (
+  insert into dispatch.isp_assignments (campaign_id, isp_partner_id, assignment_type, allocation_mode, purpose_code,
+                                        selection_rationale, access_expires_at, assigned_by)
+  values (tests.id('campaign'), tests.id('isp_a'), 'household_leads', 'multi_isp', 'isp_lead_sharing',
+          'Only verified provider covering the district (test).', now() + interval '7 days', tests.id('alloc_op'))
+  returning id)
+select tests.put('asg_a', id) from x;
+select tests.fails($$update dispatch.isp_assignments set status = 'approved' where id = tests.id('asg_a')$$,
+                   'SELF_APPROVAL_FORBIDDEN', 'allocation operator cannot approve own assignment');
+update campaign.campaigns set status = 'isp_validation' where id = tests.id('campaign');
+reset role;
+
+select tests.login(tests.id('campaign_op'));
+set role api_runtime;
+update dispatch.isp_assignments set status = 'approved' where id = tests.id('asg_a');
+reset role;
+
+select tests.login(tests.id('alloc_op'));
+set role api_runtime;
+update dispatch.isp_assignments set status = 'active' where id = tests.id('asg_a');
+with x as (
+  insert into dispatch.assignment_leads (assignment_id, interest_form_id) values (tests.id('asg_a'), tests.id('form1'))
+  returning id)
+select tests.put('lead1', id) from x;
+with x as (
+  insert into dispatch.assignment_leads (assignment_id, interest_form_id) values (tests.id('asg_a'), tests.id('form2'))
+  returning id)
+select tests.put('lead2', id) from x;
+with x as (
+  insert into dispatch.service_jobs (assignment_id, isp_partner_id, job_type, assignment_lead_id, access_expires_at, created_by)
+  values (tests.id('asg_a'), tests.id('isp_b'), 'customer_contact', tests.id('lead1'), now() + interval '30 days',
+          tests.id('alloc_op'))
+  returning id)
+select tests.put('job1', id) from x;
+select tests.fails($$insert into dispatch.service_jobs (assignment_id, isp_partner_id, job_type, assignment_lead_id,
+                                                         access_expires_at, created_by)
+                     values (tests.id('asg_a'), tests.id('isp_a'), 'customer_contact', tests.id('lead2'),
+                             now() + interval '3 days', tests.id('alloc_op'))$$,
+                   'CONSENT_MISSING', 'no ISP job without provider-sharing consent');
+reset role;
+select tests.ok((select isp_partner_id from dispatch.service_jobs where id = tests.id('job1')) = tests.id('isp_a'),
+                'job provider id comes from the assignment, not the client');
+select tests.ok((select access_expires_at from dispatch.service_jobs where id = tests.id('job1'))
+                <= (select access_expires_at from dispatch.isp_assignments where id = tests.id('asg_a')),
+                'job access is capped by assignment access');
+select tests.ok((select status from household.interest_forms where id = tests.id('form1')) = 'referred',
+                'assigned lead becomes referred');
+
+select tests.login(tests.id('isp_a_op'));
+set role api_runtime;
+select tests.ok(tests.count('select 1 from dispatch.service_jobs') = 1, 'ISP A operator sees its assigned job');
+select tests.ok(tests.count('select 1 from household.household_contacts') = 1, 'ISP A sees the assigned household contact only');
+select tests.ok(tests.count('select 1 from household.interest_forms') = 1, 'ISP A sees only the assigned interest');
+select tests.ok(tests.count('select 1 from app.addresses where subject_type = ''household''') = 1,
+                'ISP A sees only the assigned household address');
+select tests.fails($$update dispatch.service_jobs set status = 'verified' where id = tests.id('job1')$$,
+                   'INVALID_STATE_TRANSITION', 'ISP cannot jump to verified');
+update dispatch.service_jobs set status = 'accepted' where id = tests.id('job1');
+select tests.fails($$insert into dispatch.service_jobs (assignment_id, isp_partner_id, job_type, assignment_lead_id,
+                                                         access_expires_at, created_by)
+                     values (tests.id('asg_a'), tests.id('isp_a'), 'customer_contact', tests.id('lead1'),
+                             now() + interval '1 day', tests.id('isp_a_op'))$$,
+                   'row-level security', 'ISP cannot create or self-assign jobs');
+select tests.fails($$update dispatch.isp_assignments set isp_partner_id = tests.id('isp_b') where id = tests.id('asg_a')$$,
+                   'permission denied', 'ISP cannot change assignment provider');
+select tests.ok((select status from dispatch.service_jobs where id = tests.id('job1')) = 'accepted',
+                'ISP accepts its own job');
+reset role;
+
+select tests.login(tests.id('isp_b_op'));
+set role api_runtime;
+select tests.ok(tests.count('select 1 from dispatch.service_jobs') = 0, 'ISP B cannot list ISP A jobs');
+select tests.ok(tests.count('select 1 from dispatch.service_jobs where id = tests.id(''job1'')') = 0,
+                'ISP B cannot read ISP A job by guessed id');
+select tests.ok(tests.count('select 1 from household.household_contacts') = 0, 'ISP B cannot read any household contact');
+reset role;
+
+select tests.login(tests.id('alloc_op'));
+set role api_runtime;
+select tests.ok(tests.count('select 1 from household.household_contacts') = 0,
+                'allocation operator has no default access to household contacts');
+reset role;
+
+-- Suspension immediately removes ISP A access.
+select tests.login(tests.id('partner_op'));
+set role api_runtime;
+update partner.isp_partners set application_status = 'suspended' where id = tests.id('isp_a');
+reset role;
+select tests.ok((select status from dispatch.isp_assignments where id = tests.id('asg_a')) = 'revoked',
+                'suspension revokes assignments');
+select tests.ok((select status from dispatch.service_jobs where id = tests.id('job1')) = 'cancelled',
+                'suspension cancels open jobs');
+select tests.ok(not exists (select 1 from privacy.data_access_grants where status = 'active'),
+                'suspension revokes data grants');
+select tests.login(tests.id('isp_a_op'));
+set role api_runtime;
+select tests.ok(tests.count('select 1 from dispatch.service_jobs') = 0
+                and tests.count('select 1 from household.household_contacts') = 0,
+                'suspended ISP loses access immediately');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Mosque installation, independent verification and activation
+-- ---------------------------------------------------------------------------
+select tests.login(tests.id('alloc_op'));
+set role api_runtime;
+with x as (
+  insert into dispatch.isp_assignments (campaign_id, isp_partner_id, assignment_type, allocation_mode, purpose_code,
+                                        selection_rationale, access_expires_at, assigned_by)
+  values (tests.id('campaign'), tests.id('isp_b'), 'mosque_service', 'single_isp', 'program_administration',
+          'Mosque installation by verified provider (test).', now() + interval '30 days', tests.id('alloc_op'))
+  returning id)
+select tests.put('asg_b', id) from x;
+reset role;
+select tests.login(tests.id('campaign_op'));
+set role api_runtime;
+update dispatch.isp_assignments set status = 'approved' where id = tests.id('asg_b');
+reset role;
+select tests.login(tests.id('alloc_op'));
+set role api_runtime;
+update dispatch.isp_assignments set status = 'active' where id = tests.id('asg_b');
+update campaign.campaigns set status = 'installation' where id = tests.id('campaign');
+with x as (
+  insert into dispatch.service_jobs (assignment_id, isp_partner_id, job_type, mosque_id, access_expires_at, created_by)
+  values (tests.id('asg_b'), tests.id('isp_b'), 'mosque_installation', tests.id('mosque_a'), now() + interval '20 days',
+          tests.id('alloc_op'))
+  returning id)
+select tests.put('job_m', id) from x;
+reset role;
+
+select tests.login(tests.id('isp_b_op'));
+set role api_runtime;
+update dispatch.service_jobs set status = 'accepted' where id = tests.id('job_m');
+update dispatch.service_jobs set status = 'in_progress' where id = tests.id('job_m');
+with x as (
+  insert into dispatch.job_evidence (job_id, evidence_type, storage_bucket, storage_object_path, mime_type,
+                                     file_size_bytes, checksum_sha256, uploaded_by)
+  values (tests.id('job_m'), 'installation_photo', 'job-evidence', 'jobs/test/photo.jpg', 'image/jpeg', 1024,
+          repeat('a', 64), tests.id('isp_b_op'))
+  returning id)
+select tests.put('evidence', id) from x;
+select tests.fails($$update dispatch.service_jobs set status = 'completion_submitted' where id = tests.id('job_m')$$,
+                   'EVIDENCE_REQUIRED', 'completion needs malware-clean evidence');
+reset role;
+update dispatch.job_evidence set scan_status = 'clean' where id = tests.id('evidence');  -- scanner result
+select tests.login(tests.id('isp_b_op'));
+set role api_runtime;
+update dispatch.service_jobs set status = 'completion_submitted' where id = tests.id('job_m');
+select tests.fails($$update dispatch.service_jobs set status = 'verified' where id = tests.id('job_m')$$,
+                   'FORBIDDEN', 'ISP cannot verify its own completion');
+reset role;
+
+select tests.login(tests.id('service_verifier'));
+set role api_runtime;
+update dispatch.job_evidence set review_status = 'approved', reviewed_by = tests.id('service_verifier'), reviewed_at = now()
+ where id = tests.id('evidence');
+update dispatch.service_jobs set status = 'verified' where id = tests.id('job_m');
+with x as (
+  insert into service.mosque_wifi_services (mosque_id, campaign_id, isp_partner_id, assignment_id, package_id,
+                                            package_snapshot, created_by)
+  values (tests.id('mosque_a'), tests.id('campaign'), tests.id('isp_b'), tests.id('asg_b'), tests.id('pkg_b'),
+          '{"forged": true}', tests.id('service_verifier'))
+  returning id)
+select tests.put('svc', id) from x;
+select tests.fails($$update service.mosque_wifi_services set service_status = 'contracted' where id = tests.id('svc')$$,
+                   'AGREEMENT_OR_FUNDING_REQUIRED', 'contracting needs an agreement or funding reference');
+update service.mosque_wifi_services set contract_reference = 'CTR-TEST-1', service_status = 'contracted' where id = tests.id('svc');
+update service.mosque_wifi_services set service_status = 'scheduled' where id = tests.id('svc');
+update service.mosque_wifi_services set service_status = 'installed' where id = tests.id('svc');
+update service.mosque_wifi_services set installation_job_id = tests.id('job_m'), service_status = 'activation_pending'
+ where id = tests.id('svc');
+select tests.fails($$update service.mosque_wifi_services set service_status = 'active' where id = tests.id('svc')$$,
+                   'INDEPENDENT_VERIFICATION_REQUIRED', 'verifier cannot also activate');
+reset role;
+select tests.ok((select package_snapshot ->> 'package_code' from service.mosque_wifi_services where id = tests.id('svc')) = 'MSJ-50'
+                and not ((select package_snapshot from service.mosque_wifi_services where id = tests.id('svc')) ? 'forged'),
+                'package snapshot is taken by the database');
+
+select tests.login(tests.id('service_activator'));
+set role api_runtime;
+update service.mosque_wifi_services set service_status = 'active' where id = tests.id('svc');
+reset role;
+select tests.ok((select service_end_at = service.benefit_end(activated_at, 12) and service_start_at = activated_at
+                 from service.mosque_wifi_services where id = tests.id('svc')),
+                '12-month benefit starts at verified activation');
+select tests.ok(service.benefit_end('2027-01-31 00:00+00', 1) = '2027-02-28 00:00+00'
+                and service.benefit_end('2028-02-29 00:00+00', 12) = '2029-02-28 00:00+00',
+                'benefit period uses calendar months');
+select tests.ok((select status from campaign.campaigns where id = tests.id('campaign')) = 'active',
+                'activation marks the campaign active');
+
+select tests.login(tests.id('u_mosque_a'));
+set role api_runtime;
+select tests.ok(tests.count('select 1 from service.mosque_wifi_services where mosque_id = tests.id(''mosque_a'')') = 1,
+                'mosque admin reads own service status');
+reset role;
+select tests.login(tests.id('u_mosque_b'));
+set role api_runtime;
+select tests.ok(tests.count('select 1 from service.mosque_wifi_services') = 0, 'other mosque cannot read the service');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Audit, outbox and consent withdrawal
+-- ---------------------------------------------------------------------------
+select tests.fails($$update audit.audit_events set outcome = 'failure'$$, 'APPEND_ONLY', 'audit rows are immutable even for owner');
+select tests.fails($$delete from campaign.campaign_events$$, 'APPEND_ONLY', 'campaign history is append-only');
+select tests.login(tests.id('security'));
+set role api_runtime;
+select tests.fails($$delete from audit.audit_events$$, 'permission denied', 'runtime role has no delete on audit');
+select tests.ok(tests.count('select 1 from audit.audit_events') > 0, 'security admin can read audit events');
+reset role;
+select tests.login(tests.id('isp_b_op'));
+set role api_runtime;
+select tests.ok(tests.count('select 1 from audit.audit_events') = 0, 'ISP operator cannot read audit events');
+select tests.fails($$insert into audit.audit_events (actor_profile_id, action, resource_type, outcome)
+                     values (tests.id('security'), 'test.forge', 'x', 'success')$$,
+                   'row-level security', 'actor cannot be forged in audit events');
+reset role;
+
+select tests.login(null);
+set role worker_runtime;
+select tests.ok((select count(*) from integration.claim_outbox_events('worker-1', 100)) > 0, 'worker claims outbox events');
+reset role;
+select tests.ok(not exists (select 1 from integration.claim_outbox_events('worker-2', 100)),
+                'leased events are not claimed twice');
+
+select tests.login(tests.id('u_mosque_a'));
+set role api_runtime;
+select tests.fails($$select app.register_organization('platform_region', 'X', 'X')$$, 'cannot self-register',
+                   'platform organizations cannot self-register');
+reset role;
+
+\o
+\echo 'ALL P0 DATABASE TESTS PASSED'
