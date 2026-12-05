@@ -68,6 +68,9 @@ def build_services(settings: Settings, http: httpx.AsyncClient) -> Services:
         str(settings.database_url),
         min_size=settings.database_pool_min,
         max_size=settings.database_pool_max,
+        # Production and preview must authenticate as the dedicated NOINHERIT
+        # login. SET LOCAL ROLE then scopes api_runtime to each transaction.
+        expected_login_role="smsw_api" if settings.is_production_like else None,
     )
     jwks = JwksCache(
         settings.jwks_url,

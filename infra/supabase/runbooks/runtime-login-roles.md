@@ -1,9 +1,8 @@
 # Runbook: runtime login roles and first administrator
 
 Run once per environment after the P0 database migrations are applied. Migrations create the group roles
-api_runtime and worker_runtime plus the NOLOGIN wrappers smsw_api and smsw_worker. The application login
-must be a member of only its matching runtime role, use NOINHERIT and NOBYPASSRLS, and switch role inside
-each transaction.
+api_runtime and worker_runtime plus the NOLOGIN wrappers smsw_api and smsw_worker. The API login must be
+a member of api_runtime only, use NOINHERIT and NOBYPASSRLS, and switch role inside each transaction.
 
 Never store passwords in the repository, chat, tickets, SQL history, or logs. Store them only in the
 hosting secret manager.
@@ -41,18 +40,19 @@ Keep smsw_worker NOLOGIN until an actual worker application and Railway worker s
 service is implemented, generate a separate password and apply the corresponding ALTER ROLE statement
 for smsw_worker, then grant worker_runtime. Do not reuse the API credential.
 
-Verify:
+Verify the role and membership:
 
 ~~~sql
-select r.rolname, g.rolname as member_of, r.rolcanlogin, r.rolinherit, r.rolbypassrls
+select r.rolname, g.rolname as member_of, r.rolcanlogin, r.rolinherit,
+       r.rolbypassrls, r.rolconnlimit, r.rolconfig
   from pg_auth_members m
   join pg_roles r on r.oid = m.member
   join pg_roles g on g.oid = m.roleid
- where r.rolname in ('smsw_api', 'smsw_worker');
+ where r.rolname = 'smsw_api' and g.rolname = 'api_runtime';
 ~~~
 
-For the API login, expect smsw_api → api_runtime, rolcanlogin=true, rolinherit=false and rolbypassrls=false.
-The worker wrapper remains NOLOGIN until a worker service is ready.
+Expected: one row; smsw_api → api_runtime; rolcanlogin=true; rolinherit=false;
+rolbypassrls=false; connection limit 40. The worker wrapper remains NOLOGIN until a worker service exists.
 
 ## 3. Configure Railway API secret
 
@@ -66,14 +66,18 @@ SMSW_DATABASE_URL=postgresql://smsw_api.sanjpvhosguvctdktjdr:<PASSWORD_API>@<EXA
 ~~~
 
 Use the same generated password from step 1. Save the value directly in Railway Variables as a secret;
-never send the completed URL in chat or commit it.
+never send the completed URL in chat or commit it. Do not use postgres, service_role, or api_runtime as
+the URL username. Production readiness now verifies session_user=smsw_api and current_user=api_runtime.
 
 If document/media uploads are required, also configure SMSW_SUPABASE_SECRET_KEY as a server-only Railway
 secret. This is optional for API startup; without it upload and signed-download capabilities must remain
 503/unavailable (fail closed). Never expose this key in NEXT_PUBLIC variables.
 
-After setting secrets, redeploy @sejuta/api and verify /api/v1/health/live, readiness and a real transaction
-using the smsw_api login role. Then verify the Web API_ORIGIN points to the live private API endpoint.
+After setting the secret, redeploy @sejuta/api and verify /api/v1/health/live and /api/v1/health/ready.
+The readiness probe verifies the runtime login, active role, and NOBYPASSRLS. Also inspect pg_stat_activity:
+the application_name smsw-api session must show usename smsw_api. Verify a real API transaction and confirm
+its transaction-local current_user is api_runtime and session_user is smsw_api. The Web API_ORIGIN must
+point to the live private API endpoint.
 
 ## 4. First administrator bootstrap — dual control
 

@@ -1,13 +1,9 @@
 """PostgreSQL access through a pooled psycopg connection.
 
-Rules enforced here and by lint (ruff S608):
-* SQL text is always a constant; values are passed as bound parameters.
-* Every unit of work runs in one transaction that first switches to the
-  least-privilege ``api_runtime`` database role and publishes the verified
-  JWT claims and request ID to the session (``set_config(..., true)``), so RLS
-  policies and audit triggers see the real actor. The values are transaction
-  local and disappear on commit/rollback, so pooled connections never leak an
-  actor to another request.
+Every unit of work starts a transaction, switches to the least-privilege
+api_runtime role with SET LOCAL ROLE, and installs verified request context
+transaction-locally. The transaction boundary guarantees role and JWT context
+are reset before a pooled connection can be reused by another request.
 """
 
 from __future__ import annotations
@@ -19,6 +15,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from psycopg import AsyncConnection, OperationalError
+from psycopg.errors import InsufficientPrivilege
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool, PoolTimeout
 
@@ -34,7 +31,15 @@ _UNAVAILABLE_CLASSES = ("08", "53", "57")
 
 
 class Database:
-    def __init__(self, dsn: str, *, min_size: int, max_size: int) -> None:
+    def __init__(
+        self,
+        dsn: str,
+        *,
+        min_size: int,
+        max_size: int,
+        expected_login_role: str | None = None,
+    ) -> None:
+        self._expected_login_role = expected_login_role
         self._pool: AsyncConnectionPool[AsyncConnection[Row]] = AsyncConnectionPool(
             conninfo=dsn,
             min_size=min_size,
@@ -56,14 +61,39 @@ class Database:
     async def close(self) -> None:
         await self._pool.close()
 
+    async def _activate_runtime_role(self, conn: AsyncConnection[Row]) -> None:
+        """Activate and verify the least-privilege role within the current transaction."""
+        await conn.execute("set local role api_runtime")
+        cursor = await conn.execute(
+            "select current_user as current_role, session_user as login_role, "
+            "(select rolbypassrls from pg_catalog.pg_roles "
+            " where rolname = current_user) as bypass_rls"
+        )
+        identity = await cursor.fetchone()
+        valid = bool(
+            identity
+            and identity["current_role"] == "api_runtime"
+            and identity["bypass_rls"] is False
+            and (
+                self._expected_login_role is None
+                or identity["login_role"] == self._expected_login_role
+            )
+        )
+        if not valid:
+            logger.error(
+                "database runtime identity verification failed",
+                extra={"expected_login_role": self._expected_login_role},
+            )
+            raise ServiceUnavailable()
+
     @asynccontextmanager
     async def transaction(
         self, claims: Mapping[str, Any] | None = None
     ) -> AsyncIterator[AsyncConnection[Row]]:
         try:
             async with self._pool.connection() as conn, conn.transaction():
-                # The login role is NOINHERIT; privileges apply only after this.
-                await conn.execute("set local role api_runtime")
+                # smsw_api is NOINHERIT; only the transaction receives api_runtime.
+                await self._activate_runtime_role(conn)
                 await conn.execute(
                     "select set_config('request.jwt.claims', %s, true),"
                     " set_config('request.id', %s, true)",
@@ -72,6 +102,13 @@ class Database:
                 yield conn
         except PoolTimeout as exc:
             logger.error("database unavailable", extra={"error_type": type(exc).__name__})
+            raise ServiceUnavailable() from exc
+        except InsufficientPrivilege as exc:
+            # Includes a login role that is not allowed to SET ROLE api_runtime.
+            logger.error(
+                "database runtime role activation denied",
+                extra={"error_type": type(exc).__name__},
+            )
             raise ServiceUnavailable() from exc
         except OperationalError as exc:
             # Class 55 (object not in prerequisite state) carries domain errors
@@ -83,9 +120,10 @@ class Database:
             raise ServiceUnavailable() from exc
 
     async def ping(self) -> bool:
+        """Readiness probe: require the configured login and runtime identities."""
         try:
-            async with self._pool.connection(timeout=2.0) as conn:
+            async with self.transaction() as conn:
                 await conn.execute("select 1")
             return True
-        except (PoolTimeout, OperationalError):
+        except ServiceUnavailable:
             return False

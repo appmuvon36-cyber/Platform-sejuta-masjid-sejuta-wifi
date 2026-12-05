@@ -19,9 +19,11 @@ sehingga cookie sesi tetap first-party.
 Prasyarat database: migrasi `infra/supabase/migrations` (tabel `app.profiles`,
 `app.organizations`, `app.organization_members`, `app.roles`, `app.permissions`,
 `app.role_permissions`, `app.role_assignments`, `app.user_sessions`,
-`app.rate_limit_counters`, `audit.audit_events`) sudah diterapkan, dan
-`SMSW_DATABASE_URL` memakai login role turunan `api_runtime` (lihat
-`infra/supabase/runbooks/runtime-login-roles.md`, termasuk bootstrap admin pertama).
+`app.rate_limit_counters`, `audit.audit_events`) sudah diterapkan. Production
+dan preview wajib memakai `SMSW_DATABASE_URL` dengan login `smsw_api`; setiap
+transaksi mengaktifkan `api_runtime` melalui `SET LOCAL ROLE`. Identitas koneksi
+diverifikasi sebelum query bisnis dijalankan. Lihat
+`infra/supabase/runbooks/runtime-login-roles.md`.
 
 Project Supabase harus memakai **JWT signing key asimetris** (ES256/RS256,
 default project baru). Token HS256 ditolak.
@@ -85,21 +87,22 @@ POST agar method GET tetap bebas efek samping.
   `session_id`, `role=authenticated`), cache kunci dengan refresh terbatas.
 - **Sesi:** cookie `__Secure-smsw-at` (HttpOnly, SameSite=Lax, path `/api/v1`),
   `__Secure-smsw-rt` (HttpOnly, SameSite=Strict, path refresh), metadata di
-  `app.user_sessions`; sesi yang dicabut langsung ditolak. Refresh 12 jam untuk
-  role privileged, 7 hari untuk lainnya.
+  `app.user_sessions`; sesi yang dicabut langsung ditolak.
 - **MFA:** permission dari role `requires_mfa` baru efektif pada token `aal2`;
   `require_recent_mfa` untuk step-up aksi sensitif.
-- **Otorisasi:** deny-by-default dari grant eksplisit (keanggotaan organisasi
-  aktif pada organisasi `approved`, atau penugasan platform/wilayah yang belum
-  dicabut/kedaluwarsa). Penolakan diaudit.
+- **Otorisasi:** deny-by-default dari grant eksplisit. Penolakan diaudit.
 - **CSRF:** cek `Origin` + token double-submit bertanda tangan HMAC yang terikat
   `session_id` untuk request cookie yang mengubah state.
 - **Header:** CSP `default-src 'none'`, HSTS (preview/production), nosniff,
   `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`.
 - **Input:** Pydantic `extra="forbid"`, batas panjang/pola, body maks 1 MiB,
   hanya `application/json`, TrustedHost, `X-Request-ID` disanitasi.
-- **SQL:** teks SQL konstan + bind parameter (ruff `S608`), klaim JWT dan request
-  ID dipasang per transaksi (`set_config(..., true)`) untuk RLS dan trigger audit.
+- **SQL:** teks SQL konstan + bind parameter (ruff `S608`); klaim JWT dan request
+  ID dipasang transaction-local untuk RLS dan trigger audit.
+- **Database runtime:** production memverifikasi `session_user = smsw_api`,
+  `current_user = api_runtime`, dan `rolbypassrls = false` pada setiap transaksi.
+  `SET LOCAL ROLE` serta `set_config(..., true)` di-reset pada commit/rollback;
+  readiness menjalankan pemeriksaan identitas yang sama.
 - **URL:** `redirect_to` hanya path relatif aplikasi; URL keluar ke Supabase
   dibangun dari konfigurasi + UUID tervalidasi (anti SSRF/URL injection).
 - **Rate limit:** fixed-window bersama di Postgres dengan kunci HMAC, gagal
@@ -111,9 +114,10 @@ POST agar method GET tetap bebas efek samping.
 
 `Dockerfile` (dibangun dari `apps/api`) menjalankan uvicorn sebagai user non-root
 tanpa header server dan tanpa proxy header (alamat klien dihitung aplikasi dari
-`SMSW_TRUSTED_PROXY_COUNT`). Healthcheck memakai `/api/v1/health/live`; arahkan
-readiness platform ke `/api/v1/health/ready`. Semua konfigurasi dari env
-`SMSW_*` (lihat `.env.example`); login database mengikuti
+`SMSW_TRUSTED_PROXY_COUNT`). Healthcheck Railway tetap memakai
+`/api/v1/health/live`; readiness aplikasi menggunakan
+`/api/v1/health/ready`. Semua konfigurasi dari env `SMSW_*` (lihat
+`.env.example`); login database mengikuti
 `infra/supabase/runbooks/runtime-login-roles.md`.
 
 ## Pengujian dan kontrak
