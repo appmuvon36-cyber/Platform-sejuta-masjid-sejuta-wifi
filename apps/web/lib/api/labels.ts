@@ -112,3 +112,10 @@ export function todayIso(): string {
   const offset = now.getTimezoneOffset() * 60_000;
   return new Date(now.getTime() - offset).toISOString().slice(0, 10);
 }
+
+/** A rupiah amount typed by a person ("1.500.000" or "1500000,50") as an API decimal string. */
+export function parseRupiahInput(text: string): string {
+  const cleaned = text.replace(/[^0-9,]/g, '');
+  const [whole, cents = ''] = cleaned.split(',');
+  return cents ? `${whole}.${cents.slice(0, 2)}` : whole;
+}

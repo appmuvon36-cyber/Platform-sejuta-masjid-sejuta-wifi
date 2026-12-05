@@ -86,6 +86,10 @@ export function createAdvertiser(body: AdvertiserInput): Promise<AdvertiserView>
   return apiRequest(`${INVENTORY}/advertisers`, { method: 'POST', body });
 }
 
+export function updateAdvertiser(advertiserId: string, body: AdvertiserInput): Promise<AdvertiserView> {
+  return apiRequest(`${INVENTORY}/advertisers/${id(advertiserId)}`, { method: 'PUT', body });
+}
+
 export function verifyAdvertiser(advertiserId: string, body: AdvertiserVerification): Promise<AdvertiserView> {
   return apiRequest(`${INVENTORY}/advertisers/${id(advertiserId)}/verification`, { method: 'POST', body });
 }
