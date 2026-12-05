@@ -413,7 +413,7 @@ async def list_provider_candidates(
     cursor = await conn.execute(
         """
         with campaign_context as (
-            select c.id, c.status
+            select c.id, c.status, c.mosque_id
               from campaign.campaigns c
              where c.id = %s
         ),
@@ -424,9 +424,7 @@ async def list_provider_candidates(
             union all
             select a.province_code, a.city_code, a.district_code, a.village_code
               from campaign_context c
-              join mosque.mosques m on m.id = (
-                  select campaign.mosque_id from campaign.campaigns campaign where campaign.id = c.id
-              )
+              join mosque.mosques m on m.id = c.mosque_id
               join app.addresses a on a.id = m.address_id
              where not exists (
                  select 1 from campaign.campaign_eligibility_areas ea where ea.campaign_id = c.id
@@ -449,7 +447,26 @@ async def list_provider_candidates(
                pkg.installation_fee,
                pkg.currency,
                contract.id as contract_id,
-               (contract.sla_reference is not null) as sla_reference_available
+               (contract.sla_reference is not null) as sla_reference_available,
+               contract.minimum_uptime_percentage,
+               contract.max_response_time_p95_minutes,
+               contract.max_restoration_time_p95_minutes,
+               contract.minimum_jobs_within_sla_percentage,
+               capacity.id as capacity_record_id,
+               capacity.max_concurrent_installations,
+               capacity.average_installation_lead_days,
+               coalesce(active_jobs.count, 0)::integer as active_installation_jobs,
+               (capacity.evidence_document_id is not null) as capacity_evidence_available,
+               sla.id as sla_metric_id,
+               sla.uptime_percentage,
+               sla.response_time_p95_minutes,
+               sla.restoration_time_p95_minutes,
+               case when sla.jobs_total > 0
+                    then (sla.jobs_within_sla::numeric * 100 / sla.jobs_total)
+                    else null end as jobs_within_sla_percentage,
+               (sla.evidence_document_id is not null) as sla_evidence_available,
+               coi.status as conflict_disclosure_status,
+               coi.valid_until as conflict_disclosure_valid_until
           from campaign_context context
           join campaign_scope area on true
           join partner.isp_coverage_zones z
@@ -475,13 +492,54 @@ async def list_provider_candidates(
            and contract.status = 'active'
            and contract.start_date <= current_date
            and (contract.end_date is null or contract.end_date >= current_date)
+          left join lateral (
+            select cap.*
+              from partner.isp_capacity_records cap
+              join partner.isp_partner_documents evidence
+                on evidence.id = cap.evidence_document_id
+               and evidence.scan_status = 'clean'
+               and evidence.review_status = 'approved'
+             where cap.isp_partner_id = p.id
+               and cap.coverage_zone_id = z.id
+               and cap.status = 'verified'
+               and cap.period_start <= current_date
+               and cap.period_end >= current_date
+             order by cap.verified_at desc, cap.id
+             limit 1
+          ) capacity on true
+          left join lateral (
+            select metric.*
+              from partner.isp_sla_metrics metric
+              join partner.isp_partner_documents evidence
+                on evidence.id = metric.evidence_document_id
+               and evidence.scan_status = 'clean'
+               and evidence.review_status = 'approved'
+             where metric.isp_partner_id = p.id
+               and metric.contract_id = contract.id
+               and metric.status = 'verified'
+               and metric.period_end <= current_date
+               and metric.valid_until >= current_date
+             order by metric.period_end desc, metric.verified_at desc, metric.id
+             limit 1
+          ) sla on true
+          left join partner.isp_conflict_disclosures coi
+            on coi.isp_partner_id = p.id
+           and coi.campaign_id = context.id
+         cross join lateral (
+            select count(*)::integer as count
+              from dispatch.service_jobs j
+             where j.isp_partner_id = p.id
+               and j.job_type = 'mosque_installation'
+               and j.status in ('assigned', 'accepted', 'scheduled', 'in_progress',
+                                'completion_submitted', 'returned')
+               and j.access_expires_at > now()
+          ) active_jobs
          order by pkg.monthly_price nulls last, o.display_name, pkg.id
          limit 200
         """,
         (campaign_id,),
     )
     return list(await cursor.fetchall())
-
 
 async def get_campaign_allocation_scope(
     conn: AsyncConnection[Row], campaign_id: UUID
