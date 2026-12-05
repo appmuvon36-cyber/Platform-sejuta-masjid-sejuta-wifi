@@ -36,6 +36,7 @@ export default function AdminDashboardPage() {
   const modules = [
     { href: '/admin/users', label: 'Pengguna & Akses', icon: Users },
     { href: '/admin/organizations', label: 'Organisasi', icon: Building2 },
+    { href: '/admin/isp', label: 'Verifikasi Mitra ISP', icon: Network },
     { href: '/admin/programs', label: 'Program Nasional', icon: FolderKanban },
     { href: '/admin/allocations', label: 'Orkestrasi ISP', icon: Network },
     { href: '/admin/campaigns', label: 'Kampanye & Aktivasi', icon: Send },
