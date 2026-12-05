@@ -13,7 +13,7 @@ import {
   type IspRegistryItem,
   type PartnerDocumentView,
 } from '@sejuta/api-client';
-import { AlertCircle, CheckCircle2, Clock, Download, FileText, Loader2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
+import { Download, Loader2, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 const STATUS: Record<IspRegistryItem['application_status'], string> = {
