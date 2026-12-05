@@ -27,7 +27,7 @@ FINAL_BUCKET = "isp-documents"
 ALLOWED_MIME_TYPES = {"application/pdf", "image/jpeg", "image/png"}
 MAX_FILE_BYTES = 20_971_520
 WORKER_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
-STORAGE_PATH_PATTERN = re.compile(r"^isp/[0-9a-f-]{36}/[0-9a-f-]{36}\\.(pdf|jpg|png)$")
+STORAGE_PATH_PATTERN = re.compile(r"^isp/[0-9a-f-]{36}/[0-9a-f-]{36}\.(pdf|jpg|png)$")
 DbRow = dict[str, Any]
 
 
@@ -176,7 +176,7 @@ class Worker:
                 writer.write(chunk)
             writer.write(struct.pack("!I", 0))
             await writer.drain()
-            response = await asyncio.wait_for(reader.readuntil(b"\\0"), timeout=90)
+            response = await asyncio.wait_for(reader.readuntil(b"\0"), timeout=90)
         except (OSError, asyncio.TimeoutError, asyncio.IncompleteReadError) as exc:
             raise ScanTransientError("CLAMAV_UNAVAILABLE") from exc
         finally:
@@ -185,7 +185,7 @@ class Worker:
                 with suppress(OSError, RuntimeError):
                     await writer.wait_closed()
 
-        result = response.removesuffix(b"\\0").strip()
+        result = response.removesuffix(b"\0").strip()
         if result.endswith(b" OK"):
             return True
         if result.endswith(b" FOUND"):
