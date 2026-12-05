@@ -58,7 +58,7 @@ async def decide_application(
         )
     if approve:
         documents = await repository.document_review_summary(conn, partner_id)
-        if documents["total"] == 0 or documents["unresolved"] != 0:
+        if (\n            documents["total"] == 0\n            or documents["unresolved"] != 0\n            or documents["required_approved"] < 3\n        ):
             raise Conflict(
                 "All submitted partner documents must be reviewed and clean before approval.",
                 code="PARTNER_DOCUMENTS_INCOMPLETE",
