@@ -1,4 +1,4 @@
-"""ISP registry read endpoints (API_CONTRACTS §6)."""
+"""ISP registry and application decision endpoints (API_CONTRACTS §6)."""
 
 from __future__ import annotations
 
@@ -12,14 +12,24 @@ from app.core.idempotency import IdempotencyKey, run_idempotent
 from app.modules.identity.actor import Actor
 from app.modules.identity.dependencies import ServicesDep, require_permission, require_recent_mfa
 from app.modules.partner import service
-from app.modules.partner.schemas import (\n    PartnerDecision, PartnerDecisionResult, PartnerRejection, PartnerRegistryItem,\n)
+from app.modules.partner.schemas import (
+    PartnerDecision,
+    PartnerDecisionResult,
+    PartnerRejection,
+    PartnerRegistryItem,
+)
 
 router = APIRouter(prefix="/admin/isp", tags=["isp-registry"])
 
 ApplicationReviewer = Annotated[
+    Actor, Depends(require_permission("isp_partner.review"))
+]
+PartnerApprover = Annotated[
     Actor, Depends(require_permission("isp_partner.approve"))
 ]
-PartnerReader = Annotated[Actor, Depends(require_permission("isp_partner.approve"))]
+PartnerReader = Annotated[
+    Actor, Depends(require_permission("isp_partner.read"))
+]
 ApplicationFilter = Literal[
     "submitted", "under_review", "changes_required", "approved", "rejected",
     "suspended", "terminated",
@@ -59,14 +69,13 @@ async def get_isp_partner(
     return envelope(item)
 
 
-
 @router.post("/applications/{application_id}/approve")
 async def approve_isp_application(
     application_id: uuid.UUID,
     body: PartnerDecision,
     idempotency_key: IdempotencyKey,
     services: ServicesDep,
-    actor: ApplicationReviewer,
+    actor: PartnerApprover,
 ) -> Envelope[PartnerDecisionResult]:
     require_recent_mfa(actor, services.settings.step_up_max_age_seconds)
     async with services.db.transaction(actor.token.claims) as conn:
@@ -95,7 +104,7 @@ async def reject_isp_application(
     body: PartnerRejection,
     idempotency_key: IdempotencyKey,
     services: ServicesDep,
-    actor: ApplicationReviewer,
+    actor: PartnerApprover,
 ) -> Envelope[PartnerDecisionResult]:
     require_recent_mfa(actor, services.settings.step_up_max_age_seconds)
     async with services.db.transaction(actor.token.claims) as conn:
