@@ -22,7 +22,7 @@ async def list_applications(
     conn: AsyncConnection[Row], *, status: str | None, limit: int
 ) -> list[dict[str, Any]]:
     cursor = await conn.execute(
-        f"select {_COLUMNS} from partner.isp_partners p "
+        "select " + _COLUMNS + " from partner.isp_partners p "
         "join app.organizations o on o.id = p.organization_id "
         "where ("
         "  (%(status)s::text is null and p.application_status in "
@@ -43,7 +43,7 @@ async def list_partners(
         escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         pattern = f"%{escaped}%"
     cursor = await conn.execute(
-        f"select {_COLUMNS} from partner.isp_partners p "
+        "select " + _COLUMNS + " from partner.isp_partners p "
         "join app.organizations o on o.id = p.organization_id "
         "where p.application_status in ('approved', 'suspended', 'terminated') "
         "and (%(pattern)s::text is null or p.partner_code ilike %(pattern)s "
@@ -58,7 +58,7 @@ async def get_partner(
     conn: AsyncConnection[Row], partner_id: UUID
 ) -> dict[str, Any] | None:
     cursor = await conn.execute(
-        f"select {_COLUMNS} from partner.isp_partners p "
+        "select " + _COLUMNS + " from partner.isp_partners p "
         "join app.organizations o on o.id = p.organization_id "
         "where p.id = %s",
         (partner_id,),
