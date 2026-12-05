@@ -47,7 +47,26 @@ export default function IspJobDetailPage({ params }: { params: Promise<{ id: str
     }
   };
 
-  useEffect(() => { void refresh(); }, [id]);
+  useEffect(() => {
+    let active = true;
+    getMyIspJob(id)
+      .then((row) => {
+        if (!active) return;
+        setJob(row);
+        setError(null);
+      })
+      .catch((cause) => {
+        if (active) {
+          setError(cause instanceof Error ? cause : new Error('Detail penugasan tidak dapat dimuat.'));
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   const runAction = async (action: () => Promise<IspJobView>) => {
     setBusy(true);

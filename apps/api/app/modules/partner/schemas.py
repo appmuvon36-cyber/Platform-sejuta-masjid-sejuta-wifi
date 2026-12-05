@@ -9,7 +9,6 @@ from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-
 ApplicationStatus = Literal[
     "draft", "submitted", "under_review", "changes_required",
     "approved", "rejected", "suspended", "terminated",
