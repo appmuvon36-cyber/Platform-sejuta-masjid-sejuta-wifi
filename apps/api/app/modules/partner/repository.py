@@ -579,7 +579,10 @@ async def update_isp_job(
            set status = %s,
                scheduled_at = coalesce(%s, scheduled_at)
          where id = %s
-         returning id
+         returning id, job_type, mosque_id,
+                   (select m.name from mosque.mosques m where m.id = dispatch.service_jobs.mosque_id) as mosque_name,
+                   status, priority, scheduled_at, due_at, access_expires_at,
+                   completed_at, verified_at, created_at
         """,
         (status, scheduled_at, job_id),
     )
@@ -587,4 +590,4 @@ async def update_isp_job(
     if row is None:
         from app.core.errors import NotFound
         raise NotFound()
-    return await get_isp_job(conn, job_id)
+    return row
