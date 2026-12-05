@@ -75,27 +75,50 @@ secret. This is optional for API startup; without it upload and signed-download 
 After setting secrets, redeploy @sejuta/api and verify /api/v1/health/live, readiness and a real transaction
 using the smsw_api login role. Then verify the Web API_ORIGIN points to the live private API endpoint.
 
-## 4. First administrator bootstrap
+## 4. First administrator bootstrap — dual control
 
-No Auth user or app profile currently exists. The product owner must choose the initial administrator email.
+No Auth user or app profile currently exists. The RBAC matrix deliberately has no all-powerful super_admin
+role. The product UI label “Super Admin” must resolve to explicit domain permissions, MFA and independent
+approval; platform_admin alone is not an implicit bypass.
 
-1. Create the account in Supabase Dashboard → Authentication → Users (email + strong password). The
-   on_auth_user_created_profile trigger creates app.profiles.
-2. Run the following as the Supabase project owner, replacing the email:
+The first bootstrap requires two distinct people:
+- SECURITY_ADMIN_EMAIL: security configuration, sessions and incident response.
+- IDENTITY_ADMIN_EMAIL: user, membership and role-assignment request management.
+
+Create both users in Supabase Dashboard → Authentication → Users using strong, unique credentials. The
+on_auth_user_created_profile trigger creates each app.profiles record. Do not use one shared account.
+
+Run as the Supabase project owner, replacing both email placeholders. This is a one-time, owner-approved
+bootstrap; record the approval and reason in the change ticket:
 
 ~~~sql
-insert into app.role_assignments (profile_id, role_id, scope_type, grant_channel, reason)
-select u.id, r.id, 'platform', 'bootstrap', 'Bootstrap administrator pertama environment ini'
-  from auth.users u
-  join app.roles r on r.key = 'security_admin'
- where u.email = 'GANTI_EMAIL_ADMIN'
-   and not exists (
-     select 1 from app.role_assignments a
-      where a.profile_id = u.id and a.role_id = r.id and a.revoked_at is null);
+with bootstrap_assignments(email, role_key) as (
+  values
+    ('GANTI_EMAIL_SECURITY_ADMIN', 'security_admin'),
+    ('GANTI_EMAIL_IDENTITY_ADMIN', 'identity_admin')
+)
+insert into app.role_assignments
+  (profile_id, role_id, scope_type, grant_channel, reason)
+select u.id, r.id, 'platform', 'bootstrap',
+       'Owner-approved initial dual-control bootstrap'
+  from bootstrap_assignments b
+  join auth.users u on lower(u.email) = lower(b.email)
+  join app.roles r on r.key = b.role_key
+ where not exists (
+   select 1
+     from app.role_assignments a
+    where a.profile_id = u.id
+      and a.role_id = r.id
+      and a.scope_type = 'platform'
+      and a.scope_id is null
+      and a.revoked_at is null
+ );
 ~~~
 
-3. Sign in at /admin/login and enroll TOTP MFA. security_admin requires MFA. Do not create a shared admin
-   account. Subsequent role changes must use the approval workflow, not the bootstrap channel.
+Both accounts must enroll TOTP MFA before privileged access. A user must never approve their own role
+request. Additional platform_admin and domain operator scopes must be granted through the normal
+identity/security dual-approval workflow with explicit scope, reason, expiry and audit. Do not assign
+platform_admin globally as a substitute for every domain role.
 
 ## Rotation and revocation
 

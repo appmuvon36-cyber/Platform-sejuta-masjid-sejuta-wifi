@@ -82,7 +82,7 @@ CI run 47522117980: Web lint/typecheck/build/dependency audit SUCCESS; API Ruff/
 2. Owner provisions smsw_api login password using the runtime login runbook and sets SMSW_DATABASE_URL in Railway as a secret. Do not send the completed DSN through chat.
 3. Set SMSW_SUPABASE_SECRET_KEY if uploads/signed downloads are required.
 4. Redeploy API and verify health, readiness, DB connection and a real transaction as smsw_api → api_runtime.
-5. Create first real Supabase Auth user and bootstrap security_admin; enroll TOTP MFA.
+5. Create distinct security_admin and identity_admin Supabase Auth users; bootstrap with owner approval and enroll TOTP MFA for both.
 6. Run live RLS allow/deny tests using actual runtime login role.
 7. Verify Web API_ORIGIN against healthy API private endpoint.
 8. Only after Phase 00–02 gates pass, begin Phase 03.

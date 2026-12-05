@@ -29,7 +29,7 @@
 | 13 Pilot/rollout | NOT_STARTED | Legal, partner and operational readiness |
 
 ## Blocking configuration
-Railway API lacks SMSW_DATABASE_URL and SMSW_SUPABASE_SECRET_KEY. smsw_api wrapper remains NOLOGIN until owner-managed password provisioning. Do not send credentials in chat; follow infra/supabase/runbooks/runtime-login-roles.md. No Supabase Auth user exists; product owner must choose initial administrator email and bootstrap security_admin with TOTP MFA.
+Railway API lacks SMSW_DATABASE_URL and SMSW_SUPABASE_SECRET_KEY. smsw_api wrapper remains NOLOGIN until owner-managed password provisioning. Do not send credentials in chat; follow infra/supabase/runbooks/runtime-login-roles.md. No Supabase Auth user exists; product owner must choose distinct security_admin and identity_admin bootstrap identities and enroll TOTP MFA for both.
 
 ## Next work
 1. Verify branch protection and required checks.
