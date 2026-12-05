@@ -187,7 +187,14 @@ async def insert_partner_document(
         """,
         (partner_id, document_type, bucket, path, filename, mime_type, size, checksum, actor_id),
     )
-    return await cursor.fetchone()
+    row = await cursor.fetchone()
+    if row is None:
+        return row
+    await conn.execute(
+        "select integration.enqueue(%s, %s, %s, jsonb_build_object('document_id', %s))",
+        ("isp_document", row["id"], "isp.document.uploaded", str(row["id"])),
+    )
+    return row
 
 
 async def list_partner_documents(
@@ -389,7 +396,7 @@ async def get_partner_document_storage(
 ) -> dict[str, Any] | None:
     cursor = await conn.execute(
         """
-        select storage_bucket, storage_object_path
+        select storage_bucket, storage_object_path, scan_status
           from partner.isp_partner_documents
          where isp_partner_id = %s and id = %s
         """,
