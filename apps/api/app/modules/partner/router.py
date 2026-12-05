@@ -17,9 +17,9 @@ from app.modules.partner.schemas import (\n    PartnerDecision, PartnerDecisionR
 router = APIRouter(prefix="/admin/isp", tags=["isp-registry"])
 
 ApplicationReviewer = Annotated[
-    Actor, Depends(require_permission("isp_partner.review"))
+    Actor, Depends(require_permission("isp_partner.approve"))
 ]
-PartnerReader = Annotated[Actor, Depends(require_permission("isp_partner.read"))]
+PartnerReader = Annotated[Actor, Depends(require_permission("isp_partner.approve"))]
 ApplicationFilter = Literal[
     "submitted", "under_review", "changes_required", "approved", "rejected",
     "suspended", "terminated",
