@@ -9,7 +9,7 @@ from psycopg import AsyncConnection
 from app.core.database import Row
 from app.core.errors import Conflict, NotFound
 from app.modules.partner import repository
-from app.modules.partner.schemas import PartnerApplicationCreate, PartnerApplicationReceipt, PartnerDecisionResult, PartnerDocumentView, PartnerRegistryItem
+from app.modules.partner.schemas import PartnerApplicationCreate, PartnerApplicationReceipt, PartnerDecisionResult, PartnerDocumentView, PartnerRegistryItem, ProviderCandidateView
 
 
 async def review_queue(
@@ -160,3 +160,36 @@ async def start_application_review(
         conn, partner_id=partner_id
     )
     return PartnerDecisionResult.model_validate(row)
+
+
+
+async def provider_candidates(
+    conn: AsyncConnection[Row], campaign_id: uuid.UUID
+) -> list[ProviderCandidateView]:
+    rows = await repository.list_provider_candidates(conn, campaign_id)
+    result: list[ProviderCandidateView] = []
+    for row in rows:
+        blockers: list[str] = []
+        if row["campaign_status"] not in ("target_reached", "isp_validation"):
+            blockers.append("CAMPAIGN_NOT_READY")
+        if not row["capacity_notes"]:
+            blockers.append("CAPACITY_EVIDENCE_MISSING")
+        blockers.append("CAPACITY_NOT_STRUCTURED")
+        if row["package_id"] is None:
+            blockers.append("VERIFIED_PACKAGE_MISSING")
+        if row["contract_id"] is None:
+            blockers.append("ACTIVE_CONTRACT_MISSING")
+        if not row["sla_reference_available"]:
+            blockers.append("SLA_CONTRACT_REFERENCE_MISSING")
+        blockers.append("SLA_PERFORMANCE_NOT_VERIFIED")
+        blockers.append("CONFLICT_OF_INTEREST_NOT_VERIFIED")
+        result.append(
+            ProviderCandidateView.model_validate(
+                {
+                    **row,
+                    "selection_eligible": not blockers,
+                    "blockers": blockers,
+                }
+            )
+        )
+    return result
