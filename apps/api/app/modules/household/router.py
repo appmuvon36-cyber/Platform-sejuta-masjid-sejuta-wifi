@@ -7,8 +7,10 @@
   campaign state, notice version, consents and the eligibility area, and
   records consent, history, outbox and audit atomically.
 * A household gets an opaque reference; only its SHA-256 is stored.
-* Product decision (2026-12-05): no OTP. Phone numbers are digits only and are
-  not verified; duplicates are blocked per campaign by the keyed digest.
+* Product decision (2026-12-05, ADR 0002): no OTP. Phone numbers are digits
+  only and not verified; duplicates are blocked per campaign by the keyed
+  digest. The house pin is required and encrypted. An interest that passes
+  every server check is valid at once and counts toward the target.
 """
 
 from __future__ import annotations
@@ -42,7 +44,7 @@ from app.modules.identity.dependencies import ServicesDep
 router = APIRouter(tags=["household"])
 
 # The privacy officer publishes the interest-form notice under this code.
-INTEREST_NOTICE_CODE = "household_interest"
+INTEREST_NOTICE_CODE = "household_interest_privacy"
 NOTICE_LOCALE = "id-ID"
 RECEIPT_MESSAGE = (
     "Minat Anda sudah tercatat. Ini bukan langganan internet dan bukan jaminan pemasangan."
@@ -82,8 +84,7 @@ select interest_form_id, status from household.submit_interest(
   p_village_code => %(village)s,
   p_postal_code => %(postal)s,
   p_address_line_ciphertext => %(address_ct)s,
-  p_latitude => %(lat)s,
-  p_longitude => %(lng)s,
+  p_coordinates_ciphertext => %(pin_ct)s,
   p_location_precision => 'exact',
   p_connectivity_need => %(need)s,
   p_notice_id => %(notice_id)s,
@@ -167,8 +168,8 @@ async def submit_interest(
         "village": address.village_code,
         "postal": address.postal_code,
         "address_ct": pii.encrypt(address.address_line, purpose="address_line"),
-        "lat": address.latitude,
-        "lng": address.longitude,
+        # The house pin is PII too: stored encrypted, opened only for an assigned ISP job.
+        "pin_ct": pii.encrypt(f"{address.latitude},{address.longitude}", purpose="coordinates"),
         "need": body.connectivity_need,
         "consents": Jsonb(body.consents),
         "terms": body.campaign_terms_acknowledged,
@@ -188,9 +189,14 @@ async def submit_interest(
                         code="PRIVACY_CONFIGURATION_MISSING",
                     )
             params["notice_id"] = notice["id"] if notice else None
-            await conn.execute(_SUBMIT, params)
+            cursor = await conn.execute(_SUBMIT, params)
+            result = await cursor.fetchone()
     return envelope(
-        InterestReceipt(public_reference=reference, status="submitted", message=RECEIPT_MESSAGE)
+        InterestReceipt(
+            public_reference=reference,
+            status=result["status"] if result else "submitted",
+            message=RECEIPT_MESSAGE,
+        )
     )
 
 

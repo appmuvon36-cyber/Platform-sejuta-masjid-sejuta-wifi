@@ -34,6 +34,9 @@ _VALIDATION = {
     "CONSENT_REQUIRED",
     "NOTICE_VERSION_INVALID",
     "LOCATION_NOT_ELIGIBLE",
+    "LOCATION_PIN_REQUIRED",
+    "REGION_CODE_INVALID",
+    "REGION_CODE_REQUIRED",
 }
 _CONFLICT = {
     "DUPLICATE_INTEREST",
@@ -44,12 +47,22 @@ _CONFLICT = {
     "ELIGIBILITY_AREA_REQUIRED",
     "TARGET_NOT_REACHED",
 }
+_FIELDS = {
+    "CONSENT_REQUIRED": "consents",
+    "REGION_CODE_INVALID": "address",
+    "REGION_CODE_REQUIRED": "address",
+    "LOCATION_NOT_ELIGIBLE": "address",
+    "LOCATION_PIN_REQUIRED": "address",
+    "NOTICE_VERSION_INVALID": "privacy_notice_version",
+}
 _RENAMED = {"CAMPAIGN_NOT_ACCEPTING": "CAMPAIGN_NOT_ACCEPTING_INTEREST"}
 _MESSAGES = {
     "DUPLICATE_INTEREST": "This household has already registered interest for this campaign.",
     "CAMPAIGN_NOT_ACCEPTING_INTEREST": "This campaign is not accepting interest submissions.",
     "LOCATION_NOT_ELIGIBLE": "The address is outside the campaign eligibility area.",
     "CONSENT_REQUIRED": "Required consents were not given.",
+    "REGION_CODE_INVALID": "The administrative area codes are not recognised.",
+    "LOCATION_PIN_REQUIRED": "The house location pin is required.",
     "PRIVACY_CONFIGURATION_MISSING": "Interest submissions are not open yet.",
     "MOSQUE_NOT_VERIFIED": "The mosque must be verified first.",
     "MOSQUE_REGION_REQUIRED": "The mosque must be assigned to a region first.",
@@ -67,7 +80,7 @@ def translate(exc: Exception) -> AppError | None:
     message = _MESSAGES.get(code or "")
 
     if code in _VALIDATION:
-        field = "consents" if code == "CONSENT_REQUIRED" else "request"
+        field = _FIELDS.get(code or "", "request")
         return ValidationFailed(message, code=code, details=[{"field": field, "reason": code}])
     if code in _CONFLICT or code == "CAMPAIGN_NOT_ACCEPTING_INTEREST":
         return Conflict(message, code=code)

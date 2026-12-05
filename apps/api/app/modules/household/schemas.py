@@ -41,7 +41,7 @@ class InterestSubmission(StrictModel):
 
 class InterestReceipt(BaseModel):
     public_reference: str
-    status: Literal["submitted"]
+    status: str
     message: str
 
 

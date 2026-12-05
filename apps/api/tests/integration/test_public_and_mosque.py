@@ -56,7 +56,12 @@ def _interest(
         "connectivity_need": "home_internet",
         "preferred_contact_channel": "whatsapp",
         "privacy_notice_version": version,
-        "consents": consents or {"platform_processing": True, "program_updates": False},
+        "consents": consents
+        or {
+            "platform_processing": True,
+            "provider_contact_if_assigned": True,
+            "program_updates": False,
+        },
         "campaign_terms_acknowledged": True,
     }
 
@@ -122,17 +127,17 @@ async def test_interest_submission_is_encrypted_deduplicated_and_receipted(
     fixture = _published(world)
     path = f"/api/v1/public/campaigns/{fixture['campaign_id']}/household-interests"
 
-    closed = await api.post(path, json=_interest("2026-12"))
-    assert closed.status_code == 503  # no notice/purposes published yet
-    assert closed.json()["error"]["code"] == "PRIVACY_CONFIGURATION_MISSING"
-    assert (await api.get("/api/v1/privacy/notices/current")).status_code == 503
-
-    version = world.privacy_notice()
+    # Notice v1.0 and its purposes are published by migration 0016c (ADR 0002).
     notice = (await api.get("/api/v1/privacy/notices/current")).json()["data"]
-    assert notice["version"] == version
-    assert [p["purpose_code"] for p in notice["purposes"] if p["required"]] == [
-        "platform_processing"
+    version = notice["version"]
+    assert version == "1.0"
+    assert sorted(p["purpose_code"] for p in notice["purposes"] if p["required"]) == [
+        "platform_processing",
+        "provider_contact_if_assigned",
     ]
+    stale = await api.post(path, json=_interest("0.9", phone="081200000009"))
+    assert stale.status_code == 422
+    assert stale.json()["error"]["code"] == "NOTICE_VERSION_INVALID"
 
     foreign = await api.post(
         path, json=_interest(version), headers={"origin": "https://evil.example"}
@@ -140,7 +145,12 @@ async def test_interest_submission_is_encrypted_deduplicated_and_receipted(
     assert foreign.status_code == 403
 
     missing_consent = await api.post(
-        path, json=_interest(version, phone="081200000001", consents={"platform_processing": False})
+        path,
+        json=_interest(
+            version,
+            phone="081200000001",
+            consents={"platform_processing": False, "provider_contact_if_assigned": True},
+        ),
     )
     assert missing_consent.status_code == 422
     assert missing_consent.json()["error"]["code"] == "CONSENT_REQUIRED"
@@ -154,6 +164,7 @@ async def test_interest_submission_is_encrypted_deduplicated_and_receipted(
 
     created = await api.post(path, json=_interest(version))
     assert created.status_code == 201, created.text
+    assert created.json()["data"]["status"] == "valid"
     reference = created.json()["data"]["public_reference"]
     assert reference.startswith("HIF-")
 
@@ -164,37 +175,39 @@ async def test_interest_submission_is_encrypted_deduplicated_and_receipted(
 
     stored = world.fetch(
         "select c.name_ciphertext, c.phone_ciphertext, a.address_line, a.address_line_ciphertext,"
-        " a.latitude, f.status from household.interest_forms f"
+        " a.latitude, a.coordinates_ciphertext, f.status from household.interest_forms f"
         " join household.households h on h.id = f.household_id"
         " join household.household_contacts c on c.household_id = h.id"
         " join app.addresses a on a.id = h.address_id"
         " where f.campaign_id = %s",
         (fixture["campaign_id"],),
     )
-    [(name_ct, phone_ct, line, line_ct, latitude, status)] = stored
+    [(name_ct, phone_ct, line, line_ct, latitude, pin_ct, status)] = stored
     assert b"Keluarga" not in bytes(name_ct)  # type: ignore[arg-type]
     assert b"0812" not in bytes(phone_ct)  # type: ignore[arg-type]
     assert line is None
     assert line_ct is not None
-    assert str(latitude) == "-6.881200"
-    assert status == "submitted"
+    assert latitude is None  # the house pin is never stored in clear
+    assert pin_ct is not None
+    assert b"-6.88" not in bytes(pin_ct)  # type: ignore[arg-type]
+    assert status == "valid"  # server-validated (ADR 0002)
     assert world.fetch(
         "select count(*) from privacy.consent_records r"
         " join household.interest_forms f on f.id = r.interest_form_id where f.campaign_id = %s",
         (fixture["campaign_id"],),
-    ) == [(1,)]  # only the granted purpose
+    ) == [(2,)]  # only the granted purposes
 
     receipt = await api.get(f"/api/v1/public/household-interests/{reference}")
     assert receipt.status_code == 200
-    assert receipt.json()["data"]["status"] == "submitted"
+    assert receipt.json()["data"]["status"] == "valid"
     assert "phone" not in receipt.text
     assert "Keluarga" not in receipt.text
     unknown = await api.get("/api/v1/public/household-interests/HIF-" + "A" * 24)
     assert unknown.status_code == 404
 
-    # Valid interests are counted only after operator validation, so progress is still 0.
+    # The server-validated interest counts toward the public aggregate.
     progress = await api.get(f"/api/v1/public/campaigns/{fixture['campaign_slug']}")
-    assert progress.json()["data"]["progress"]["valid_interest_count"] == 0
+    assert progress.json()["data"]["progress"]["valid_interest_count"] == 1
 
 
 async def test_account_signup_does_not_reveal_existing_accounts(

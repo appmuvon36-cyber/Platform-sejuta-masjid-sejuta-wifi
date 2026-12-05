@@ -2177,7 +2177,6 @@
             "type": "string"
           },
           "status": {
-            "const": "submitted",
             "title": "Status",
             "type": "string"
           }

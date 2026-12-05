@@ -138,26 +138,6 @@ class World:
             " on conflict do nothing"
         )
 
-    def privacy_notice(self) -> str:
-        """Notice + purposes as a privacy officer would publish them (test database only)."""
-        self.execute(
-            "insert into privacy.processing_purposes"
-            " (purpose_code, name, description, lawful_basis, required_for_interest)"
-            " values ('platform_processing', 'Pemrosesan minat',"
-            "         'Mencatat minat rumah tangga untuk kampanye.', 'consent', true),"
-            "        ('program_updates', 'Kabar program',"
-            "         'Mengirim kabar program kepada rumah tangga.', 'consent', false)"
-            " on conflict (purpose_code) do nothing;"
-            "insert into privacy.consent_notices"
-            " (notice_code, version, content_snapshot, content_sha256, effective_at)"
-            " values ('household_interest', '2026-12', repeat('Isi pemberitahuan privasi. ', 4),"
-            "         encode(sha256(convert_to(repeat('Isi pemberitahuan privasi. ', 4),"
-            " 'UTF8')), 'hex'),"
-            "         now() - interval '1 day')"
-            " on conflict do nothing"
-        )
-        return "2026-12"
-
     def public_campaign(self, *, owner: uuid.UUID, verifier: uuid.UUID) -> dict[str, object]:
         """A verified, public mosque with a published campaign covering Sukasari."""
         suffix = uuid.uuid4().hex[:6]

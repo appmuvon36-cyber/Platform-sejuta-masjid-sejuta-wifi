@@ -278,7 +278,7 @@ export interface GeoPoint {
 
 export interface InterestReceipt {
   public_reference: string;
-  status: "submitted";
+  status: string;
   message: string;
 }
 
