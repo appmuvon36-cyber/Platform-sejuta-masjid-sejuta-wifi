@@ -1,0 +1,8 @@
+{
+  "name": "@sejuta/auth",
+  "version": "0.1.0",
+  "private": true,
+  "peerDependencies": {
+    "firebase": "^13.4.0"
+  }
+}

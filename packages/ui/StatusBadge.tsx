@@ -8,7 +8,7 @@ import type {
   IspVerificationStatus,
   MosqueVerificationStatus,
   WifiServiceStatus,
-} from '@/packages/schemas';
+} from '@sejuta/schemas';
 import { AlertCircle, CheckCircle2, Clock, ShieldCheck, Wifi, XCircle } from 'lucide-react';
 
 type BadgeTone = 'emerald' | 'blue' | 'amber' | 'red' | 'slate';

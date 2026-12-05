@@ -1,6 +1,6 @@
 'use client';
 
-import { usePWAInstall } from '@/hooks/usePWAInstall';
+import { usePWAInstall } from './usePWAInstall';
 import { CheckCircle2, Download, Share } from 'lucide-react';
 import { useState } from 'react';
 

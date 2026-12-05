@@ -1,6 +1,6 @@
 'use client';
 
-import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { useOnlineStatus } from './useOnlineStatus';
 import { WifiOff } from 'lucide-react';
 
 export function SystemIndicators() {
