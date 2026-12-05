@@ -84,3 +84,26 @@ class PartnerDocumentReview(BaseModel):
 
     decision: Literal["approved", "rejected", "expired"]
     reason: str = Field(min_length=5, max_length=2000)
+
+
+class PartnerApplicationCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    legal_name: str = Field(min_length=2, max_length=200)
+    display_name: str = Field(min_length=2, max_length=200)
+    registration_number: str = Field(min_length=3, max_length=100)
+    license_reference: str = Field(min_length=3, max_length=120)
+    primary_contact: str = Field(min_length=5, max_length=200)
+    support_contact: str | None = Field(default=None, max_length=200)
+
+
+class PartnerApplicationReceipt(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    organization_name: str
+    application_status: ApplicationStatus
+    operational_status: OperationalStatus
+    created_at: datetime
+    updated_at: datetime
