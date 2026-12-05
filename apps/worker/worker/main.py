@@ -219,7 +219,14 @@ class DocumentProcessor:
                 self.settings.clamav_host, self.settings.clamav_port, data
             )
             if not already_promoted:
-                await self.storage.move(QUARANTINE_BUCKET, source, destination)
+                await self.storage.promote(
+                    QUARANTINE_BUCKET,
+                    source,
+                    VERIFIED_BUCKET,
+                    destination,
+                    self.settings.max_document_bytes,
+                    document["checksum_sha256"],
+                )
             await self.db.settle(
                 self.settings.worker_id,
                 event_id,
