@@ -348,9 +348,7 @@ def _campaign(row: Row) -> MosqueCampaignView:
     return MosqueCampaignView(**{name: row[name] for name in MosqueCampaignView.model_fields})
 
 
-async def _campaign_detail(
-    conn: AsyncConnection[Row], campaign_id: uuid.UUID
-) -> CampaignDetailView:
+async def campaign_detail(conn: AsyncConnection[Row], campaign_id: uuid.UUID) -> CampaignDetailView:
     row = await repo.get_campaign(conn, campaign_id)
     if row is None:
         raise NotFound()
@@ -423,14 +421,14 @@ async def create_campaign(
                     {"mosque_id": str(mosque_id)},
                 ),
             )
-            return await _campaign_detail(conn, campaign_id)
+            return await campaign_detail(conn, campaign_id)
 
 
 async def get_campaign(
     services: Services, actor: Actor, campaign_id: uuid.UUID
 ) -> CampaignDetailView:
     async with services.db.transaction(actor.token.claims) as conn:
-        return await _campaign_detail(conn, campaign_id)
+        return await campaign_detail(conn, campaign_id)
 
 
 async def _require_editable(
@@ -475,7 +473,7 @@ async def update_campaign(
             await insert_event(
                 conn, _audit(request, services, actor, "campaign.update", "campaign", campaign_id)
             )
-            return await _campaign_detail(conn, campaign_id)
+            return await campaign_detail(conn, campaign_id)
 
 
 async def replace_eligibility(
@@ -498,7 +496,7 @@ async def replace_eligibility(
                     {"areas": len(areas)},
                 ),
             )
-            return await _campaign_detail(conn, campaign_id)
+            return await campaign_detail(conn, campaign_id)
 
 
 async def transition(
@@ -531,4 +529,4 @@ async def transition(
             await insert_event(
                 conn, _audit(request, services, actor, action, "campaign", campaign_id)
             )
-            return await _campaign_detail(conn, campaign_id)
+            return await campaign_detail(conn, campaign_id)

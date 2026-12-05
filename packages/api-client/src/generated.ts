@@ -196,6 +196,50 @@ export interface AdjustmentView {
   lines: Array<AdjustmentLineView>;
 }
 
+export interface AdminCampaignView {
+  id: string;
+  mosque_id: string;
+  mosque_name: string;
+  region_name: string | null;
+  title: string;
+  summary: string;
+  status: "draft" | "under_review" | "changes_required" | "approved" | "rejected" | "published" | "collecting" | "paused" | "target_reached" | "isp_validation" | "customer_confirmation" | "installation" | "activation_pending" | "active" | "renewal_review" | "renewed" | "expired" | "cancelled";
+  target_interest_count: number;
+  valid_interest_count: number;
+  area_count: number;
+  submitted_at: string | null;
+  approved_at: string | null;
+  published_at: string | null;
+  collection_deadline: string | null;
+  created_at: string;
+}
+
+export interface AdminMosqueView {
+  id: string;
+  organization_id: string;
+  organization_legal_name: string;
+  organization_status: "pending" | "approved" | "suspended" | "rejected";
+  registration_number: string | null;
+  name: string;
+  slug: string;
+  mosque_type: string | null;
+  verification_status: "draft" | "submitted" | "under_review" | "verified" | "rejected" | "suspended";
+  verification_note: string | null;
+  public_visibility: boolean;
+  submitted_at: string | null;
+  verified_at: string | null;
+  created_at: string;
+  region: AdminRegionRef | null;
+  suggested_region: AdminRegionRef | null;
+  province_name: string | null;
+  city_name: string | null;
+  district_name: string | null;
+  village_name: string | null;
+  address_line: string | null;
+  document_count: number;
+  campaign_count: number;
+}
+
 export interface AdminPostView {
   id: string;
   kind: "news" | "article";
@@ -211,6 +255,22 @@ export interface AdminPostView {
   published_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface AdminRegionRef {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface AdminRegionView {
+  id: string;
+  code: string;
+  name: string;
+  status: "draft" | "published" | "archived";
+  published_at: string | null;
+  mosque_count: number;
+  areas: Array<RegionAreaView>;
 }
 
 export interface AdvertiserInput {
@@ -463,6 +523,11 @@ export interface CampaignCreateRequest {
   eligibility_areas: Array<AreaCodes>;
 }
 
+export interface CampaignDecision {
+  to_status: "approved" | "changes_required" | "rejected" | "published" | "collecting" | "paused" | "cancelled";
+  reason?: string | null;
+}
+
 export interface CampaignDetailView {
   id: string;
   mosque_id: string;
@@ -559,6 +624,11 @@ export interface CreativeView {
 }
 
 export interface DecisionNote {
+  note?: string | null;
+}
+
+export interface DocumentReview {
+  decision: "approved" | "rejected";
   note?: string | null;
 }
 
@@ -874,6 +944,11 @@ export interface MosqueCampaignView {
   editable: boolean;
 }
 
+export interface MosqueDecision {
+  decision: "under_review" | "verified" | "rejected" | "suspended";
+  note?: string | null;
+}
+
 export interface MosqueDetail {
   id: string;
   slug: string;
@@ -928,6 +1003,10 @@ export interface MosqueProfile {
   address: AddressView | null;
   version: number;
   can_manage: boolean;
+}
+
+export interface MosqueRegionChange {
+  region_id: string;
 }
 
 export interface MosqueRegistrationRequest {
@@ -1194,6 +1273,24 @@ export interface Reconcile {
   reconciliation_note?: string | null;
 }
 
+export interface RegionAreaCreate {
+  province_code: string;
+  city_code?: string | null;
+}
+
+export interface RegionAreaView {
+  id: string;
+  province_code: string;
+  province_name: string | null;
+  city_code: string | null;
+  city_name: string | null;
+}
+
+export interface RegionCreate {
+  code: string;
+  name: string;
+}
+
 export interface RegionItem {
   id: string;
   code: string;
@@ -1203,6 +1300,11 @@ export interface RegionItem {
 export interface RegionRef {
   code: string;
   name: string;
+}
+
+export interface RegionUpdate {
+  name?: string | null;
+  status?: "draft" | "published" | "archived" | null;
 }
 
 export interface RegionView {
