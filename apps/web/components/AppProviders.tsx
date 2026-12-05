@@ -1,5 +1,6 @@
 'use client';
 
+import { AuthProvider } from '@/lib/auth/AuthContext';
 import { AppProvider } from '@/lib/store/AppContext';
 import { SystemIndicators } from '@sejuta/ui/SystemIndicators';
 import React from 'react';
@@ -12,9 +13,11 @@ export function AppProviders({
   mapsApiKey: string;
 }) {
   return (
-    <AppProvider mapsApiKey={mapsApiKey}>
-      <SystemIndicators />
-      {children}
-    </AppProvider>
+    <AuthProvider>
+      <AppProvider mapsApiKey={mapsApiKey}>
+        <SystemIndicators />
+        {children}
+      </AppProvider>
+    </AuthProvider>
   );
 }

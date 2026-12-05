@@ -1,0 +1,65 @@
+import { apiRequest } from './http';
+import type {
+  ChallengeView,
+  EnrollView,
+  MeView,
+  SessionEstablished,
+  StepUpState,
+} from './generated';
+
+export function createSession(input: {
+  email: string;
+  password: string;
+  redirectTo?: string | null;
+}): Promise<SessionEstablished> {
+  return apiRequest<SessionEstablished>('/auth/session', {
+    method: 'POST',
+    body: {
+      grant_type: 'password',
+      email: input.email,
+      password: input.password,
+      redirect_to: input.redirectTo ?? null,
+    },
+  });
+}
+
+export function refreshSession(): Promise<SessionEstablished> {
+  return apiRequest<SessionEstablished>('/auth/session/refresh', { method: 'POST' });
+}
+
+export function deleteSession(): Promise<null> {
+  return apiRequest<null>('/auth/session', { method: 'DELETE' });
+}
+
+export function getMe(signal?: AbortSignal): Promise<MeView> {
+  return apiRequest<MeView>('/auth/me', { signal });
+}
+
+export function getStepUpState(): Promise<StepUpState> {
+  return apiRequest<StepUpState>('/auth/step-up/challenge');
+}
+
+export function startStepUpChallenge(factorId: string): Promise<ChallengeView> {
+  return apiRequest<ChallengeView>('/auth/step-up/challenge', {
+    method: 'POST',
+    body: { factor_id: factorId },
+  });
+}
+
+export function verifyStepUp(input: {
+  factorId: string;
+  challengeId: string;
+  code: string;
+}): Promise<SessionEstablished> {
+  return apiRequest<SessionEstablished>('/auth/step-up/verify', {
+    method: 'POST',
+    body: { factor_id: input.factorId, challenge_id: input.challengeId, code: input.code },
+  });
+}
+
+export function enrollTotpFactor(friendlyName: string): Promise<EnrollView> {
+  return apiRequest<EnrollView>('/auth/mfa/factors', {
+    method: 'POST',
+    body: { friendly_name: friendlyName },
+  });
+}

@@ -1,0 +1,168 @@
+"""Transport-level protections implemented as pure ASGI middleware.
+
+* RequestContextMiddleware: X-Request-ID correlation on every response.
+* SecurityHeadersMiddleware: CSP, HSTS, framing, sniffing, referrer, caching.
+* RequestGuardMiddleware: body size cap and JSON-only request bodies.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterable
+
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from app.core.errors import PayloadTooLarge, UnsupportedMediaType, error_body
+from app.core.request_context import normalise_request_id, set_request_id
+
+# The API only ever returns JSON, so the strictest possible policy applies.
+API_CONTENT_SECURITY_POLICY = (
+    "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+)
+
+_SECURITY_HEADERS: tuple[tuple[str, str], ...] = (
+    ("content-security-policy", API_CONTENT_SECURITY_POLICY),
+    ("x-content-type-options", "nosniff"),
+    ("x-frame-options", "DENY"),
+    ("referrer-policy", "no-referrer"),
+    ("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"),
+    ("cross-origin-opener-policy", "same-origin"),
+    ("cross-origin-resource-policy", "same-site"),
+    ("x-permitted-cross-domain-policies", "none"),
+    ("cache-control", "no-store"),
+    ("pragma", "no-cache"),
+)
+
+_UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+
+class RequestContextMiddleware:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        request_id = normalise_request_id(Headers(scope=scope).get("x-request-id"))
+        set_request_id(request_id)
+        scope.setdefault("state", {})["request_id"] = request_id
+
+        async def send_with_id(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                MutableHeaders(scope=message)["x-request-id"] = request_id
+            await send(message)
+
+        await self.app(scope, receive, send_with_id)
+
+
+class SecurityHeadersMiddleware:
+    def __init__(self, app: ASGIApp, *, hsts: bool) -> None:
+        self.app = app
+        self.headers: list[tuple[str, str]] = list(_SECURITY_HEADERS)
+        if hsts:
+            self.headers.append(
+                ("strict-transport-security", "max-age=63072000; includeSubDomains; preload")
+            )
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                for name, value in self.headers:
+                    headers[name] = value
+                if "server" in headers:
+                    del headers["server"]
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
+async def _send_error(send: Send, status: int, code: str, message: str) -> None:
+    body = json.dumps(error_body(code, message)).encode()
+    await send(
+        {
+            "type": "http.response.start",
+            "status": status,
+            "headers": [
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(body)).encode()),
+            ],
+        }
+    )
+    await send({"type": "http.response.body", "body": body})
+
+
+class RequestGuardMiddleware:
+    """Reject oversized bodies (declared or streamed) and non-JSON bodies."""
+
+    def __init__(self, app: ASGIApp, *, max_body_bytes: int) -> None:
+        self.app = app
+        self.max_body_bytes = max_body_bytes
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        headers = Headers(scope=scope)
+        declared = headers.get("content-length")
+        if declared is not None:
+            if not declared.isdigit():
+                await _send_error(send, 400, "BAD_REQUEST", "Invalid Content-Length header.")
+                return
+            if int(declared) > self.max_body_bytes:
+                await _send_error(send, 413, PayloadTooLarge.code, PayloadTooLarge.message)
+                return
+
+        method = scope["method"]
+        has_body = (declared not in (None, "0")) or "transfer-encoding" in headers
+        if method in _UNSAFE_METHODS and has_body:
+            media_type = headers.get("content-type", "").split(";", 1)[0].strip().lower()
+            if media_type != "application/json":
+                await _send_error(
+                    send, 415, UnsupportedMediaType.code, UnsupportedMediaType.message
+                )
+                return
+
+        received = 0
+        rejected = False
+
+        async def limited_receive() -> Message:
+            nonlocal received, rejected
+            if rejected:
+                return {"type": "http.disconnect"}
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > self.max_body_bytes:
+                    # Answer immediately and present a disconnect to the app, so the
+                    # oversized stream is never buffered.
+                    rejected = True
+                    await _send_error(send, 413, PayloadTooLarge.code, PayloadTooLarge.message)
+                    return {"type": "http.disconnect"}
+            return message
+
+        async def guarded_send(message: Message) -> None:
+            if not rejected:
+                await send(message)
+
+        await self.app(scope, limited_receive, guarded_send)
+
+
+def client_ip(scope_headers: Iterable[tuple[bytes, bytes]], peer: str | None, trusted: int) -> str:
+    """Resolve the client address, trusting only the configured number of proxies."""
+    if trusted > 0:
+        forwarded: list[str] = []
+        for name, value in scope_headers:
+            if name == b"x-forwarded-for":
+                forwarded.extend(part.strip() for part in value.decode("latin-1").split(","))
+        forwarded = [item for item in forwarded if item]
+        if len(forwarded) >= trusted:
+            return forwarded[-trusted]
+    return peer or "unknown"

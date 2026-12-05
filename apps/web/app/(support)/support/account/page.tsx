@@ -1,6 +1,7 @@
 'use client';
 
 import { SupportShell } from '@/components/support/SupportShell';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
 import { ModalCard } from '@sejuta/ui/ModalCard';
@@ -19,7 +20,8 @@ import React, { useState } from 'react';
 
 export default function SupportAccountPage() {
   const router = useRouter();
-  const { supportSession, theme, toggleTheme, logoutSupportPortal, showToast } = useApp();
+  const { supportSession, theme, toggleTheme, showToast } = useApp();
+  const { logout } = useAuth();
   const [modalKey, setModalKey] = useState<'PROFIL' | 'SANDI' | 'TENTANG' | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
 
@@ -145,9 +147,8 @@ export default function SupportAccountPage() {
         destructive
         onCancel={() => setLogoutOpen(false)}
         onConfirm={() => {
-          logoutSupportPortal();
+          void logout().finally(() => router.push('/support/login'));
           setLogoutOpen(false);
-          router.push('/support/login');
         }}
       />
     </SupportShell>

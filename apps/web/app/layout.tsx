@@ -15,6 +15,9 @@ const jetbrainsMono = JetBrains_Mono({
   variable: '--font-jetbrains-mono',
 });
 
+// The per-request CSP nonce (middleware.ts) requires dynamic rendering.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Sejuta Masjid, Sejuta WiFi',
   description:

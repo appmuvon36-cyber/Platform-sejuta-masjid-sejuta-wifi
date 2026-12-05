@@ -1,6 +1,7 @@
 'use client';
 
 import { FinanceShell } from '@/components/finance/FinanceShell';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
 import { ModalCard } from '@sejuta/ui/ModalCard';
@@ -20,7 +21,8 @@ import React, { useState } from 'react';
 
 export default function FinanceAccountPage() {
   const router = useRouter();
-  const { financeSession, theme, toggleTheme, logoutFinanceOfficer, showToast } = useApp();
+  const { financeSession, theme, toggleTheme, showToast } = useApp();
+  const { logout } = useAuth();
   const [modalKey, setModalKey] = useState<'PROFIL' | 'PENGGUNA' | 'KEAMANAN' | 'TENTANG' | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
 
@@ -187,9 +189,8 @@ export default function FinanceAccountPage() {
         destructive
         onCancel={() => setLogoutOpen(false)}
         onConfirm={() => {
-          logoutFinanceOfficer();
+          void logout().finally(() => router.push('/finance/login'));
           setLogoutOpen(false);
-          router.push('/finance/login');
         }}
       />
     </FinanceShell>

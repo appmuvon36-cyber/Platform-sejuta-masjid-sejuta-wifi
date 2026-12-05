@@ -137,6 +137,20 @@ docs/           Dokumen baseline, adr/, design-references/.
     dipanggil langsung dari request.
 11. Kredensial database terpisah untuk runtime, worker, migrasi, reporting.
     Service-role key hanya di server.
+12. **Sesi browser lewat API, bukan supabase-js.** Login, refresh, logout, MFA
+    TOTP dan step-up memakai `/api/v1/auth/*`; token Supabase hanya tersimpan di
+    cookie HttpOnly (`__Secure-smsw-at`, `__Secure-smsw-rt`). Request cookie yang
+    mengubah state wajib header `X-CSRF-Token` (dikirim otomatis oleh
+    `@sejuta/api-client`) dan `Origin` yang ada di allow-list.
+13. Endpoint tanpa resource scope memakai `require_permission("<kunci>")`;
+    endpoint ber-scope memanggil `actor.has_permission(kunci, organization_id=…,
+    region_id=…)` di service setelah resource dimuat. Aksi sensitif memanggil
+    `require_recent_mfa(actor, settings.step_up_max_age_seconds)`. Role dengan
+    `requires_mfa` tidak memberi izin apa pun sebelum sesi `aal2`.
+14. Setiap perubahan schema request/response wajib meregenerasi klien:
+    `cd apps/api && uv run python -m scripts.export_openapi`. Test
+    `test_generated_client_matches_api_schema` gagal bila `packages/api-client`
+    usang. Frontend tidak memakai `fetch` ke `/api/v1` selain lewat paket itu.
 
 ## 5. Aturan database (`infra/supabase`)
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { CampaignShell } from '@/components/campaign/CampaignShell';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
 import {
@@ -18,7 +19,8 @@ import { useState } from 'react';
 
 export default function CampaignSettingsPage() {
   const router = useRouter();
-  const { theme, toggleTheme, campaignSession, loginCampaignAdmin, logoutCampaignAdmin, showToast } = useApp();
+  const { theme, toggleTheme, campaignSession, showToast } = useApp();
+  const { logout } = useAuth();
 
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [notifModalOpen, setNotifModalOpen] = useState(false);
@@ -26,17 +28,9 @@ export default function CampaignSettingsPage() {
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
 
-  const [adminName, setAdminName] = useState(campaignSession.adminName);
-  const [roleLabel, setRoleLabel] = useState(campaignSession.roleLabel);
   const [language, setLanguage] = useState('Indonesia');
   const [notifyWa, setNotifyWa] = useState(true);
   const [notifyEmail, setNotifyEmail] = useState(true);
-
-  const handleSaveProfile = (e: React.FormEvent) => {
-    e.preventDefault();
-    loginCampaignAdmin(`${adminName}@sejutamasjidwifi.id`, roleLabel);
-    setProfileModalOpen(false);
-  };
 
   return (
     <CampaignShell title="Pengaturan" showBack backHref="/campaign/dashboard">
@@ -159,28 +153,21 @@ export default function CampaignSettingsPage() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleSaveProfile} className="space-y-3">
-              <input
-                type="text"
-                required
-                value={adminName}
-                onChange={(e) => setAdminName(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-sm"
-              />
-              <input
-                type="text"
-                required
-                value={roleLabel}
-                onChange={(e) => setRoleLabel(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-sm"
-              />
-              <button
-                type="submit"
-                className="w-full min-h-[44px] rounded-xl bg-[#15803D] text-white text-sm font-bold"
-              >
-                Simpan Profil
-              </button>
-            </form>
+            {/* Name and role come from the authenticated account; roles are granted server-side. */}
+            <dl className="space-y-3 text-sm">
+              <div className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A]">
+                <dt className="text-xs text-[#5B6474] dark:text-slate-400">Nama</dt>
+                <dd className="font-bold text-[#102F60] dark:text-white">{campaignSession.adminName}</dd>
+              </div>
+              <div className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A]">
+                <dt className="text-xs text-[#5B6474] dark:text-slate-400">Peran</dt>
+                <dd className="font-bold text-[#102F60] dark:text-white">{campaignSession.roleLabel}</dd>
+              </div>
+              <div className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A]">
+                <dt className="text-xs text-[#5B6474] dark:text-slate-400">Cakupan</dt>
+                <dd className="font-bold text-[#102F60] dark:text-white">{campaignSession.regionScope}</dd>
+              </div>
+            </dl>
           </div>
         </div>
       )}
@@ -290,9 +277,8 @@ export default function CampaignSettingsPage() {
         destructive
         onCancel={() => setLogoutOpen(false)}
         onConfirm={() => {
-          logoutCampaignAdmin();
+          void logout().finally(() => router.push('/campaign/login'));
           setLogoutOpen(false);
-          router.push('/campaign/login');
         }}
       />
     </CampaignShell>

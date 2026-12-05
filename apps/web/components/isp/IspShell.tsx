@@ -1,5 +1,7 @@
 'use client';
 
+import { PortalGuard } from '@/components/auth/PortalGuard';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
@@ -26,7 +28,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
-export function IspShell({
+function IspShellContent({
   children,
   title,
   showBack = false,
@@ -39,7 +41,8 @@ export function IspShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, notifications, ispPartners, ispSession, logoutIspPartner } = useApp();
+  const { theme, toggleTheme, notifications, ispPartners, ispSession } = useApp();
+  const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
@@ -281,11 +284,18 @@ export function IspShell({
         destructive
         onCancel={() => setLogoutConfirmOpen(false)}
         onConfirm={() => {
-          logoutIspPartner();
+          void logout().finally(() => router.push('/partner/login'));
           setLogoutConfirmOpen(false);
-          router.push('/partner/login');
         }}
       />
     </div>
+  );
+}
+
+export function IspShell(props: React.ComponentProps<typeof IspShellContent>) {
+  return (
+    <PortalGuard portal="isp">
+      <IspShellContent {...props} />
+    </PortalGuard>
   );
 }

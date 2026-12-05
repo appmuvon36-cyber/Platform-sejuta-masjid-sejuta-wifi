@@ -1,0 +1,427 @@
+"""Session, MFA and step-up use cases.
+
+Tokens issued by Supabase Auth are kept in HttpOnly cookies and never exposed
+to page JavaScript. Every security-relevant outcome is written to the audit
+trail with the actor, action, outcome, reason and request ID.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import uuid
+from datetime import UTC, datetime, timedelta
+
+from fastapi import Request, Response
+
+from app.core import csrf
+from app.core.errors import AppError, Unauthenticated
+from app.core.rate_limit import (
+    MFA_CHALLENGE_PER_ACTOR,
+    MFA_ENROLL_PER_ACTOR,
+    MFA_VERIFY_PER_ACTOR,
+    SESSION_CREATE_PER_ACCOUNT,
+    SESSION_CREATE_PER_IP,
+    SESSION_REFRESH_PER_IP,
+)
+from app.core.request_context import get_request_id
+from app.core.services import Services, user_agent_summary
+from app.modules.audit.repository import AuditEntry, Outcome, insert_event
+from app.modules.identity import repository as repo
+from app.modules.identity.actor import Actor
+from app.modules.identity.dependencies import (
+    ACCESS_COOKIE,
+    REFRESH_COOKIE,
+    extract_token,
+    record_audit,
+    resolve_actor,
+)
+from app.modules.identity.schemas import (
+    ActorView,
+    ChallengeView,
+    EnrollView,
+    FactorView,
+    MembershipView,
+    MeView,
+    MfaStatus,
+    RoleAssignmentView,
+    SessionCreateRequest,
+    SessionEstablished,
+    SessionView,
+    StepUpState,
+)
+from app.modules.identity.supabase_auth import AuthTokens
+
+REFRESH_TTL_STANDARD = timedelta(days=7)
+REFRESH_TTL_PRIVILEGED = timedelta(hours=12)
+
+
+def _entry(
+    services: Services,
+    request: Request,
+    *,
+    action: str,
+    outcome: Outcome,
+    actor_id: uuid.UUID | None,
+    resource_type: str = "session",
+    resource_id: uuid.UUID | None = None,
+    reason: str | None = None,
+) -> AuditEntry:
+    return AuditEntry(
+        action=action,
+        resource_type=resource_type,
+        resource_id=resource_id,
+        outcome=outcome,
+        reason_code=reason,
+        request_id=get_request_id(),
+        actor_profile_id=actor_id,
+        ip_hash=services.ip_hash(request),
+        user_agent_summary=user_agent_summary(request),
+    )
+
+
+def _set_session_cookies(
+    response: Response, services: Services, tokens: AuthTokens, actor: Actor
+) -> str:
+    refresh_ttl = REFRESH_TTL_PRIVILEGED if actor.mfa_required else REFRESH_TTL_STANDARD
+    response.set_cookie(
+        ACCESS_COOKIE,
+        tokens.access_token,
+        max_age=tokens.expires_in,
+        path="/api/v1",
+        secure=True,
+        httponly=True,
+        samesite="lax",
+    )
+    response.set_cookie(
+        REFRESH_COOKIE,
+        tokens.refresh_token,
+        max_age=int(refresh_ttl.total_seconds()),
+        path="/api/v1/auth/session",
+        secure=True,
+        httponly=True,
+        samesite="strict",
+    )
+    token = csrf.issue_token(
+        services.settings.csrf_secret.get_secret_value().encode(), actor.session_id
+    )
+    response.set_cookie(
+        csrf.CSRF_COOKIE,
+        token,
+        max_age=int(refresh_ttl.total_seconds()),
+        path="/",
+        secure=True,
+        httponly=False,  # read by the web app and echoed in the X-CSRF-Token header
+        samesite="strict",
+    )
+    return token
+
+
+def clear_session_cookies(response: Response) -> None:
+    response.delete_cookie(
+        ACCESS_COOKIE, path="/api/v1", secure=True, httponly=True, samesite="lax"
+    )
+    response.delete_cookie(
+        REFRESH_COOKIE, path="/api/v1/auth/session", secure=True, httponly=True, samesite="strict"
+    )
+    response.delete_cookie(csrf.CSRF_COOKIE, path="/", secure=True, samesite="strict")
+
+
+def _claim_str(claims: dict[str, object], name: str) -> str | None:
+    value = claims.get(name)
+    return value if isinstance(value, str) and value else None
+
+
+async def build_me(services: Services, actor: Actor, access_token: str | None) -> MeView:
+    verified_factor_count: int | None = None
+    if actor.mfa_required and not actor.mfa_satisfied and access_token:
+        factors = await services.supabase_auth.list_factors(access_token)
+        verified_factor_count = sum(1 for f in factors if f.status == "verified")
+    return MeView(
+        actor=ActorView(
+            id=actor.profile_id,
+            email=_claim_str(actor.token.claims, "email"),
+            display_name=actor.display_name,
+            status=actor.status,
+        ),
+        memberships=[
+            MembershipView(
+                organization_id=m.organization_id,
+                organization_type=m.organization_type,
+                organization_name=m.organization_name,
+                organization_status=m.organization_status,
+                role=m.role,
+                status=m.status,
+            )
+            for m in actor.memberships
+        ],
+        role_assignments=[
+            RoleAssignmentView(role=a.role, scope_type=a.scope_type, scope_id=a.scope_id)
+            for a in actor.assignments
+        ],
+        capabilities=actor.capabilities(),
+        mfa=MfaStatus(
+            required=actor.mfa_required,
+            satisfied=actor.mfa_satisfied,
+            verified_factor_count=verified_factor_count,
+        ),
+    )
+
+
+async def _establish(
+    services: Services,
+    request: Request,
+    response: Response,
+    tokens: AuthTokens,
+    *,
+    action: str,
+    redirect_to: str | None = None,
+) -> SessionEstablished:
+    actor = await resolve_actor(request, services, tokens.access_token, via_cookie=True)
+    async with services.db.transaction(actor.token.claims) as conn:
+        await insert_event(
+            conn,
+            _entry(
+                services,
+                request,
+                action=action,
+                outcome="success",
+                actor_id=actor.profile_id,
+                resource_id=actor.session_id,
+                reason="AAL2" if actor.mfa_satisfied else "AAL1",
+            ),
+        )
+    csrf_token = _set_session_cookies(response, services, tokens, actor)
+    return SessionEstablished(
+        me=await build_me(services, actor, tokens.access_token),
+        csrf_token=csrf_token,
+        access_expires_at=datetime.fromtimestamp(actor.token.expires_at, UTC),
+        redirect_to=redirect_to,
+    )
+
+
+async def create_session(
+    services: Services, request: Request, response: Response, body: SessionCreateRequest
+) -> SessionEstablished:
+    csrf.verify_origin(request.headers.get("origin"), services.settings.cors_allowed_origins)
+    await services.limiter.hit(SESSION_CREATE_PER_IP, services.client_ip(request))
+    await services.limiter.hit(SESSION_CREATE_PER_ACCOUNT, str(body.email).lower())
+    try:
+        tokens = await services.supabase_auth.password_grant(str(body.email), body.password)
+    except AppError as exc:
+        await record_audit(
+            services,
+            _entry(
+                services,
+                request,
+                action="auth.session.create",
+                outcome="failure",
+                actor_id=None,
+                reason=exc.code,
+            ),
+        )
+        raise
+    try:
+        return await _establish(
+            services,
+            request,
+            response,
+            tokens,
+            action="auth.session.create",
+            redirect_to=body.redirect_to,
+        )
+    except AppError as exc:
+        # Credentials were valid but the account may not use the platform (not
+        # provisioned, suspended, closed): end the identity-provider session so no
+        # usable token survives, and record why.
+        await record_audit(
+            services,
+            _entry(
+                services,
+                request,
+                action="auth.session.create",
+                outcome="denied",
+                actor_id=None,
+                reason=exc.code,
+            ),
+        )
+        with contextlib.suppress(AppError):
+            await services.supabase_auth.logout(tokens.access_token)
+        raise
+
+
+async def refresh_session(
+    services: Services, request: Request, response: Response
+) -> SessionEstablished:
+    csrf.verify_origin(request.headers.get("origin"), services.settings.cors_allowed_origins)
+    await services.limiter.hit(SESSION_REFRESH_PER_IP, services.client_ip(request))
+    refresh_token = request.cookies.get(REFRESH_COOKIE)
+    if not refresh_token or len(refresh_token) > 512:
+        raise Unauthenticated()
+    tokens = await services.supabase_auth.refresh(refresh_token)
+    return await _establish(services, request, response, tokens, action="auth.session.refresh")
+
+
+async def end_session(
+    services: Services, request: Request, response: Response, actor: Actor
+) -> None:
+    access_token, _ = extract_token(request)
+    async with services.db.transaction(actor.token.claims) as conn:
+        await repo.revoke_session(
+            conn, session_id=actor.session_id, profile_id=actor.profile_id, reason="logout"
+        )
+        await insert_event(
+            conn,
+            _entry(
+                services,
+                request,
+                action="auth.session.revoke",
+                outcome="success",
+                actor_id=actor.profile_id,
+                resource_id=actor.session_id,
+                reason="LOGOUT",
+            ),
+        )
+    if access_token:
+        # The session row is already revoked, so the token is unusable here even
+        # if the identity provider cannot be reached.
+        with contextlib.suppress(AppError):
+            await services.supabase_auth.logout(access_token)
+    clear_session_cookies(response)
+
+
+async def list_sessions(services: Services, actor: Actor) -> list[SessionView]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        records = await repo.list_sessions(conn, actor.profile_id)
+    return [
+        SessionView(
+            session_id=r.session_id,
+            created_at=r.created_at,
+            last_seen_at=r.last_seen_at,
+            user_agent_summary=r.user_agent_summary,
+            current=r.session_id == actor.session_id,
+        )
+        for r in records
+    ]
+
+
+async def revoke_own_session(
+    services: Services, request: Request, actor: Actor, session_id: uuid.UUID
+) -> bool:
+    async with services.db.transaction(actor.token.claims) as conn:
+        revoked = await repo.revoke_session(
+            conn, session_id=session_id, profile_id=actor.profile_id, reason="revoked_by_owner"
+        )
+        await insert_event(
+            conn,
+            _entry(
+                services,
+                request,
+                action="auth.session.revoke",
+                outcome="success" if revoked else "failure",
+                actor_id=actor.profile_id,
+                resource_id=session_id,
+                reason="OWNER" if revoked else "NOT_FOUND",
+            ),
+        )
+    return revoked
+
+
+def _require_token(request: Request) -> str:
+    token, _ = extract_token(request)
+    if not token:
+        raise Unauthenticated()
+    return token
+
+
+async def step_up_state(services: Services, request: Request, actor: Actor) -> StepUpState:
+    factors = await services.supabase_auth.list_factors(_require_token(request))
+    last = actor.token.last_mfa_at() if actor.mfa_satisfied else None
+    last_dt = datetime.fromtimestamp(last, UTC) if last else None
+    fresh_until = (
+        last_dt + timedelta(seconds=services.settings.step_up_max_age_seconds) if last_dt else None
+    )
+    return StepUpState(
+        aal="aal2" if actor.mfa_satisfied else "aal1",
+        last_verified_at=last_dt,
+        fresh_until=fresh_until,
+        factors=[
+            FactorView(
+                id=f.id, factor_type=f.factor_type, status=f.status, friendly_name=f.friendly_name
+            )
+            for f in factors
+            if f.factor_type == "totp"
+        ],
+    )
+
+
+async def start_challenge(
+    services: Services, request: Request, actor: Actor, factor_id: uuid.UUID
+) -> ChallengeView:
+    await services.limiter.hit(MFA_CHALLENGE_PER_ACTOR, str(actor.profile_id))
+    challenge = await services.supabase_auth.challenge(_require_token(request), factor_id)
+    return ChallengeView(
+        challenge_id=challenge.id, expires_at=datetime.fromtimestamp(challenge.expires_at, UTC)
+    )
+
+
+async def verify_challenge(
+    services: Services,
+    request: Request,
+    response: Response,
+    actor: Actor,
+    *,
+    factor_id: uuid.UUID,
+    challenge_id: uuid.UUID,
+    code: str,
+) -> SessionEstablished:
+    await services.limiter.hit(MFA_VERIFY_PER_ACTOR, str(actor.profile_id))
+    try:
+        tokens = await services.supabase_auth.verify(
+            _require_token(request), factor_id, challenge_id, code
+        )
+    except AppError as exc:
+        await record_audit(
+            services,
+            _entry(
+                services,
+                request,
+                action="auth.mfa.verify",
+                outcome="failure",
+                actor_id=actor.profile_id,
+                resource_type="mfa_factor",
+                resource_id=factor_id,
+                reason=exc.code,
+            ),
+            actor.token.claims,
+        )
+        raise
+    return await _establish(services, request, response, tokens, action="auth.mfa.verify")
+
+
+async def enroll_totp(
+    services: Services, request: Request, actor: Actor, friendly_name: str
+) -> EnrollView:
+    await services.limiter.hit(MFA_ENROLL_PER_ACTOR, str(actor.profile_id))
+    enrollment = await services.supabase_auth.enroll_totp(
+        _require_token(request), friendly_name, services.settings.mfa_issuer
+    )
+    async with services.db.transaction(actor.token.claims) as conn:
+        await insert_event(
+            conn,
+            _entry(
+                services,
+                request,
+                action="auth.mfa.enroll",
+                outcome="success",
+                actor_id=actor.profile_id,
+                resource_type="mfa_factor",
+                resource_id=enrollment.factor_id,
+                reason="TOTP_PENDING_VERIFICATION",
+            ),
+        )
+    return EnrollView(
+        factor_id=enrollment.factor_id,
+        qr_code_svg=enrollment.qr_code_svg,
+        secret=enrollment.secret,
+        uri=enrollment.uri,
+    )

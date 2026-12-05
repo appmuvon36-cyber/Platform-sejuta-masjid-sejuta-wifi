@@ -1,6 +1,7 @@
 'use client';
 
 import { AdminShell } from '@/components/admin/AdminShell';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
 import { ModalCard } from '@sejuta/ui/ModalCard';
@@ -26,9 +27,9 @@ export default function AdminSettingsPage() {
     updatePlatformConfig,
     theme,
     toggleTheme,
-    logoutSuperAdmin,
     showToast,
   } = useApp();
+  const { logout } = useAuth();
 
   const [modalKey, setModalKey] = useState<'PROFIL' | 'CONFIG' | 'API' | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -251,9 +252,8 @@ export default function AdminSettingsPage() {
         destructive
         onCancel={() => setLogoutOpen(false)}
         onConfirm={() => {
-          logoutSuperAdmin();
+          void logout().finally(() => router.push('/admin/login'));
           setLogoutOpen(false);
-          router.push('/admin/login');
         }}
       />
     </AdminShell>

@@ -1,5 +1,7 @@
 'use client';
 
+import { PortalGuard } from '@/components/auth/PortalGuard';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import {
@@ -26,7 +28,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
-export function MosqueShell({
+function MosqueShellContent({
   children,
   title,
   showBack = false,
@@ -39,7 +41,8 @@ export function MosqueShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, notifications, mosqueSession, mosques, logoutMosque } = useApp();
+  const { theme, toggleTheme, notifications, mosqueSession, mosques } = useApp();
+  const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const activeMosque = mosques.find((m) => m.id === mosqueSession.mosqueId) || mosques[0];
@@ -245,9 +248,8 @@ export function MosqueShell({
               <button
                 type="button"
                 onClick={() => {
-                  logoutMosque();
+                  void logout().finally(() => router.push('/mosque/login'));
                   setMenuOpen(false);
-                  router.push('/mosque/login');
                 }}
                 className="flex items-center justify-center gap-2 w-full min-h-[44px] rounded-xl text-xs font-bold text-[#B91C1C] hover:bg-red-50 dark:hover:bg-red-950/30"
               >
@@ -259,5 +261,13 @@ export function MosqueShell({
         </div>
       )}
     </div>
+  );
+}
+
+export function MosqueShell(props: React.ComponentProps<typeof MosqueShellContent>) {
+  return (
+    <PortalGuard portal="mosque">
+      <MosqueShellContent {...props} />
+    </PortalGuard>
   );
 }

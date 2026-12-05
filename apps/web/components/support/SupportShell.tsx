@@ -1,5 +1,7 @@
 'use client';
 
+import { PortalGuard } from '@/components/auth/PortalGuard';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
@@ -28,7 +30,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
-export function SupportShell({
+function SupportShellContent({
   children,
   title,
   showBack = false,
@@ -41,7 +43,8 @@ export function SupportShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, notifications, supportSession, logoutSupportPortal } = useApp();
+  const { theme, toggleTheme, notifications, supportSession } = useApp();
+  const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
@@ -274,11 +277,18 @@ export function SupportShell({
         destructive
         onCancel={() => setLogoutConfirmOpen(false)}
         onConfirm={() => {
-          logoutSupportPortal();
+          void logout().finally(() => router.push('/support/login'));
           setLogoutConfirmOpen(false);
-          router.push('/support/login');
         }}
       />
     </div>
+  );
+}
+
+export function SupportShell(props: React.ComponentProps<typeof SupportShellContent>) {
+  return (
+    <PortalGuard portal="support">
+      <SupportShellContent {...props} />
+    </PortalGuard>
   );
 }

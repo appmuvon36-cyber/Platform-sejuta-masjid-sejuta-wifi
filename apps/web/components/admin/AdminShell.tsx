@@ -1,5 +1,7 @@
 'use client';
 
+import { PortalGuard } from '@/components/auth/PortalGuard';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
@@ -31,7 +33,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
-export function AdminShell({
+function AdminShellContent({
   children,
   title,
   showBack = false,
@@ -44,7 +46,8 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, notifications, adminSession, logoutSuperAdmin } = useApp();
+  const { theme, toggleTheme, notifications, adminSession } = useApp();
+  const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
@@ -276,11 +279,18 @@ export function AdminShell({
         destructive
         onCancel={() => setLogoutConfirmOpen(false)}
         onConfirm={() => {
-          logoutSuperAdmin();
+          void logout().finally(() => router.push('/admin/login'));
           setLogoutConfirmOpen(false);
-          router.push('/admin/login');
         }}
       />
     </div>
+  );
+}
+
+export function AdminShell(props: React.ComponentProps<typeof AdminShellContent>) {
+  return (
+    <PortalGuard portal="admin">
+      <AdminShellContent {...props} />
+    </PortalGuard>
   );
 }

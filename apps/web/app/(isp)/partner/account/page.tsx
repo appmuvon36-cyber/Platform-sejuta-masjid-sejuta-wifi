@@ -1,6 +1,7 @@
 'use client';
 
 import { IspShell } from '@/components/isp/IspShell';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import type { IspTeamMember } from '@sejuta/schemas';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
@@ -30,9 +31,9 @@ export default function IspAccountPage() {
     ispSession,
     addIspTeamMember,
     toggleIspTeamActive,
-    logoutIspPartner,
     showToast,
   } = useApp();
+  const { logout } = useAuth();
 
   const activeIsp = ispPartners.find((p) => p.id === ispSession.ispId) || ispPartners[0];
 
@@ -310,9 +311,8 @@ export default function IspAccountPage() {
         destructive
         onCancel={() => setLogoutOpen(false)}
         onConfirm={() => {
-          logoutIspPartner();
+          void logout().finally(() => router.push('/partner/login'));
           setLogoutOpen(false);
-          router.push('/partner/login');
         }}
       />
     </IspShell>

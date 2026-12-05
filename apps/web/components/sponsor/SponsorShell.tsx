@@ -1,5 +1,7 @@
 'use client';
 
+import { PortalGuard } from '@/components/auth/PortalGuard';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
@@ -26,7 +28,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
-export function SponsorShell({
+function SponsorShellContent({
   children,
   title,
   showBack = false,
@@ -39,7 +41,8 @@ export function SponsorShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, notifications, sponsorOrg, sponsorSession, logoutSponsor } = useApp();
+  const { theme, toggleTheme, notifications, sponsorOrg, sponsorSession } = useApp();
+  const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
@@ -272,11 +275,18 @@ export function SponsorShell({
         destructive
         onCancel={() => setLogoutConfirmOpen(false)}
         onConfirm={() => {
-          logoutSponsor();
+          void logout().finally(() => router.push('/sponsor/login'));
           setLogoutConfirmOpen(false);
-          router.push('/sponsor/login');
         }}
       />
     </div>
+  );
+}
+
+export function SponsorShell(props: React.ComponentProps<typeof SponsorShellContent>) {
+  return (
+    <PortalGuard portal="sponsor">
+      <SponsorShellContent {...props} />
+    </PortalGuard>
   );
 }

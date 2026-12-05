@@ -1,5 +1,7 @@
 'use client';
 
+import { PortalGuard } from '@/components/auth/PortalGuard';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
@@ -26,7 +28,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
-export function CampaignShell({
+function CampaignShellContent({
   children,
   title,
   showBack = false,
@@ -39,7 +41,8 @@ export function CampaignShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, notifications, campaignSession, logoutCampaignAdmin } = useApp();
+  const { theme, toggleTheme, notifications, campaignSession } = useApp();
+  const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
@@ -279,11 +282,18 @@ export function CampaignShell({
         destructive
         onCancel={() => setLogoutConfirmOpen(false)}
         onConfirm={() => {
-          logoutCampaignAdmin();
+          void logout().finally(() => router.push('/campaign/login'));
           setLogoutConfirmOpen(false);
-          router.push('/campaign/login');
         }}
       />
     </div>
+  );
+}
+
+export function CampaignShell(props: React.ComponentProps<typeof CampaignShellContent>) {
+  return (
+    <PortalGuard portal="campaign">
+      <CampaignShellContent {...props} />
+    </PortalGuard>
   );
 }

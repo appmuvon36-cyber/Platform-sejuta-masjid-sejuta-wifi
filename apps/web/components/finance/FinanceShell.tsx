@@ -1,5 +1,7 @@
 'use client';
 
+import { PortalGuard } from '@/components/auth/PortalGuard';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
@@ -28,7 +30,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
-export function FinanceShell({
+function FinanceShellContent({
   children,
   title,
   showBack = false,
@@ -41,7 +43,8 @@ export function FinanceShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, notifications, financeSession, logoutFinanceOfficer } = useApp();
+  const { theme, toggleTheme, notifications, financeSession } = useApp();
+  const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
@@ -271,11 +274,18 @@ export function FinanceShell({
         destructive
         onCancel={() => setLogoutConfirmOpen(false)}
         onConfirm={() => {
-          logoutFinanceOfficer();
+          void logout().finally(() => router.push('/finance/login'));
           setLogoutConfirmOpen(false);
-          router.push('/finance/login');
         }}
       />
     </div>
+  );
+}
+
+export function FinanceShell(props: React.ComponentProps<typeof FinanceShellContent>) {
+  return (
+    <PortalGuard portal="finance">
+      <FinanceShellContent {...props} />
+    </PortalGuard>
   );
 }

@@ -1,0 +1,119 @@
+"""Runtime configuration, read only from environment variables.
+
+Every value is required unless it has a security-neutral default. Secrets are
+never given defaults and never logged.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
+
+from pydantic import Field, HttpUrl, PostgresDsn, SecretStr, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+
+def _parse_origin(value: str) -> str:
+    """Accept only bare https origins (or http://localhost for local development)."""
+    parts = urlsplit(value.strip())
+    if parts.scheme not in {"https", "http"} or not parts.hostname:
+        raise ValueError(f"invalid origin: {value!r}")
+    if parts.path not in {"", "/"} or parts.query or parts.fragment or parts.username:
+        raise ValueError(f"origin must not contain path, query, fragment or credentials: {value!r}")
+    if parts.scheme == "http" and parts.hostname not in {"localhost", "127.0.0.1"}:
+        raise ValueError(f"plain http origin is only allowed for localhost: {value!r}")
+    port = f":{parts.port}" if parts.port else ""
+    return f"{parts.scheme}://{parts.hostname}{port}"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="SMSW_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+    )
+
+    environment: Literal["local", "test", "preview", "production"]
+
+    # Supabase project (identity provider). The publishable key is not a secret
+    # but it is still provided by environment, never hard-coded.
+    supabase_url: HttpUrl
+    supabase_publishable_key: SecretStr
+    jwt_audience: str = "authenticated"
+    jwt_algorithms: Annotated[tuple[str, ...], NoDecode] = ("ES256", "RS256")
+    jwks_cache_seconds: int = Field(default=600, ge=60, le=86_400)
+
+    # Postgres connection for the api_runtime login role.
+    database_url: PostgresDsn
+    database_pool_min: int = Field(default=1, ge=1, le=50)
+    database_pool_max: int = Field(default=10, ge=1, le=200)
+
+    # HMAC keys: CSRF token binding and pseudonymous rate-limit bucket keys.
+    csrf_secret: SecretStr = Field(min_length=32)
+    rate_limit_secret: SecretStr = Field(min_length=32)
+
+    # Browser origins allowed to call the API with credentials.
+    cors_allowed_origins: Annotated[tuple[str, ...], NoDecode]
+    # Host header allow-list (protects against host header injection).
+    allowed_hosts: Annotated[tuple[str, ...], NoDecode]
+    # Number of reverse proxies in front of the API whose X-Forwarded-For is trusted.
+    trusted_proxy_count: int = Field(default=0, ge=0, le=5)
+
+    max_request_body_bytes: int = Field(default=1_048_576, ge=1_024, le=10_485_760)
+
+    # Step-up authentication freshness for sensitive operations.
+    step_up_max_age_seconds: int = Field(default=600, ge=60, le=3_600)
+    mfa_issuer: str = "Sejuta Masjid Sejuta WiFi"
+
+    @field_validator("cors_allowed_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> tuple[str, ...]:
+        if isinstance(value, str):
+            items = [item for item in value.split(",") if item.strip()]
+        elif isinstance(value, (list, tuple)):
+            items = [str(item) for item in value]
+        else:
+            raise ValueError("cors_allowed_origins must be a comma separated string")
+        return tuple(_parse_origin(item) for item in items)
+
+    @field_validator("allowed_hosts", "jwt_algorithms", mode="before")
+    @classmethod
+    def _split_csv(cls, value: object) -> tuple[str, ...]:
+        if isinstance(value, str):
+            items = [item.strip() for item in value.split(",") if item.strip()]
+        elif isinstance(value, (list, tuple)):
+            items = [str(item).strip() for item in value]
+        else:
+            raise ValueError("expected a comma separated string")
+        if not items:
+            raise ValueError("at least one value is required")
+        return tuple(items)
+
+    @field_validator("jwt_algorithms")
+    @classmethod
+    def _asymmetric_only(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        allowed = {"ES256", "RS256", "EdDSA"}
+        bad = [alg for alg in value if alg not in allowed]
+        if bad:
+            raise ValueError(f"only asymmetric JWT algorithms are accepted, got {bad}")
+        return value
+
+    @property
+    def is_production_like(self) -> bool:
+        return self.environment in {"preview", "production"}
+
+    @property
+    def jwt_issuer(self) -> str:
+        return f"{str(self.supabase_url).rstrip('/')}/auth/v1"
+
+    @property
+    def jwks_url(self) -> str:
+        return f"{self.jwt_issuer}/.well-known/jwks.json"
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()

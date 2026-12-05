@@ -1,5 +1,7 @@
 'use client';
 
+import { PortalGuard } from '@/components/auth/PortalGuard';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
@@ -29,7 +31,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
-export function GeoShell({
+function GeoShellContent({
   children,
   title,
   showBack = false,
@@ -42,7 +44,8 @@ export function GeoShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, notifications, geoSession, logoutGeoAnalyst } = useApp();
+  const { theme, toggleTheme, notifications, geoSession } = useApp();
+  const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
@@ -272,11 +275,18 @@ export function GeoShell({
         destructive
         onCancel={() => setLogoutConfirmOpen(false)}
         onConfirm={() => {
-          logoutGeoAnalyst();
+          void logout().finally(() => router.push('/geo/login'));
           setLogoutConfirmOpen(false);
-          router.push('/geo/login');
         }}
       />
     </div>
+  );
+}
+
+export function GeoShell(props: React.ComponentProps<typeof GeoShellContent>) {
+  return (
+    <PortalGuard portal="geo">
+      <GeoShellContent {...props} />
+    </PortalGuard>
   );
 }

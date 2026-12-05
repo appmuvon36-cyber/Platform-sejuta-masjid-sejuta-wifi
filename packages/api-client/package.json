@@ -1,0 +1,8 @@
+{
+  "name": "@sejuta/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Typed client for the Sejuta Masjid Sejuta WiFi FastAPI /api/v1. Types are generated from openapi.json.",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}

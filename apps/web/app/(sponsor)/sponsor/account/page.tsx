@@ -1,6 +1,7 @@
 'use client';
 
 import { SponsorShell } from '@/components/sponsor/SponsorShell';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
 import { ModalCard } from '@sejuta/ui/ModalCard';
@@ -21,7 +22,8 @@ import React, { useState } from 'react';
 
 export default function SponsorAccountPage() {
   const router = useRouter();
-  const { sponsorOrg, updateSponsorOrgProfile, theme, toggleTheme, logoutSponsor, showToast } = useApp();
+  const { sponsorOrg, updateSponsorOrgProfile, theme, toggleTheme, showToast } = useApp();
+  const { logout } = useAuth();
   const [modalKey, setModalKey] = useState<'PROFIL' | 'TIM' | 'KEAMANAN' | 'TENTANG' | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
 
@@ -176,9 +178,8 @@ export default function SponsorAccountPage() {
         destructive
         onCancel={() => setLogoutOpen(false)}
         onConfirm={() => {
-          logoutSponsor();
+          void logout().finally(() => router.push('/sponsor/login'));
           setLogoutOpen(false);
-          router.push('/sponsor/login');
         }}
       />
     </SponsorShell>

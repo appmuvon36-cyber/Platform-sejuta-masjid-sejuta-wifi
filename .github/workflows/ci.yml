@@ -25,12 +25,25 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - run: bun run build
+        env:
+          # Build-time placeholder for the /api/v1 rewrite target; deployments set the real origin.
+          API_ORIGIN: http://localhost:8000
       - name: Dependency audit (production, high+)
         run: bun audit --prod --audit-level=high
 
   api:
-    name: API (ruff, pytest)
+    name: API (ruff, mypy, pytest)
     runs-on: ubuntu-latest
+    services:
+      # Disposable database for integration tests (real migrations + RLS). Never Supabase.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - name: Detect FastAPI app
@@ -46,10 +59,16 @@ jobs:
       - name: Lint
         if: steps.detect.outputs.present == 'true'
         working-directory: apps/api
-        run: uv run ruff check .
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Type check
+        if: steps.detect.outputs.present == 'true'
+        working-directory: apps/api
+        run: uv run mypy app scripts
       - name: Test
         if: steps.detect.outputs.present == 'true'
         working-directory: apps/api
+        env:
+          SMSW_TEST_ADMIN_DSN: postgresql://postgres:postgres@127.0.0.1:5432/postgres
         run: uv run pytest
 
   secrets:

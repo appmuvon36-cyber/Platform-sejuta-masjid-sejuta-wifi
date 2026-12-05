@@ -1,6 +1,7 @@
 'use client';
 
 import { MosqueShell } from '@/components/mosque/MosqueShell';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
 import { Bell, Globe, Info, LogOut, Moon, Sun, User, X } from 'lucide-react';
@@ -10,7 +11,8 @@ import { useState } from 'react';
 
 export default function MosqueSettingsPage() {
   const router = useRouter();
-  const { theme, setTheme, logoutMosque, showToast } = useApp();
+  const { theme, setTheme, showToast } = useApp();
+  const { logout } = useAuth();
   const [notifPref, setNotifPref] = useState(true);
   const [language, setLanguage] = useState<'Indonesia' | 'English'>('Indonesia');
   const [langModal, setLangModal] = useState(false);
@@ -204,9 +206,8 @@ export default function MosqueSettingsPage() {
         confirmLabel="Ya, Keluar"
         destructive
         onConfirm={() => {
-          logoutMosque();
+          void logout().finally(() => router.push('/mosque/login'));
           setConfirmLogout(false);
-          router.push('/mosque/login');
         }}
         onCancel={() => setConfirmLogout(false)}
       />

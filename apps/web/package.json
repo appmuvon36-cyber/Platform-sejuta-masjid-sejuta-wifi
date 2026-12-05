@@ -13,6 +13,7 @@
   "dependencies": {
     "@google/genai": "^3.7.0",
     "@hookform/resolvers": "^5.2.1",
+    "@sejuta/api-client": "workspace:*",
     "@sejuta/auth": "workspace:*",
     "@sejuta/design-tokens": "workspace:*",
     "@sejuta/schemas": "workspace:*",

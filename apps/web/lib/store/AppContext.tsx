@@ -1,6 +1,8 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { derivePortalSessions } from '@/lib/auth/sessions';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   SEED_CAMPAIGN_AUDITS,
   SEED_CAMPAIGNS,
@@ -131,8 +133,6 @@ interface AppContextValue {
     managerName: string;
     managerRole: string;
   };
-  loginMosque: (identifier: string) => void;
-  logoutMosque: () => void;
   registerMosque: (input: {
     name: string;
     province: string;
@@ -184,8 +184,6 @@ interface AppContextValue {
   sponsorSession: { loggedIn: boolean; userName: string; roleLabel: string };
   sponsorOrg: SponsorOrganization;
   sponsorPrograms: SponsorProgram[];
-  loginSponsor: (identifier: string) => void;
-  logoutSponsor: () => void;
   registerSponsorOrg: (input: {
     name: string;
     category: SponsorOrganization['category'];
@@ -221,8 +219,6 @@ interface AppContextValue {
   geoSession: { loggedIn: boolean; analystName: string; email: string; roleLabel: string };
   geoRegions: GeoRegionMetric[];
   geoIspComparisons: GeoIspComparisonRow[];
-  loginGeoAnalyst: (identifier: string) => void;
-  logoutGeoAnalyst: () => void;
 
   // 3. Finance Management state & actions
   financeSession: { loggedIn: boolean; officerName: string; email: string; roleLabel: string };
@@ -233,8 +229,6 @@ interface AppContextValue {
   financeContracts: FinancePartnerContract[];
   financeReconciliations: FinanceReconciliation[];
   financeAudits: FinanceAuditEntry[];
-  loginFinanceOfficer: (identifier: string) => void;
-  logoutFinanceOfficer: () => void;
   recordFinanceTransaction: (input: Omit<FinanceTransaction, 'id' | 'timestamp' | 'referenceCode'>) => FinanceTransaction;
   reverseFinanceTransaction: (trxId: string, reason: string) => void;
   createFinanceBudget: (input: {
@@ -265,8 +259,6 @@ interface AppContextValue {
   announcements: PlatformAnnouncement[];
   supportPrefs: SupportNotificationPrefs;
   supportFeedbacks: SupportFeedbackEntry[];
-  loginSupportPortal: (identifier: string) => void;
-  logoutSupportPortal: () => void;
   createPortalSupportTicket: (input: {
     category: PortalSupportTicket['category'];
     title: string;
@@ -287,8 +279,6 @@ interface AppContextValue {
   platformConfig: PlatformSystemConfig;
   adPlacements: PlatformAdPlacement[];
   dsrRequests: PrivacyDsrRequest[];
-  loginSuperAdmin: (identifier: string, mfaMethod?: string) => void;
-  logoutSuperAdmin: () => void;
   addAdminUser: (input: Omit<PlatformUserAccount, 'id' | 'lastActive'>) => void;
   updateAdminUserRole: (userId: string, role: PlatformUserAccount['role'], reason: string) => void;
   bulkUpdateAdminUsers: (
@@ -331,8 +321,6 @@ interface AppContextValue {
     regionScope: string;
   };
   campaignAudits: CampaignAuditEvent[];
-  loginCampaignAdmin: (identifier: string, roleLabel?: string) => void;
-  logoutCampaignAdmin: () => void;
   createCampaign: (input: {
     mosqueId: string;
     title: string;
@@ -373,8 +361,6 @@ interface AppContextValue {
   ispCoverage: IspCoverageZone[];
   ispJobs: IspJob[];
   ispSettlements: IspSettlement[];
-  loginIspPartner: (identifier: string) => void;
-  logoutIspPartner: () => void;
   registerIspPartner: (input: {
     companyName: string;
     businessType: string;
@@ -423,6 +409,17 @@ export function AppProvider({
   children: React.ReactNode;
   mapsApiKey: string;
 }) {
+  const { me } = useAuth();
+  const {
+    mosqueSession,
+    campaignSession,
+    ispSession,
+    sponsorSession,
+    geoSession,
+    financeSession,
+    supportSession,
+    adminSession,
+  } = useMemo(() => derivePortalSessions(me), [me]);
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     if (typeof window !== 'undefined') {
       const saved = window.localStorage.getItem('smw-theme');
@@ -459,58 +456,23 @@ export function AppProvider({
     loggedIn: true,
   });
 
-  const [mosqueSession, setMosqueSession] = useState({
-    loggedIn: true,
-    mosqueId: 'mosque-al-ikhlas',
-    managerName: 'H. Ahmad Fauzi',
-    managerRole: 'Ketua DKM',
-  });
 
-  const [campaignSession, setCampaignSession] = useState({
-    loggedIn: true,
-    adminName: 'Admin Kampanye',
-    roleLabel: 'Koordinator Wilayah Kota Bogor',
-    regionScope: 'Kota & Kabupaten Bogor',
-  });
   const [campaignAudits, setCampaignAudits] = useState<CampaignAuditEvent[]>(SEED_CAMPAIGN_AUDITS);
 
   const [ispPartners, setIspPartners] = useState<IspPartner[]>(SEED_ISP_PARTNERS);
-  const [ispSession, setIspSession] = useState({
-    loggedIn: true,
-    ispId: 'isp-nusantara',
-    operatorName: 'Rendra Wijaya',
-    operatorRole: 'ISP Admin',
-  });
   const [ispCoverage, setIspCoverage] = useState<IspCoverageZone[]>(SEED_ISP_COVERAGE);
   const [ispJobs, setIspJobs] = useState<IspJob[]>(SEED_ISP_JOBS);
   const [ispSettlements] = useState<IspSettlement[]>(SEED_ISP_SETTLEMENTS);
 
   // 1. Sponsorship & CSR state
-  const [sponsorSession, setSponsorSession] = useState({
-    loggedIn: true,
-    userName: 'Budi Santoso',
-    roleLabel: 'Partner Sponsor & CSR',
-  });
   const [sponsorOrg, setSponsorOrg] = useState<SponsorOrganization>(SEED_SPONSOR_ORG);
   const [sponsorPrograms, setSponsorPrograms] = useState<SponsorProgram[]>(SEED_SPONSOR_PROGRAMS);
 
   // 2. Geo & Network state
-  const [geoSession, setGeoSession] = useState({
-    loggedIn: true,
-    analystName: 'Admin Geo Network',
-    email: 'admin@sejutamasjid.id',
-    roleLabel: 'Tim Analitik',
-  });
   const [geoRegions] = useState<GeoRegionMetric[]>(SEED_GEO_REGIONS);
   const [geoIspComparisons] = useState<GeoIspComparisonRow[]>(SEED_GEO_ISP_COMPARISONS);
 
   // 3. Finance state
-  const [financeSession, setFinanceSession] = useState({
-    loggedIn: true,
-    officerName: 'Admin Keuangan',
-    email: 'finance@sejutamasjid.id',
-    roleLabel: 'Tim Finance',
-  });
   const [financeTransactions, setFinanceTransactions] = useState<FinanceTransaction[]>(
     SEED_FINANCE_TRANSACTIONS
   );
@@ -526,11 +488,6 @@ export function AppProvider({
   const [financeAudits, setFinanceAudits] = useState<FinanceAuditEntry[]>(SEED_FINANCE_AUDIT);
 
   // 4. Notification & Support state
-  const [supportSession, setSupportSession] = useState({
-    loggedIn: true,
-    userName: 'Ahmad Fauzi',
-    unitLabel: 'Pengurus Masjid Al-Ikhlas',
-  });
   const [supportTickets, setSupportTickets] = useState<PortalSupportTicket[]>(SEED_SUPPORT_TICKETS);
   const [supportLiveChat, setSupportLiveChat] = useState<PortalSupportMessage[]>([
     {
@@ -555,12 +512,6 @@ export function AppProvider({
   const [supportFeedbacks, setSupportFeedbacks] = useState<SupportFeedbackEntry[]>([]);
 
   // 5. Super Admin Control Plane state
-  const [adminSession, setAdminSession] = useState({
-    loggedIn: true,
-    adminName: 'Super Admin',
-    email: 'superadmin@sejutamasjid.id',
-    mfaVerified: true,
-  });
   const [adminUsers, setAdminUsers] = useState<PlatformUserAccount[]>(SEED_ADMIN_USERS);
   const [adminOrgs, setAdminOrgs] = useState<PlatformOrganizationRecord[]>(SEED_ADMIN_ORGS);
   const [nationalPrograms, setNationalPrograms] = useState<PlatformNationalProgram[]>(
@@ -652,23 +603,7 @@ export function AppProvider({
     [showToast]
   );
 
-  const loginMosque = useCallback(
-    (identifier: string) => {
-      setMosqueSession({
-        loggedIn: true,
-        mosqueId: 'mosque-al-ikhlas',
-        managerName: identifier.includes('@') ? identifier.split('@')[0] : 'H. Ahmad Fauzi',
-        managerRole: 'Ketua DKM',
-      });
-      showToast('Berhasil masuk ke Portal Pengelolaan Masjid.');
-    },
-    [showToast]
-  );
 
-  const logoutMosque = useCallback(() => {
-    setMosqueSession((prev) => ({ ...prev, loggedIn: false }));
-    showToast('Anda telah keluar dari Portal Pengelolaan Masjid.');
-  }, [showToast]);
 
   const registerMosque = useCallback(
     (input: {
@@ -750,12 +685,6 @@ export function AppProvider({
 
       setMosques((prev) => [newMosque, ...prev]);
       setCampaigns((prev) => [newCampaign, ...prev]);
-      setMosqueSession({
-        loggedIn: true,
-        mosqueId: id,
-        managerName: input.managerName,
-        managerRole: 'Ketua DKM',
-      });
       showToast('Pendaftaran masjid terkirim dan berstatus Dalam Tinjauan.');
       return newMosque;
     },
@@ -1047,23 +976,7 @@ export function AppProvider({
   );
 
   // --- Campaign Management Handlers ---
-  const loginCampaignAdmin = useCallback(
-    (identifier: string, roleLabel = 'Koordinator Wilayah Kota Bogor') => {
-      setCampaignSession({
-        loggedIn: true,
-        adminName: identifier.includes('@') ? identifier.split('@')[0] : 'Admin Kampanye',
-        roleLabel,
-        regionScope: 'Kota & Kabupaten Bogor',
-      });
-      showToast('Berhasil masuk ke Portal Campaign Management.');
-    },
-    [showToast]
-  );
 
-  const logoutCampaignAdmin = useCallback(() => {
-    setCampaignSession((prev) => ({ ...prev, loggedIn: false }));
-    showToast('Anda telah keluar dari Campaign Management.');
-  }, [showToast]);
 
   const createCampaign = useCallback(
     (input: {
@@ -1303,26 +1216,7 @@ export function AppProvider({
   );
 
   // --- ISP Partner Management Handlers ---
-  const loginIspPartner = useCallback(
-    (identifier: string) => {
-      const found = ispPartners.find(
-        (p) => p.email.toLowerCase() === identifier.toLowerCase() || p.id === 'isp-nusantara'
-      );
-      setIspSession({
-        loggedIn: true,
-        ispId: found?.id || 'isp-nusantara',
-        operatorName: identifier.includes('@') ? identifier.split('@')[0] : 'Rendra Wijaya',
-        operatorRole: 'ISP Admin',
-      });
-      showToast('Berhasil masuk ke ISP Partner Management.');
-    },
-    [ispPartners, showToast]
-  );
 
-  const logoutIspPartner = useCallback(() => {
-    setIspSession((prev) => ({ ...prev, loggedIn: false }));
-    showToast('Anda telah keluar dari ISP Partner Management.');
-  }, [showToast]);
 
   const registerIspPartner = useCallback(
     (input: {
@@ -1371,12 +1265,6 @@ export function AppProvider({
         ],
       };
       setIspPartners((prev) => [newPartner, ...prev]);
-      setIspSession({
-        loggedIn: true,
-        ispId: id,
-        operatorName: input.companyName,
-        operatorRole: 'ISP Admin',
-      });
       showToast('Pendaftaran Mitra ISP berhasil dikirim dan berstatus Menunggu Verifikasi (maks. 3x24 jam).');
       return newPartner;
     },
@@ -1600,22 +1488,7 @@ export function AppProvider({
   );
 
   // --- 1. Sponsorship & CSR Handlers ---
-  const loginSponsor = useCallback(
-    (identifier: string) => {
-      setSponsorSession({
-        loggedIn: true,
-        userName: identifier.includes('@') ? identifier.split('@')[0] : 'Budi Santoso',
-        roleLabel: 'Partner Sponsor & CSR',
-      });
-      showToast('Berhasil masuk ke Portal Sponsorship & CSR.');
-    },
-    [showToast]
-  );
 
-  const logoutSponsor = useCallback(() => {
-    setSponsorSession((prev) => ({ ...prev, loggedIn: false }));
-    showToast('Sesi Sponsorship & CSR ditutup.');
-  }, [showToast]);
 
   const registerSponsorOrg = useCallback(
     (input: {
@@ -1825,42 +1698,10 @@ export function AppProvider({
   );
 
   // --- 2. Geo & Network Handlers ---
-  const loginGeoAnalyst = useCallback(
-    (identifier: string) => {
-      setGeoSession({
-        loggedIn: true,
-        analystName: identifier.includes('@') ? identifier.split('@')[0] : 'Admin Geo Network',
-        email: identifier.includes('@') ? identifier : 'admin@sejutamasjid.id',
-        roleLabel: 'Tim Analitik',
-      });
-      showToast('Berhasil masuk ke Geographic & Network Intelligence.');
-    },
-    [showToast]
-  );
 
-  const logoutGeoAnalyst = useCallback(() => {
-    setGeoSession((prev) => ({ ...prev, loggedIn: false }));
-    showToast('Sesi Geographic & Network Intelligence ditutup.');
-  }, [showToast]);
 
   // --- 3. Finance Management Handlers ---
-  const loginFinanceOfficer = useCallback(
-    (identifier: string) => {
-      setFinanceSession({
-        loggedIn: true,
-        officerName: identifier.includes('@') ? identifier.split('@')[0] : 'Admin Keuangan',
-        email: identifier.includes('@') ? identifier : 'finance@sejutamasjid.id',
-        roleLabel: 'Tim Finance',
-      });
-      showToast('Berhasil masuk ke Finance Management.');
-    },
-    [showToast]
-  );
 
-  const logoutFinanceOfficer = useCallback(() => {
-    setFinanceSession((prev) => ({ ...prev, loggedIn: false }));
-    showToast('Sesi Finance Management ditutup.');
-  }, [showToast]);
 
   const recordFinanceTransaction = useCallback(
     (input: Omit<FinanceTransaction, 'id' | 'timestamp' | 'referenceCode'>) => {
@@ -2062,22 +1903,7 @@ export function AppProvider({
   );
 
   // --- 4. Notification & Support Handlers ---
-  const loginSupportPortal = useCallback(
-    (identifier: string) => {
-      setSupportSession({
-        loggedIn: true,
-        userName: identifier.includes('@') ? identifier.split('@')[0] : 'Ahmad Fauzi',
-        unitLabel: 'Pengurus Masjid Al-Ikhlas',
-      });
-      showToast('Berhasil masuk ke Portal Notification & Support.');
-    },
-    [showToast]
-  );
 
-  const logoutSupportPortal = useCallback(() => {
-    setSupportSession((prev) => ({ ...prev, loggedIn: false }));
-    showToast('Sesi Notification & Support ditutup.');
-  }, [showToast]);
 
   const createPortalSupportTicket = useCallback(
     (input: {
@@ -2181,35 +2007,7 @@ export function AppProvider({
   );
 
   // --- 5. Super Admin Control Plane Handlers ---
-  const loginSuperAdmin = useCallback(
-    (identifier: string, mfaMethod = 'Authenticator / Biometrik') => {
-      setAdminSession({
-        loggedIn: true,
-        adminName: identifier.includes('@') ? identifier.split('@')[0] : 'Super Admin',
-        email: identifier.includes('@') ? identifier : 'superadmin@sejutamasjid.id',
-        mfaVerified: true,
-      });
-      setAdminAudits((prev) => [
-        {
-          id: `adm-log-${Date.now()}`,
-          domain: 'Keamanan',
-          action: `Sesi Super Admin Dibuka (${mfaMethod})`,
-          actor: 'Super Admin',
-          reason: 'Login terverifikasi MFA pada Control Plane.',
-          timestamp: 'Baru saja',
-          severity: 'Info',
-        },
-        ...prev,
-      ]);
-      showToast('Berhasil masuk ke Super Admin Control Plane.');
-    },
-    [showToast]
-  );
 
-  const logoutSuperAdmin = useCallback(() => {
-    setAdminSession((prev) => ({ ...prev, loggedIn: false }));
-    showToast('Sesi Super Admin Control Plane ditutup.');
-  }, [showToast]);
 
   const addAdminUser = useCallback(
     (input: Omit<PlatformUserAccount, 'id' | 'lastActive'>) => {
@@ -2501,8 +2299,6 @@ export function AppProvider({
         toggleFavoriteMosque,
         householdUser,
         mosqueSession,
-        loginMosque,
-        logoutMosque,
         registerMosque,
         submitInterest,
         updateInterestData,
@@ -2523,8 +2319,6 @@ export function AppProvider({
         submitSupportTicket,
         campaignSession,
         campaignAudits,
-        loginCampaignAdmin,
-        logoutCampaignAdmin,
         createCampaign,
         updateCampaign,
         assignIspToCampaign,
@@ -2534,8 +2328,6 @@ export function AppProvider({
         ispCoverage,
         ispJobs,
         ispSettlements,
-        loginIspPartner,
-        logoutIspPartner,
         registerIspPartner,
         updateIspPartnerProfile,
         updateIspDocument,
@@ -2549,8 +2341,6 @@ export function AppProvider({
         sponsorSession,
         sponsorOrg,
         sponsorPrograms,
-        loginSponsor,
-        logoutSponsor,
         registerSponsorOrg,
         createSponsorProgram,
         applySponsorMosqueMatching,
@@ -2560,8 +2350,6 @@ export function AppProvider({
         geoSession,
         geoRegions,
         geoIspComparisons,
-        loginGeoAnalyst,
-        logoutGeoAnalyst,
         financeSession,
         financeTransactions,
         financeBudgets,
@@ -2570,8 +2358,6 @@ export function AppProvider({
         financeContracts,
         financeReconciliations,
         financeAudits,
-        loginFinanceOfficer,
-        logoutFinanceOfficer,
         recordFinanceTransaction,
         reverseFinanceTransaction,
         createFinanceBudget,
@@ -2588,8 +2374,6 @@ export function AppProvider({
         announcements,
         supportPrefs,
         supportFeedbacks,
-        loginSupportPortal,
-        logoutSupportPortal,
         createPortalSupportTicket,
         replyPortalSupportTicket,
         sendSupportLiveChat,
@@ -2603,8 +2387,6 @@ export function AppProvider({
         platformConfig,
         adPlacements,
         dsrRequests,
-        loginSuperAdmin,
-        logoutSuperAdmin,
         addAdminUser,
         updateAdminUserRole,
         bulkUpdateAdminUsers,

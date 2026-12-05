@@ -1,6 +1,7 @@
 'use client';
 
 import { GeoShell } from '@/components/geo/GeoShell';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
 import { ModalCard } from '@sejuta/ui/ModalCard';
@@ -19,7 +20,8 @@ import React, { useState } from 'react';
 
 export default function GeoAccountPage() {
   const router = useRouter();
-  const { geoSession, theme, toggleTheme, logoutGeoAnalyst, showToast } = useApp();
+  const { geoSession, theme, toggleTheme, showToast } = useApp();
+  const { logout } = useAuth();
   const [modalKey, setModalKey] = useState<'PROFIL' | 'TIM' | 'LANJUTAN' | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
 
@@ -144,9 +146,8 @@ export default function GeoAccountPage() {
         destructive
         onCancel={() => setLogoutOpen(false)}
         onConfirm={() => {
-          logoutGeoAnalyst();
+          void logout().finally(() => router.push('/geo/login'));
           setLogoutOpen(false);
-          router.push('/geo/login');
         }}
       />
     </GeoShell>
