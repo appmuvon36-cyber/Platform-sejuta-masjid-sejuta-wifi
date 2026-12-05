@@ -34094,7 +34094,7 @@
         ]
       }
     },
-  "/api/v1/auth/session/refresh": {
+    "/api/v1/auth/session/refresh": {
       "post": {
         "operationId": "refresh_session_api_v1_auth_session_refresh_post",
         "responses": {
