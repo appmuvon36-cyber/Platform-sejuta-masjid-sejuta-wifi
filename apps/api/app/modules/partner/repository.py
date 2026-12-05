@@ -526,13 +526,7 @@ async def list_provider_candidates(
             on coi.isp_partner_id = p.id
            and coi.campaign_id = context.id
          cross join lateral (
-            select count(*)::integer as count
-              from dispatch.service_jobs j
-             where j.isp_partner_id = p.id
-               and j.job_type = 'mosque_installation'
-               and j.status in ('assigned', 'accepted', 'scheduled', 'in_progress',
-                                'completion_submitted', 'returned')
-               and j.access_expires_at > now()
+            select dispatch.count_active_mosque_installation_jobs(p.id) as count
           ) active_jobs
          order by pkg.monthly_price nulls last, o.display_name, pkg.id
          limit 200
