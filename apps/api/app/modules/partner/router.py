@@ -22,6 +22,7 @@ from app.modules.identity.dependencies import (
     require_recent_mfa,
 )
 from app.modules.partner import service
+from app.modules.partner import repository as partner_repository
 from app.modules.partner.schemas import (
     IspJobDecline,
     IspJobSchedule,
@@ -166,7 +167,7 @@ async def list_isp_documents(
     actor: ActorDep,
 ) -> Envelope[list[PartnerDocumentView]]:
     async with services.db.transaction(actor.token.claims) as conn:
-        partner = await service.repository.get_partner_scope(conn, partner_id)
+        partner = await partner_repository.get_partner_scope(conn, partner_id)
         if partner is None:
             from app.core.errors import NotFound
 
@@ -199,7 +200,7 @@ async def upload_isp_document(
     filename: Annotated[str, Query(min_length=1, max_length=255)],
 ) -> Envelope[PartnerDocumentView]:
     async with services.db.transaction(actor.token.claims) as conn:
-        partner = await service.repository.get_partner_scope(conn, partner_id)
+        partner = await partner_repository.get_partner_scope(conn, partner_id)
     if partner is None:
         from app.core.errors import NotFound
 
@@ -235,7 +236,7 @@ async def upload_isp_document(
     )
     try:
         async with services.db.transaction(actor.token.claims) as conn:
-            row = await service.repository.insert_partner_document(
+            row = await partner_repository.insert_partner_document(
                 conn,
                 partner_id=partner_id,
                 document_type=document_type,
@@ -361,7 +362,7 @@ async def submit_own_isp_application(
     actor: ActorDep,
 ) -> Envelope[PartnerDecisionResult]:
     async with services.db.transaction(actor.token.claims) as conn:
-        partner = await service.repository.get_partner_scope(conn, application_id)
+        partner = await partner_repository.get_partner_scope(conn, application_id)
     if partner is None:
         from app.core.errors import NotFound
 
@@ -439,12 +440,12 @@ async def download_isp_document(
     actor: ActorDep,
 ) -> Envelope[PartnerDocumentDownloadLink]:
     async with services.db.transaction(actor.token.claims) as conn:
-        partner = await service.repository.get_partner_scope(conn, partner_id)
+        partner = await partner_repository.get_partner_scope(conn, partner_id)
         if partner is None:
             from app.core.errors import NotFound
 
             raise NotFound()
-        document = await service.repository.get_partner_document_storage(
+        document = await partner_repository.get_partner_document_storage(
             conn, partner_id, document_id
         )
     if document is None:
@@ -495,7 +496,7 @@ async def get_provider_candidates(
     actor: ActorDep,
 ) -> Envelope[list[ProviderCandidateView]]:
     async with services.db.transaction(actor.token.claims) as conn:
-        scope = await service.repository.get_campaign_allocation_scope(conn, campaign_id)
+        scope = await partner_repository.get_campaign_allocation_scope(conn, campaign_id)
     if scope is None:
         from app.core.errors import NotFound
 

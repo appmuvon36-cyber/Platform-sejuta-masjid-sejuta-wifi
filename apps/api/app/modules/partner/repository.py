@@ -8,6 +8,7 @@ from uuid import UUID
 from psycopg import AsyncConnection
 
 from app.core.database import Row
+from app.core.errors import Conflict, Forbidden, NotFound
 
 
 async def list_applications(
@@ -121,6 +122,8 @@ async def document_review_summary(conn: AsyncConnection[Row], partner_id: UUID) 
         (partner_id,),
     )
     row = await cursor.fetchone()
+    if row is None:
+        raise RuntimeError('ISP_DOCUMENT_REVIEW_SUMMARY_MISSING')
     return dict(row)
 
 
@@ -149,7 +152,10 @@ async def set_partner_decision(
         """,
         (status, reason_code, reason, partner_code, partner_id),
     )
-    return await cursor.fetchone()
+    row = await cursor.fetchone()
+    if row is None:
+        raise NotFound()
+    return row
 
 
 async def get_partner_scope(conn: AsyncConnection[Row], partner_id: UUID) -> dict[str, Any] | None:
@@ -186,7 +192,7 @@ async def insert_partner_document(
     )
     row = await cursor.fetchone()
     if row is None:
-        return row
+        raise RuntimeError('ISP_DOCUMENT_INSERT_RETURNED_NO_ROW')
     await conn.execute(
         "select integration.enqueue(%s, %s, %s, jsonb_build_object('document_id', %s))",
         ("isp_partner_document", row["id"], "isp.document.scan_requested", str(row["id"])),
@@ -245,7 +251,10 @@ async def review_partner_document(
         """,
         (decision, reason, actor_id, document_id),
     )
-    return await cursor.fetchone()
+    row = await cursor.fetchone()
+    if row is None:
+        raise NotFound()
+    return row
 
 
 async def create_application(
@@ -265,7 +274,6 @@ async def create_application(
     )
     organization = await cursor.fetchone()
     if organization is None:
-        from app.core.errors import Conflict
 
         raise Conflict(
             "The ISP organization could not be registered.",
@@ -286,7 +294,6 @@ async def create_application(
     )
     partner = await cursor.fetchone()
     if partner is None:
-        from app.core.errors import Conflict
 
         raise Conflict(
             "The ISP application could not be created.",
@@ -297,6 +304,8 @@ async def create_application(
         (organization_id,),
     )
     org = await cursor.fetchone()
+    if org is None:
+        raise RuntimeError('ISP_APPLICATION_ORGANIZATION_MISSING')
     return {**partner, "organization_name": org["display_name"]}
 
 
@@ -333,15 +342,12 @@ async def submit_application_for_review(
     )
     partner = await cursor.fetchone()
     if partner is None:
-        from app.core.errors import NotFound
 
         raise NotFound()
     if partner["created_by"] != actor_id:
-        from app.core.errors import Forbidden
 
         raise Forbidden()
     if partner["application_status"] not in ("draft", "changes_required"):
-        from app.core.errors import Conflict
 
         raise Conflict(
             "Only draft or changes-required applications can be submitted.",
@@ -358,8 +364,9 @@ async def submit_application_for_review(
         (partner_id,),
     )
     documents = await cursor.fetchone()
+    if documents is None:
+        raise RuntimeError('ISP_APPLICATION_DOCUMENT_COUNT_MISSING')
     if documents["required_count"] < 3:
-        from app.core.errors import Conflict
 
         raise Conflict(
             "Upload the deed, business license and telecom license before submission.",
@@ -375,7 +382,10 @@ async def submit_application_for_review(
         """,
         (partner_id,),
     )
-    return await cursor.fetchone()
+    row = await cursor.fetchone()
+    if row is None:
+        raise NotFound()
+    return row
 
 
 async def start_application_review(
@@ -387,11 +397,9 @@ async def start_application_review(
     )
     row = await cursor.fetchone()
     if row is None:
-        from app.core.errors import NotFound
 
         raise NotFound()
     if row["application_status"] != "submitted":
-        from app.core.errors import Conflict
 
         raise Conflict(
             "Only submitted applications can enter review.",
@@ -407,7 +415,10 @@ async def start_application_review(
         """,
         (partner_id,),
     )
-    return await cursor.fetchone()
+    updated = await cursor.fetchone()
+    if updated is None:
+        raise NotFound()
+    return updated
 
 
 async def get_partner_document_storage(
@@ -669,7 +680,6 @@ async def update_isp_job(
     )
     row = await cursor.fetchone()
     if row is None:
-        from app.core.errors import NotFound
 
         raise NotFound()
     return row
