@@ -95,20 +95,20 @@ select ('00000000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid, k || '@te
 from (values (1, 'u_mosque_a'), (2, 'u_mosque_b'), (3, 'campaign_op'), (4, 'alloc_op'), (5, 'partner_op'),
              (6, 'service_verifier'), (7, 'service_activator'), (8, 'privacy'), (9, 'identity'),
              (10, 'security'), (11, 'isp_a_admin'), (12, 'isp_a_op'), (13, 'isp_b_admin'), (14, 'isp_b_op'),
-             (15, 'platform_admin'), (16, 'household_user'), (17, 'household_op'), (18, 'isp_probe_admin')) v(n, k);
+             (15, 'platform_admin'), (16, 'household_user'), (17, 'household_op'), (18, 'isp_probe_admin'), (19, 'isp_context_op')) v(n, k);
 
 do $$
 declare k text; n int := 0;
 begin
   foreach k in array array['u_mosque_a', 'u_mosque_b', 'campaign_op', 'alloc_op', 'partner_op', 'service_verifier',
                            'service_activator', 'privacy', 'identity', 'security', 'isp_a_admin', 'isp_a_op',
-                           'isp_b_admin', 'isp_b_op', 'platform_admin', 'household_user', 'household_op', 'isp_probe_admin'] loop
+                           'isp_b_admin', 'isp_b_op', 'platform_admin', 'household_user', 'household_op', 'isp_probe_admin', 'isp_context_op'] loop
     n := n + 1;
     perform tests.put(k, ('00000000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid);
   end loop;
 end $$;
 
-select tests.ok((select count(*) from app.profiles) = 18, 'auth trigger provisions a profile per user');
+select tests.ok((select count(*) from app.profiles) = 19, 'auth trigger provisions a profile per user');
 
 insert into app.role_assignments (profile_id, role_id, scope_type, grant_channel, reason)
 select tests.id(u), r.id, 'platform', 'bootstrap', 'test bootstrap'
@@ -791,10 +791,20 @@ reset role;
 select tests.login(tests.id('identity'));
 set role api_runtime;
 insert into app.organization_members (organization_id, profile_id, role_id, status, activated_at)
-values (tests.id('org_isp_b'), tests.id('isp_a_op'), tests.id('role_isp_operator'), 'active', now());
+values
+  (tests.id('org_isp_a'), tests.id('isp_context_op'), tests.id('role_isp_operator'), 'active', now()),
+  (tests.id('org_isp_b'), tests.id('isp_context_op'), tests.id('role_isp_operator'), 'active', now());
 reset role;
 
-select tests.login(tests.id('isp_a_op'), tests.id('org_isp_a'));
+select tests.login(tests.id('isp_context_op'));
+set role api_runtime;
+select tests.ok(app.current_organization_id() is null
+                and not app.has_org_permission(tests.id('org_isp_a'), 'job.assigned.execute')
+                and not app.has_org_permission(tests.id('org_isp_b'), 'job.assigned.execute'),
+                'multiple ISP memberships do not silently select or merge organizations');
+reset role;
+
+select tests.login(tests.id('isp_context_op'), tests.id('org_isp_a'));
 set role api_runtime;
 select tests.ok(app.current_organization_id() = tests.id('org_isp_a'),
                 'session resolves the explicitly selected ISP organization');
@@ -806,7 +816,7 @@ select tests.ok(app.is_org_member(tests.id('org_isp_a'), array['isp_operator'])
                 'ISP membership checks expose only the selected organization');
 reset role;
 
-select tests.login(tests.id('isp_a_op'), tests.id('org_isp_b'));
+select tests.login(tests.id('isp_context_op'), tests.id('org_isp_b'));
 set role api_runtime;
 select tests.ok(app.current_organization_id() = tests.id('org_isp_b')
                 and app.has_org_permission(tests.id('org_isp_b'), 'job.assigned.execute')
@@ -814,7 +824,7 @@ select tests.ok(app.current_organization_id() = tests.id('org_isp_b')
                 'the same actor can switch context without merging ISP tenants');
 reset role;
 
-select tests.login(tests.id('isp_a_admin'), tests.id('org_isp_a'));
+select tests.login(tests.id('isp_context_op'), tests.id('org_isp_a'));
 set role api_runtime;
 select tests.fails(
   $query$update app.user_sessions
@@ -825,11 +835,11 @@ select tests.fails(
 );
 reset role;
 
-select tests.fails($query$select tests.login(tests.id('isp_a_op'), tests.id('org_isp_probe'))$query$,
+select tests.fails($query$select tests.login(tests.id('isp_context_op'), tests.id('org_isp_probe'))$query$,
                    'SESSION_ORGANIZATION_INVALID',
                    'a session cannot select an ISP organization without active membership');
 
-select tests.login(tests.id('isp_a_op'), tests.id('org_isp_a'));
+select tests.login(tests.id('isp_context_op'), tests.id('org_isp_a'));
 update app.user_sessions set revoked_at = now(), revoked_reason = 'test'
  where session_id = app.current_session_id();
 set role api_runtime;
