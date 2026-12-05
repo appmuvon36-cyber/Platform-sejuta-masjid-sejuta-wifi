@@ -206,7 +206,13 @@ API nyata; perbarui daftar ini di PR yang sama.
 
 ## 10. Cara kerja
 
-- Branch dari `main`, PR kecil per modul/fase, Conventional Commits.
+- **Semua implementasi langsung di branch `main`.** Jangan membuat branch baru
+  (termasuk branch fitur, `claude/*`, atau branch sementara) dan jangan membuka PR
+  dari branch lain, kecuali pemilik produk memintanya secara eksplisit.
+- Sebelum mulai dan sebelum push: `git pull --rebase origin main` agar tidak
+  menimpa pekerjaan lain; jangan pernah `git push --force` ke `main`.
+- Commit kecil per modul/fase dengan Conventional Commits; setiap commit harus
+  lulus lint, typecheck, build, dan test sebelum di-push.
 - Jalankan sebelum PR: `bun run lint`, `bun run typecheck`, `bun run build`, dan
   untuk Python `uv run ruff check`, `uv run pytest` di app terkait.
 - Jangan melemahkan, men-skip, atau menghapus test untuk membuat CI hijau.
