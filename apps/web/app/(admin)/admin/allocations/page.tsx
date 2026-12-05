@@ -8,13 +8,19 @@ import { useEffect, useState } from 'react';
 
 const BLOCKER_LABEL: Record<string, string> = {
   CAMPAIGN_NOT_READY: 'Kampanye belum mencapai tahap alokasi ISP',
-  CAPACITY_EVIDENCE_MISSING: 'Bukti kapasitas belum tersedia',
-  CAPACITY_NOT_STRUCTURED: 'Kapasitas belum memiliki data terstruktur yang dapat dibandingkan',
   VERIFIED_PACKAGE_MISSING: 'Belum ada paket yang diverifikasi platform',
   ACTIVE_CONTRACT_MISSING: 'Kontrak aktif belum tersedia',
   SLA_CONTRACT_REFERENCE_MISSING: 'Referensi SLA belum tersedia dalam kontrak',
-  SLA_PERFORMANCE_NOT_VERIFIED: 'Kinerja SLA belum memiliki data terukur',
-  CONFLICT_OF_INTEREST_NOT_VERIFIED: 'Pemeriksaan konflik kepentingan belum tersedia',
+  VERIFIED_CAPACITY_EVIDENCE_MISSING: 'Bukti kapasitas terstruktur belum diverifikasi',
+  INSTALLATION_CAPACITY_EXHAUSTED: 'Kapasitas instalasi yang tersedia telah habis',
+  VERIFIED_SLA_METRICS_MISSING: 'Metrik kinerja SLA terverifikasi belum tersedia',
+  CONTRACT_SLA_THRESHOLDS_MISSING: 'Ambang SLA kontrak belum ditetapkan platform',
+  SLA_BELOW_CONTRACT: 'Kinerja aktual berada di bawah ambang kontrak',
+  CONFLICT_DISCLOSURE_MISSING: 'Disclosure konflik kepentingan belum disampaikan',
+  CONFLICT_REVIEW_PENDING: 'Disclosure konflik kepentingan menunggu review',
+  CONFLICT_OF_INTEREST_FOUND: 'Konflik kepentingan ditemukan',
+  PROVIDER_RECUSED: 'Provider mengundurkan diri dari proses karena konflik',
+  CONFLICT_DISCLOSURE_EXPIRED: 'Disclosure konflik kepentingan telah kedaluwarsa',
 };
 
 const formatPrice = (value: string, currency: string) => `${Number(value).toLocaleString('id-ID', { maximumFractionDigits: 0 })} ${currency}`;
@@ -142,8 +148,16 @@ export default function AdminAllocationsPage() {
                       <p className="font-bold">{candidate.monthly_price !== null ? formatPrice(candidate.monthly_price, candidate.currency ?? 'IDR') : 'Belum tersedia'}</p>
                     </div>
                     <div className="rounded-lg bg-[#F8FAFC] dark:bg-[#0F1F3A] p-2">
-                      <p className="text-[10px] text-[#5B6474] dark:text-slate-400">SLA reference</p>
-                      <p className="font-bold">{candidate.sla_reference_available ? 'Ada' : 'Belum ada'}</p>
+                      <p className="text-[10px] text-[#5B6474] dark:text-slate-400">Kapasitas tersedia</p>
+                      <p className="font-bold">{candidate.max_concurrent_installations !== null ? Math.max(0, candidate.max_concurrent_installations - candidate.active_installation_jobs) : 'Belum tersedia'}</p>
+                    </div>
+                    <div className="rounded-lg bg-[#F8FAFC] dark:bg-[#0F1F3A] p-2">
+                      <p className="text-[10px] text-[#5B6474] dark:text-slate-400">SLA uptime</p>
+                      <p className="font-bold">{candidate.uptime_percentage !== null ? `${candidate.uptime_percentage}%` : 'Belum tersedia'}</p>
+                    </div>
+                    <div className="rounded-lg bg-[#F8FAFC] dark:bg-[#0F1F3A] p-2">
+                      <p className="text-[10px] text-[#5B6474] dark:text-slate-400">COI disclosure</p>
+                      <p className="font-bold">{candidate.conflict_disclosure_status ?? 'Belum ada'}</p>
                     </div>
                   </div>
                   {candidate.capacity_notes ? <p className="text-[11px] text-[#5B6474] dark:text-slate-400">Catatan kapasitas ISP: {candidate.capacity_notes}</p> : null}
