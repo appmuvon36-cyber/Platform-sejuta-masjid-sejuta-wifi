@@ -172,3 +172,11 @@ export function reviewIspPartnerDocument(
     { method: 'POST', body, idempotencyKey: newIdempotencyKey() },
   );
 }
+
+
+export function submitMyIspApplicationForReview(applicationId: string): Promise<IspDecisionResult> {
+  return apiRequest<IspDecisionResult>(
+    `/isp/applications/${encodeURIComponent(applicationId)}/submit`,
+    { method: 'POST', body: {}, idempotencyKey: newIdempotencyKey() },
+  );
+}
