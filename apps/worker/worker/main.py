@@ -174,24 +174,24 @@ class DocumentProcessor:
             document_id = uuid.UUID(str(payload["document_id"]))
         except (KeyError, ValueError, TypeError):
             await self.db.settle_error(
-                self.settings.worker_id, event_id, "INVALID_DOCUMENT_EVENT"
+                self.worker_id, event_id, "INVALID_DOCUMENT_EVENT"
             )
             return
 
         document = await self.db.document(document_id)
         if document is None or document["scan_status"] in {"clean", "infected"}:
             await self.db.settle(
-                self.settings.worker_id, event_id, success=True
+                self.worker_id, event_id, success=True
             )
             return
         if document["mime_type"] not in ALLOWED_MIME:
             await self.db.settle_error(
-                self.settings.worker_id, event_id, "UNSUPPORTED_DOCUMENT_MIME"
+                self.worker_id, event_id, "UNSUPPORTED_DOCUMENT_MIME"
             )
             return
         if document["storage_bucket"] != QUARANTINE_BUCKET:
             await self.db.settle_error(
-                self.settings.worker_id, event_id, "DOCUMENT_NOT_IN_QUARANTINE"
+                self.worker_id, event_id, "DOCUMENT_NOT_IN_QUARANTINE"
             )
             return
 
@@ -229,33 +229,33 @@ class DocumentProcessor:
                     document["checksum_sha256"],
                 )
             await self.db.settle(
-                self.settings.worker_id,
+                self.worker_id,
                 event_id,
                 success=True,
                 scan_result=(document_id, "clean", destination),
             )
         except MalwareFound:
             await self.db.settle(
-                self.settings.worker_id,
+                self.worker_id,
                 event_id,
                 success=True,
                 scan_result=(document_id, "infected", None),
             )
         except ScanUnavailable:
             await self.db.settle_error(
-                self.settings.worker_id, event_id, "MALWARE_SCANNER_UNAVAILABLE"
+                self.worker_id, event_id, "MALWARE_SCANNER_UNAVAILABLE"
             )
         except (httpx.HTTPError, StorageNotFound):
             await self.db.settle_error(
-                self.settings.worker_id, event_id, "PRIVATE_STORAGE_UNAVAILABLE"
+                self.worker_id, event_id, "PRIVATE_STORAGE_UNAVAILABLE"
             )
         except ValueError as exc:
             code = str(exc) if str(exc).startswith("DOCUMENT_") else "DOCUMENT_VALIDATION_FAILED"
-            await self.db.settle_error(self.settings.worker_id, event_id, code)
+            await self.db.settle_error(self.worker_id, event_id, code)
         except Exception:
             logger.exception("document scan processing failed", extra={"event_id": str(event_id)})
             await self.db.settle_error(
-                self.settings.worker_id, event_id, "DOCUMENT_SCAN_PROCESSING_FAILED"
+                self.worker_id, event_id, "DOCUMENT_SCAN_PROCESSING_FAILED"
             )
 
 
