@@ -404,6 +404,9 @@ begin
   perform tests.login(tests.id(p_admin));
   set local role api_runtime;
   v_org := app.register_organization('isp', p_name || ' PT', p_name);
+  if app.current_organization_id() is null then
+    perform app.set_session_organization(v_org);
+  end if;
   insert into partner.isp_partners (organization_id) values (v_org) returning id into v_partner;
   update partner.isp_partners set application_status = 'submitted' where id = v_partner;
   reset role;
@@ -420,6 +423,8 @@ end $$;
 select tests.login(tests.id('isp_a_admin'));
 set role api_runtime;
 select tests.put('org_isp_probe', app.register_organization('isp', 'Probe ISP PT', 'Probe ISP'));
+select tests.ok(app.set_session_organization(tests.id('org_isp_probe')),
+                'new ISP applicant selects its own organization context');
 with x as (
   insert into partner.isp_partners (organization_id) values (tests.id('org_isp_probe'))
   returning id)
