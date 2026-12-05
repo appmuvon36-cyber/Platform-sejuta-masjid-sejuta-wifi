@@ -36,7 +36,11 @@ from app.modules.identity.router import router as identity_router
 from app.modules.identity.supabase_auth import SupabaseAuthClient
 from app.modules.identity.tokens import JwksCache, TokenVerifier
 from app.modules.mosque.router import router as mosque_router
+from app.modules.notifications.router import router as notifications_router
 from app.modules.public_catalog.router import router as public_catalog_router
+from app.modules.sponsorship.router import admin_router as sponsorship_admin_router
+from app.modules.sponsorship.router import public_router as sponsorship_public_router
+from app.modules.sponsorship.router import sponsor_router
 
 logger = logging.getLogger("smsw.app")
 
@@ -160,6 +164,10 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     v1.include_router(public_catalog_router)
     v1.include_router(household_router)
     v1.include_router(mosque_router)
+    v1.include_router(notifications_router)
+    v1.include_router(sponsorship_public_router)
+    v1.include_router(sponsor_router)
+    v1.include_router(sponsorship_admin_router)
     app.include_router(v1)
     # Probes stay outside the rate limit so orchestrators can always reach them.
     app.include_router(health_router, prefix=API_PREFIX)

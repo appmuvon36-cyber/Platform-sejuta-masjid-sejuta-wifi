@@ -40,6 +40,9 @@ INTEREST_SUBMIT_PER_PHONE = RatePolicy(
 )
 RECEIPT_LOOKUP_PER_IP = RatePolicy("public.interest.receipt.ip", limit=30, window_seconds=600)
 MOSQUE_REGISTER_PER_ACTOR = RatePolicy("mosque.register.actor", limit=3, window_seconds=86_400)
+SPONSOR_APPLICATION_PER_ACTOR = RatePolicy(
+    "sponsor.application.actor", limit=5, window_seconds=86_400
+)
 
 
 class RateLimiter:

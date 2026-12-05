@@ -37,6 +37,7 @@ _VALIDATION = {
     "LOCATION_PIN_REQUIRED",
     "REGION_CODE_INVALID",
     "REGION_CODE_REQUIRED",
+    "LEDGER_UNBALANCED",
 }
 _CONFLICT = {
     "DUPLICATE_INTEREST",
@@ -46,6 +47,8 @@ _CONFLICT = {
     "MOSQUE_REGION_REQUIRED",
     "ELIGIBILITY_AREA_REQUIRED",
     "TARGET_NOT_REACHED",
+    "ALLOCATION_EXCEEDS_FUNDS",
+    "DUAL_APPROVAL_REQUIRED",
 }
 _FIELDS = {
     "CONSENT_REQUIRED": "consents",
@@ -67,6 +70,10 @@ _MESSAGES = {
     "MOSQUE_NOT_VERIFIED": "The mosque must be verified first.",
     "MOSQUE_REGION_REQUIRED": "The mosque must be assigned to a region first.",
     "INVALID_STATE_TRANSITION": "This action is not allowed in the current state.",
+    "ALLOCATION_EXCEEDS_FUNDS": "Approved allocations would exceed the funds received.",
+    "DUAL_APPROVAL_REQUIRED": "This change needs an approved ledger adjustment.",
+    "LEDGER_UNBALANCED": "Debit and credit lines must balance.",
+    "SELF_APPROVAL_FORBIDDEN": "A different person must approve this action.",
 }
 
 
@@ -88,9 +95,9 @@ def translate(exc: Exception) -> AppError | None:
         return ServiceUnavailable(message, code=code)
     if code == "UNAUTHENTICATED":
         return Unauthenticated()
-    if code in {"FORBIDDEN", "SELF_APPROVAL_FORBIDDEN"} or isinstance(
-        exc, pg_errors.InsufficientPrivilege
-    ):
+    if code == "SELF_APPROVAL_FORBIDDEN":
+        return Forbidden(message, code=code)
+    if code == "FORBIDDEN" or isinstance(exc, pg_errors.InsufficientPrivilege):
         return Forbidden()
     if isinstance(exc, pg_errors.UniqueViolation):
         return Conflict("A record with the same identifier already exists.", code="CONFLICT")

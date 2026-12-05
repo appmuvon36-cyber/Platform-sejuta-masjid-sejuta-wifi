@@ -79,6 +79,7 @@ from (values
   ('sponsorship_operator', 'sponsorship.allocation.approve'),
   ('sponsorship_operator', 'sponsorship.impact.publish'),
   ('sponsorship_operator', 'campaign.read_scoped'),
+  ('sponsorship_operator', 'mosque.read_scoped'),
   ('sponsorship_operator', 'service.read'),
   ('sponsor_admin', 'sponsorship.own.read'),
   ('sponsor_admin', 'sponsorship.own.manage'),
@@ -831,6 +832,28 @@ $$;
 create trigger check_service_allocation before insert or update of sponsorship_allocation_id
   on service.mosque_wifi_services for each row execute function service.check_service_allocation();
 
+-- Sponsor-facing projection of its own approved allocations: campaign title,
+-- public mosque name and service status only (no operational or household data).
+create or replace function sponsor.own_allocation_details(p_sponsorship uuid)
+returns table (id uuid, campaign_title text, mosque_name text, service_status text, allocated_amount numeric,
+               currency char(3), purpose text, status text, approved_at timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select a.id, c.title, m.name, s.service_status, a.allocated_amount, a.currency, a.purpose, a.status, a.approved_at
+  from sponsor.allocations a
+  join sponsor.sponsorships sp on sp.id = a.sponsorship_id
+  left join service.mosque_wifi_services s on s.id = a.service_id
+  left join campaign.campaigns c on c.id = coalesce(a.campaign_id, s.campaign_id)
+  left join mosque.mosques m on m.id = c.mosque_id
+  where a.sponsorship_id = p_sponsorship and a.status in ('approved', 'released')
+    and sponsor.is_own_sponsor(sp.sponsor_id)
+  order by a.approved_at desc
+$$;
+revoke all on function sponsor.own_allocation_details(uuid) from public;
+
 -- ---------------------------------------------------------------------------
 -- 8. sponsor.impact_reports (DATABASE_SCHEMA §14.4): metric snapshots computed
 -- from real allocations and service records; no household identities.
@@ -1308,7 +1331,7 @@ alter table ads.ad_events enable row level security;
 
 grant execute on function sponsor.organization_of(uuid), sponsor.is_own_sponsor(uuid),
   sponsor.accept_application(uuid, text), sponsor.payment_status(numeric, numeric),
-  sponsor.compute_impact_metrics(uuid, date, date), ads.eligible_ads(text, uuid),
+  sponsor.compute_impact_metrics(uuid, date, date), sponsor.own_allocation_details(uuid), ads.eligible_ads(text, uuid),
   ads.record_event(uuid, uuid, text, text, boolean), app.next_reference(text) to api_runtime;
 
 grant select, insert on sponsor.applications to api_runtime;

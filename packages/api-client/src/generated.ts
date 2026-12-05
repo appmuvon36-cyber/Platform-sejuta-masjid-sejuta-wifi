@@ -36,6 +36,133 @@ export interface AddressView {
   location: GeoPoint | null;
 }
 
+export interface AgreementClose {
+  outcome: "completed" | "terminated";
+  reason: string;
+}
+
+export interface AgreementCreate {
+  sponsor_id: string;
+  program_type: "mosque_wifi" | "service_renewal" | "regional_program" | "general_support";
+  title: string;
+  agreement_number: string;
+  committed_amount: number | string;
+  currency?: string;
+  start_date: string;
+  end_date: string;
+  restrictions?: string | null;
+  agreement_document_reference?: string | null;
+  region_id?: string | null;
+}
+
+export interface AgreementDetail {
+  agreement: AgreementView;
+  allocations: Array<AllocationView>;
+  impact_reports: Array<ImpactReportView>;
+}
+
+export interface AgreementUpdate {
+  program_type: "mosque_wifi" | "service_renewal" | "regional_program" | "general_support";
+  title: string;
+  agreement_number: string;
+  committed_amount: number | string;
+  start_date: string;
+  end_date: string;
+  restrictions?: string | null;
+  agreement_document_reference?: string | null;
+  region_id?: string | null;
+}
+
+export interface AgreementView {
+  id: string;
+  sponsor_id: string;
+  sponsor_name: string;
+  program_type: "mosque_wifi" | "service_renewal" | "regional_program" | "general_support";
+  title: string;
+  agreement_number: string;
+  committed_amount: string;
+  funded_amount: string;
+  allocated_amount: string;
+  available_amount: string;
+  payment_status: "unpaid" | "partial" | "paid";
+  currency: string;
+  start_date: string;
+  end_date: string;
+  restrictions: string | null;
+  agreement_document_reference: string | null;
+  region_id: string | null;
+  status: "draft" | "active" | "completed" | "terminated";
+  activated_at: string | null;
+  closed_at: string | null;
+  close_reason: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface AllocationCreate {
+  campaign_id?: string | null;
+  service_id?: string | null;
+  allocated_amount: number | string;
+  purpose: "installation" | "service_period" | "renewal" | "equipment" | "program_operations";
+  note?: string | null;
+}
+
+export interface AllocationDecision {
+  decision: "approved" | "rejected";
+  note?: string | null;
+}
+
+export interface AllocationView {
+  id: string;
+  sponsorship_id: string;
+  agreement_number: string;
+  campaign_id: string | null;
+  service_id: string | null;
+  campaign_title: string | null;
+  mosque_name: string | null;
+  allocated_amount: string;
+  currency: string;
+  purpose: "installation" | "service_period" | "renewal" | "equipment" | "program_operations";
+  note: string | null;
+  status: "proposed" | "approved" | "rejected" | "released";
+  allocated_by: string;
+  approved_at: string | null;
+  decision_note: string | null;
+  created_at: string;
+}
+
+export interface ApplicationCreate {
+  organization_name: string;
+  organization_kind: "company" | "foundation" | "government" | "community" | "individual";
+  registration_number?: string | null;
+  contact_name: string;
+  contact_email: string;
+  contact_phone: string;
+  program_interest: "mosque_wifi" | "service_renewal" | "regional_program" | "general_support";
+  intended_amount?: number | string | null;
+  message?: string | null;
+}
+
+export interface ApplicationView {
+  id: string;
+  reference_number: string;
+  organization_name: string;
+  organization_kind: "company" | "foundation" | "government" | "community" | "individual";
+  registration_number: string | null;
+  contact_name: string;
+  contact_email: string;
+  contact_phone: string;
+  program_interest: "mosque_wifi" | "service_renewal" | "regional_program" | "general_support";
+  intended_amount: string | null;
+  currency: string;
+  message: string | null;
+  status: "submitted" | "under_review" | "accepted" | "rejected" | "withdrawn";
+  review_note: string | null;
+  reviewed_at: string | null;
+  sponsor_id: string | null;
+  created_at: string;
+}
+
 export interface AreaCodes {
   province_code: string;
   city_code?: string | null;
@@ -224,6 +351,10 @@ export interface ChallengeView {
   expires_at: string;
 }
 
+export interface DecisionNote {
+  note?: string | null;
+}
+
 export interface EligibilityAreasRequest {
   areas: Array<AreaCodes>;
 }
@@ -274,6 +405,38 @@ export interface FeaturedCampaign {
 export interface GeoPoint {
   latitude: number;
   longitude: number;
+}
+
+export interface ImpactMetrics {
+  allocation_count: number;
+  allocated_amount: string;
+  campaigns_supported: number;
+  services_funded: number;
+  services_active: number;
+  mosques_reached: number;
+  funded_amount: string;
+  committed_amount: string;
+}
+
+export interface ImpactReportCreate {
+  period_start: string;
+  period_end: string;
+  title: string;
+  narrative?: string | null;
+}
+
+export interface ImpactReportView {
+  id: string;
+  sponsorship_id: string;
+  agreement_number: string;
+  period_start: string;
+  period_end: string;
+  title: string;
+  narrative: string | null;
+  metrics: ImpactMetrics;
+  status: "draft" | "published" | "withdrawn";
+  published_at: string | null;
+  created_at: string;
 }
 
 export interface InterestReceipt {
@@ -406,6 +569,44 @@ export interface MosqueUpdateRequest {
   address?: AddressInput | null;
 }
 
+export interface NotificationSummary {
+  unread: number;
+}
+
+export interface NotificationView {
+  id: string;
+  category: "sponsorship" | "advertising" | "finance" | "support" | "account" | "system";
+  title: string;
+  body: string;
+  link_path: string | null;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface OpportunityView {
+  campaign_id: string;
+  campaign_title: string;
+  campaign_status: string;
+  mosque_name: string;
+  region_name: string | null;
+  target_interest_count: number;
+  valid_interest_count: number;
+  approved_allocation_amount: string;
+  service_id: string | null;
+  service_status: string | null;
+}
+
+export interface OwnSponsorView {
+  id: string;
+  display_name: string;
+  organization_kind: "company" | "foundation" | "government" | "community" | "individual";
+  contact_email: string;
+  contact_phone: string;
+  verification_status: "pending" | "verified" | "rejected" | "suspended";
+  public_acknowledgement: boolean;
+  public_name: string | null;
+}
+
 export interface Pagination {
   limit: number;
   next_cursor: string | null;
@@ -437,6 +638,13 @@ export interface ProcessingPurposeView {
   required: boolean;
 }
 
+export interface PublicSponsorView {
+  id: string;
+  public_name: string;
+  organization_kind: "company" | "foundation" | "government" | "community" | "individual";
+  verified_at: string;
+}
+
 export interface RegionItem {
   id: string;
   code: string;
@@ -452,6 +660,10 @@ export interface RegionView {
   id: string;
   code: string;
   name: string;
+}
+
+export interface RequiredNote {
+  note: string;
 }
 
 export interface RoleAssignmentView {
@@ -488,6 +700,85 @@ export interface SessionView {
   last_seen_at: string;
   user_agent_summary: string | null;
   current: boolean;
+}
+
+export interface SponsorAgreementDetail {
+  agreement: SponsorAgreementView;
+  allocations: Array<SponsorAllocationView>;
+  impact_reports: Array<ImpactReportView>;
+}
+
+export interface SponsorAgreementView {
+  id: string;
+  program_type: "mosque_wifi" | "service_renewal" | "regional_program" | "general_support";
+  title: string;
+  agreement_number: string;
+  committed_amount: string;
+  funded_amount: string;
+  allocated_amount: string;
+  payment_status: "unpaid" | "partial" | "paid";
+  currency: string;
+  start_date: string;
+  end_date: string;
+  restrictions: string | null;
+  status: "draft" | "active" | "completed" | "terminated";
+  activated_at: string | null;
+  closed_at: string | null;
+}
+
+export interface SponsorAllocationView {
+  id: string;
+  campaign_title: string | null;
+  mosque_name: string | null;
+  service_status: string | null;
+  allocated_amount: string;
+  currency: string;
+  purpose: "installation" | "service_period" | "renewal" | "equipment" | "program_operations";
+  status: "proposed" | "approved" | "rejected" | "released";
+  approved_at: string | null;
+}
+
+export interface SponsorProfileUpdate {
+  contact_email: string;
+  contact_phone: string;
+  public_acknowledgement: boolean;
+  public_name?: string | null;
+}
+
+export interface SponsorSummary {
+  sponsor: OwnSponsorView;
+  active_agreements: number;
+  committed_amount: string;
+  funded_amount: string;
+  allocated_amount: string;
+  mosques_reached: number;
+  services_active: number;
+  published_reports: number;
+}
+
+export interface SponsorVerification {
+  decision: "verified" | "rejected" | "suspended";
+  risk_status: "unassessed" | "low" | "medium" | "high";
+  reason?: string | null;
+}
+
+export interface SponsorView {
+  id: string;
+  organization_id: string;
+  display_name: string;
+  organization_kind: "company" | "foundation" | "government" | "community" | "individual";
+  contact_email: string;
+  contact_phone: string;
+  verification_status: "pending" | "verified" | "rejected" | "suspended";
+  risk_status: "unassessed" | "low" | "medium" | "high";
+  status_reason: string | null;
+  verified_at: string | null;
+  public_acknowledgement: boolean;
+  public_name: string | null;
+  created_by: string | null;
+  created_at: string;
+  agreement_count: number;
+  active_agreement_count: number;
 }
 
 export interface StepUpState {
