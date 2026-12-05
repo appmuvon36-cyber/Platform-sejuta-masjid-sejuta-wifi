@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Query, Request, status
 from app.core.envelope import Envelope, envelope
 from app.core.idempotency import IdempotencyKey, run_idempotent
 from app.core.rate_limit import UPLOAD_PER_ACTOR
-from app.core.storage import ISP_DOCUMENTS_BUCKET
+from app.core.storage import ISP_DOCUMENT_QUARANTINE_BUCKET
 from app.core.uploads import clean_filename, read_upload
 from app.modules.audit.service import record_success
 from app.modules.identity.actor import Actor
@@ -207,9 +207,9 @@ async def upload_isp_document(
         frozenset({"application/pdf", "image/jpeg", "image/png"}),
         min(services.settings.max_upload_bytes, 20_971_520),
     )
-    object_path = f"isp/{partner_id}/{uuid.uuid4()}.{upload.extension}"
+    object_path = f"quarantine/isp/{partner_id}/{uuid.uuid4()}.{upload.extension}"
     await services.storage.upload(
-        ISP_DOCUMENTS_BUCKET, object_path, upload.data, upload.mime_type,
+        ISP_DOCUMENT_QUARANTINE_BUCKET, object_path, upload.data, upload.mime_type,
         cache_control="max-age=0",
     )
     try:
@@ -218,7 +218,7 @@ async def upload_isp_document(
                 conn,
                 partner_id=partner_id,
                 document_type=document_type,
-                bucket=ISP_DOCUMENTS_BUCKET,
+                bucket=ISP_DOCUMENT_QUARANTINE_BUCKET,
                 path=object_path,
                 filename=original,
                 mime_type=upload.mime_type,
@@ -234,7 +234,7 @@ async def upload_isp_document(
                 metadata={"document_type": document_type, "sha256": upload.sha256},
             )
     except BaseException:
-        await services.storage.delete(ISP_DOCUMENTS_BUCKET, object_path)
+        await services.storage.delete(ISP_DOCUMENT_QUARANTINE_BUCKET, object_path)
         raise
     return envelope(PartnerDocumentView.model_validate(row))
 
@@ -415,6 +415,9 @@ async def download_isp_document(
             services, request, actor, "isp_application.manage_own",
             organization_id=partner["organization_id"],
         )
+    if document["scan_status"] != "clean" or document["storage_bucket"] != "isp-documents":
+        from app.core.errors import Conflict
+        raise Conflict("The document is not available until malware scanning is complete.", code="DOCUMENT_SCAN_REQUIRED")
     signed = await services.storage.signed_url(
         document["storage_bucket"], document["storage_object_path"], expires_in=120
     )
