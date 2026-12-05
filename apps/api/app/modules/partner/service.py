@@ -71,7 +71,6 @@ async def decide_application(
         conn,
         partner_id=partner_id,
         status="approved" if approve else "rejected",
-        actor_id=actor_id,
         reason_code=reason_code,
         reason=reason,
         partner_code=f"ISP-{partner_id.hex[:12].upper()}" if approve else None,
@@ -158,6 +157,6 @@ async def start_application_review(
     conn: AsyncConnection[Row], *, partner_id: uuid.UUID, actor_id: uuid.UUID
 ) -> PartnerDecisionResult:
     row = await repository.start_application_review(
-        conn, partner_id=partner_id, actor_id=actor_id
+        conn, partner_id=partner_id
     )
     return PartnerDecisionResult.model_validate(row)
