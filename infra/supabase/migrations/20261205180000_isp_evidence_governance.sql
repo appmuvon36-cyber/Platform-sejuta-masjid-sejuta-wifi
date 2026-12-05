@@ -43,7 +43,7 @@ create table partner.isp_capacity_records (
   updated_at                      timestamptz not null default now(),
   check (period_end >= period_start),
   check ((status = 'verified') = (verified_by is not null and verified_at is not null)),
-  check (verified_by is null or verified_by is distinct from created_by),
+  check (verified_by is null or verified_by is distinct from created_by)
 );
 select app.make_mutable('partner.isp_capacity_records');
 create index isp_capacity_eligibility_idx
@@ -83,7 +83,7 @@ create table partner.isp_sla_metrics (
   check (period_end >= period_start),
   check (valid_until >= period_end),
   check ((status = 'verified') = (verified_by is not null and verified_at is not null)),
-  check (verified_by is null or verified_by is distinct from created_by),
+  check (verified_by is null or verified_by is distinct from created_by)
 );
 select app.make_mutable('partner.isp_sla_metrics');
 create index isp_sla_eligibility_idx
@@ -108,7 +108,7 @@ create table partner.isp_conflict_disclosures (
   updated_at                  timestamptz not null default now(),
   check ((status = 'pending' and reviewed_by is null and reviewed_at is null)
       or (status <> 'pending' and reviewed_by is not null and reviewed_at is not null)),
-  check (reviewed_by is null or reviewed_by <> disclosed_by),
+  check (reviewed_by is null or reviewed_by <> disclosed_by)
 );
 select app.make_mutable('partner.isp_conflict_disclosures');
 create index isp_conflict_campaign_idx
