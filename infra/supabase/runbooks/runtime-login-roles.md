@@ -36,9 +36,24 @@ alter role smsw_api set statement_timeout = '15s';
 alter role smsw_api set idle_in_transaction_session_timeout = '30s';
 ~~~
 
-Keep smsw_worker NOLOGIN until an actual worker application and Railway worker service exist. When that
-service is implemented, generate a separate password and apply the corresponding ALTER ROLE statement
-for smsw_worker, then grant worker_runtime. Do not reuse the API credential.
+The dedicated outbox/document worker is implemented in apps/worker. Before enabling it, generate a
+separate password and enable only the smsw_worker wrapper. Do not reuse the API credential:
+
+~~~sql
+alter role smsw_worker
+  login noinherit nobypassrls nocreatedb nocreaterole
+  connection limit 10
+  password 'GANTI_PASSWORD_WORKER';
+
+grant worker_runtime to smsw_worker;
+
+alter role smsw_worker set statement_timeout = '60s';
+alter role smsw_worker set idle_in_transaction_session_timeout = '30s';
+~~~
+
+The worker expects session_user=smsw_worker and current_user=worker_runtime. Keep this login disabled
+until the worker's dedicated Railway service, ClamAV endpoint, private Storage secret, and the
+isp-document-quarantine migration have all been provisioned and reviewed. Never reuse the API credential.
 
 Verify the role and membership:
 
@@ -48,11 +63,11 @@ select r.rolname, g.rolname as member_of, r.rolcanlogin, r.rolinherit,
   from pg_auth_members m
   join pg_roles r on r.oid = m.member
   join pg_roles g on g.oid = m.roleid
- where r.rolname = 'smsw_api' and g.rolname = 'api_runtime';
+ where (r.rolname, g.rolname) in (('smsw_api', 'api_runtime'), ('smsw_worker', 'worker_runtime'));
 ~~~
 
-Expected: one row; smsw_api → api_runtime; rolcanlogin=true; rolinherit=false;
-rolbypassrls=false; connection limit 40. The worker wrapper remains NOLOGIN until a worker service exists.
+Expected: API and worker each have exactly their own runtime membership; both use NOINHERIT/NOBYPASSRLS.
+Keep the worker login NOLOGIN until its required dependencies are provisioned.
 
 ## 3. Configure Railway API secret
 
@@ -148,3 +163,33 @@ not delete application data; it removes a database privilege. After approval
 and application, inspect the role grant metadata (read-only) to confirm that
 `api_runtime` no longer has direct DELETE on this table and retains EXECUTE on
 the narrowly scoped maintenance function.
+
+
+## 6. Dedicated ISP document worker
+
+The worker source is `apps/worker`. Configure a separate Railway service from the same repository:
+- Root directory: `/apps/worker`
+- Dockerfile: `Dockerfile`
+- Restart policy: on failure
+- No public domain or inbound port
+- One replica initially; the outbox lease supports multiple replicas later
+
+Set these secrets on the worker service only:
+
+~~~text
+SMSW_WORKER_DATABASE_URL=postgresql://smsw_worker.<PROJECT_REF>:<PASSWORD_WORKER>@<EXACT_POOLER_HOST>:6543/postgres?sslmode=require
+SMSW_SUPABASE_URL=https://<PROJECT_REF>.supabase.co
+SMSW_SUPABASE_SECRET_KEY=<SERVER_ONLY_STORAGE_SECRET>
+SMSW_CLAMAV_HOST=<PRIVATE_CLAMAV_HOST>
+SMSW_CLAMAV_PORT=3310
+SMSW_WORKER_LOGIN_ROLE=smsw_worker
+~~~
+
+The exact transaction-pooler hostname must be copied from Supabase Dashboard → Connect.
+Provision a private ClamAV daemon with network access restricted to the worker service. Do not expose
+ClamAV's TCP port publicly. The worker does not start without a dedicated DB login, Storage credential,
+and scanner host. An unavailable scanner leaves documents quarantined and causes durable outbox retry.
+
+Before activating this service, apply the reviewed migration
+`20261205170000_isp_private_storage.sql` through the approved production migration procedure.
+Do not apply it from the worker container.
