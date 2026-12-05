@@ -104,7 +104,13 @@ async def document_review_summary(
                )::integer as approved,
                count(*) filter (
                  where review_status <> 'approved' or scan_status <> 'clean'
-               )::integer as unresolved
+               )::integer as unresolved,
+               count(distinct document_type) filter (
+                 where document_type in ('deed_of_establishment', 'business_license', 'telecom_license')
+                   and review_status = 'approved'
+                   and scan_status = 'clean'
+                   and (valid_until is null or valid_until >= current_date)
+               )::integer as required_approved
           from partner.isp_partner_documents
          where isp_partner_id = %s
         """,
