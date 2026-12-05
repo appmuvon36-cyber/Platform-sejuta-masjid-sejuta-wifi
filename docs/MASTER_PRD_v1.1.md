@@ -49,8 +49,15 @@ platform Sejuta Masjid, Sejuta WiFi. Dokumen menjadi acuan Product,
 Design, Engineering, QA, Security, Operations, Finance,
 Legal/Compliance, ISP Partnership, dan Sponsor Partnership.
 
-PRD ini harus dibaca bersama: - `MASTER_BUSINESS_BLUEPRINT_v1.1.md` -
-`SYSTEM_ARCHITECTURE_v1.1.md` - `DATABASE_SCHEMA_v1.1.md`
+PRD ini menjadi baseline kebutuhan produk dan aturan bisnis. Implementasi
+teknis wajib dibaca bersama dokumen repository berikut:
+
+- `RBAC_PERMISSION_MATRIX_v1.1.md`
+- `SYSTEM_ARCHITECTURE_v1.1.md`
+- `DATABASE_SCHEMA_v1.1.md`
+- `API_CONTRACTS_v1.1.md`
+- `IMPLEMENTATION_ROADMAP_v1.1.md`
+- `adr/` untuk keputusan teknis yang telah disetujui.
 
 ### 1.2 Normative language
 
