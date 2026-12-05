@@ -400,7 +400,9 @@ async def download_isp_document(
     if document is None:
         from app.core.errors import NotFound
         raise NotFound()
-    if not actor.has_permission("isp_partner.document.review"):
+    if actor.has_permission("isp_partner.document.review"):
+        require_recent_mfa(actor, services.settings.step_up_max_age_seconds)
+    else:
         await ensure_permission(
             services, request, actor, "isp_application.manage_own",
             organization_id=partner["organization_id"],
