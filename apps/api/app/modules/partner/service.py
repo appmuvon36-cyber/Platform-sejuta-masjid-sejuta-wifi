@@ -49,6 +49,8 @@ async def decide_application(
     partner = await repository.lock_partner_for_decision(conn, partner_id)
     if partner is None:
         raise NotFound()
+    if partner["created_by"] == actor_id:
+        raise Conflict("The application creator cannot approve or reject their own ISP application.", code="DUAL_CONTROL_REQUIRED")
     if partner["application_status"] != "under_review":
         raise Conflict(
             "Only applications under review can be approved or rejected.",
