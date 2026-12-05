@@ -156,10 +156,13 @@ async def list_isp_documents(
         if partner is None:
             from app.core.errors import NotFound
             raise NotFound()
-    await ensure_permission(
-        services, request, actor, "isp_application.manage_own",
-        organization_id=partner["organization_id"],
-    )
+    if actor.has_permission("isp_partner.document.review"):
+        require_recent_mfa(actor, services.settings.step_up_max_age_seconds)
+    else:
+        await ensure_permission(
+            services, request, actor, "isp_application.manage_own",
+            organization_id=partner["organization_id"],
+        )
     async with services.db.transaction(actor.token.claims) as conn:
         documents = await service.partner_documents(conn, partner_id)
     return envelope(documents)
