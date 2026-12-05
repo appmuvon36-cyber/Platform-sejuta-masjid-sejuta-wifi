@@ -17,10 +17,12 @@ import {
   Search,
 } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 const PAGE_SIZE = 4;
 
 export default function AdminOrganizationsPage() {
+  const router = useRouter();
   const { adminOrgs, addAdminOrg, updateAdminOrgStatus, bulkUpdateAdminOrgs, showToast } =
     useApp();
   const [tab, setTab] = useState<'ALL' | 'Masjid' | 'ISP' | 'Sponsor'>('ALL');
@@ -123,6 +125,10 @@ export default function AdminOrganizationsPage() {
                 key={t}
                 type="button"
                 onClick={() => {
+                  if (t === 'ISP') {
+                    router.push('/admin/isp');
+                    return;
+                  }
                   setTab(t);
                   setPage(1);
                 }}
