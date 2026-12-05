@@ -33,3 +33,40 @@ async def partner_detail(
     if row is None:
         raise NotFound()
     return PartnerRegistryItem.model_validate(row)
+
+
+async def decide_application(
+    conn: AsyncConnection[Row],
+    *,
+    partner_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    approve: bool,
+    reason_code: str,
+    reason: str | None,
+) -> PartnerDecisionResult:
+    from app.core.errors import Conflict
+
+    partner = await repository.lock_partner_for_decision(conn, partner_id)
+    if partner is None:
+        raise NotFound()
+    if partner["application_status"] != "under_review":
+        raise Conflict(
+            "Only applications under review can be approved or rejected.",
+            code="INVALID_STATE_TRANSITION",
+        )
+    if approve:
+        documents = await repository.document_review_summary(conn, partner_id)
+        if documents["total"] == 0 or documents["unresolved"] != 0:
+            raise Conflict(
+                "All submitted partner documents must be reviewed and clean before approval.",
+                code="PARTNER_DOCUMENTS_INCOMPLETE",
+            )
+    row = await repository.set_partner_decision(
+        conn,
+        partner_id=partner_id,
+        status="approved" if approve else "rejected",
+        actor_id=actor_id,
+        reason_code=reason_code,
+        reason=reason,
+    )
+    return PartnerDecisionResult.model_validate(row)
