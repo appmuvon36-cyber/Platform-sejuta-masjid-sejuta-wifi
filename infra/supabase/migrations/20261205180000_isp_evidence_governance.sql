@@ -54,12 +54,23 @@ select app.make_mutable('partner.isp_capacity_records');
 create index isp_capacity_eligibility_idx
   on partner.isp_capacity_records (isp_partner_id, coverage_zone_id, status, period_end);
 
+alter table partner.isp_contracts
+  add column minimum_uptime_percentage numeric(5,2)
+    check (minimum_uptime_percentage is null or minimum_uptime_percentage between 0 and 100),
+  add column max_response_time_p95_minutes integer
+    check (max_response_time_p95_minutes is null or max_response_time_p95_minutes >= 0),
+  add column max_restoration_time_p95_minutes integer
+    check (max_restoration_time_p95_minutes is null or max_restoration_time_p95_minutes >= 0),
+  add column minimum_jobs_within_sla_percentage numeric(5,2)
+    check (minimum_jobs_within_sla_percentage is null or minimum_jobs_within_sla_percentage between 0 and 100);
+
 create table partner.isp_sla_metrics (
   id                              uuid primary key default gen_random_uuid(),
   isp_partner_id                  uuid not null references partner.isp_partners(id) on delete restrict,
   contract_id                     uuid not null references partner.isp_contracts(id) on delete restrict,
   period_start                    date not null,
   period_end                      date not null,
+  valid_until                     date not null,
   uptime_percentage               numeric(5,2) not null check (uptime_percentage between 0 and 100),
   response_time_p95_minutes       integer not null check (response_time_p95_minutes >= 0),
   restoration_time_p95_minutes    integer not null check (restoration_time_p95_minutes >= 0),
@@ -75,6 +86,7 @@ create table partner.isp_sla_metrics (
   created_at                      timestamptz not null default now(),
   updated_at                      timestamptz not null default now(),
   check (period_end >= period_start),
+  check (valid_until >= period_end),
   check ((status = 'verified') = (verified_by is not null and verified_at is not null)),
   check (verified_by is null or verified_by is distinct from created_by),
   unique (isp_partner_id, contract_id, period_start, period_end)
@@ -87,7 +99,8 @@ create table partner.isp_conflict_disclosures (
   id                          uuid primary key default gen_random_uuid(),
   isp_partner_id              uuid not null references partner.isp_partners(id) on delete restrict,
   campaign_id                 uuid not null references campaign.campaigns(id) on delete restrict,
-  conflict_types              text[] not null check (cardinality(conflict_types) > 0),
+  conflict_types              text[] not null check (cardinality(conflict_types) > 0
+    and conflict_types <@ array['ownership', 'family', 'financial', 'employment', 'political_exposure', 'other']::text[]),
   related_party_reference     text check (related_party_reference is null or char_length(related_party_reference) <= 200),
   disclosure_note             text not null check (char_length(disclosure_note) between 10 and 2000),
   evidence_document_id        uuid references partner.isp_partner_documents(id) on delete restrict,
@@ -169,7 +182,9 @@ grant select, insert on partner.isp_conflict_disclosures to api_runtime;
 grant update (status, reviewed_by, reviewed_at, valid_until)
   on partner.isp_conflict_disclosures to api_runtime;
 create policy isp_conflict_select on partner.isp_conflict_disclosures for select to api_runtime
-  using (isp_partner_id in (select partner.actor_partner_ids()) or app.has_permission('isp_conflict.review'));
+  using (isp_partner_id in (select partner.actor_partner_ids())
+         or app.has_permission('isp_conflict.review')
+         or app.has_permission('job.assignment.create'));
 create policy isp_conflict_insert on partner.isp_conflict_disclosures for insert to api_runtime
   with check (status = 'pending' and disclosed_by = app.current_profile_id()
     and exists (
@@ -181,3 +196,29 @@ create policy isp_conflict_update on partner.isp_conflict_disclosures for update
   with check (app.has_permission('isp_conflict.review')
               and reviewed_by = app.current_profile_id());
 
+
+
+create or replace function partner.guard_conflict_disclosure()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if tg_op = 'UPDATE' then
+    if old.status <> 'pending' then
+      raise exception 'INVALID_STATE_TRANSITION: disclosure already reviewed' using errcode = '55000';
+    end if;
+    if (new.isp_partner_id, new.campaign_id, new.conflict_types, new.related_party_reference,
+        new.disclosure_note, new.evidence_document_id, new.disclosed_by, new.created_at)
+       is distinct from
+       (old.isp_partner_id, old.campaign_id, old.conflict_types, old.related_party_reference,
+        old.disclosure_note, old.evidence_document_id, old.disclosed_by, old.created_at) then
+      raise exception 'IMMUTABLE_FIELDS: conflict disclosure content cannot change' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end
+$$;
+create trigger guard_conflict_disclosure
+  before update on partner.isp_conflict_disclosures
+  for each row execute function partner.guard_conflict_disclosure();
