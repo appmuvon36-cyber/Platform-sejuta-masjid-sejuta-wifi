@@ -378,11 +378,19 @@ Never include other households, unrelated campaign submissions, internal privacy
 
 ### 7.2 Candidate eligibility evidence and fail-closed selection
 
-The current candidate read endpoint joins real, currently verified ISP coverage with approved/active partners, platform-verified available packages, and active contracts. It does not calculate a weighted score from unverified or free-text fields.
+The candidate read endpoint evaluates live, verified coverage; approved/active ISP partner status; platform-verified available packages; active contract; structured capacity; contract SLA thresholds and recent verified SLA evidence; and campaign-specific conflict-of-interest disclosure.
 
-The existing schema has no structured numeric installation capacity, no measured SLA performance history, and no conflict-of-interest attestation/decision record. Therefore the API marks each candidate as not selectable and returns explicit blockers for these missing evidence categories. A contract SLA reference alone is not an SLA performance measure. No provider-selection or assignment command may bypass these blockers or infer eligibility from a free-text capacity note.
+The additive migration `20261205180000_isp_evidence_governance.sql` introduces:
+- `partner.isp_capacity_records`: zone-scoped installation capacity, period, lead time, and supporting approved document.
+- `partner.isp_sla_metrics`: uptime, p95 response/restoration times, job compliance, evidence document, and validity.
+- Contract-level SLA thresholds (no default thresholds are invented).
+- `partner.isp_conflict_disclosures`: campaign-specific disclosure and independent review state.
+- Explicit role permissions for ISP submission and platform verification/review.
 
-The platform must add and govern these missing evidence sources before enabling automated ranking or assignment. Household leads are excluded from this flow under ADR 0003; the initial assignment type is mosque service only.
+The candidate query compares measured SLA metrics with the actual contract thresholds and computes active installation load through an aggregate-only SECURITY DEFINER counter. Allocation operators do not receive job-row access through this counter. A candidate remains ineligible when required evidence is missing, expired, unverified, over capacity, below contractual SLA, or has a pending/found/recused conflict.
+
+The migration and evidence model are committed but not applied. Capacity/SLA/disclosure write and review API endpoints and their portal forms remain to be implemented before these evidence records can be populated through the product. No automated ranking or assignment is enabled.
+
 
 ---
 
