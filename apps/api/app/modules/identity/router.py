@@ -70,6 +70,16 @@ async def delete_session(
     return response
 
 
+@router.put("/session/organization/{organization_id}")
+async def select_organization_context(
+    organization_id: uuid.UUID, request: Request, services: ServicesDep, actor: ActorDep
+) -> Envelope[MeView]:
+    """Select one active ISP organization for this authenticated session."""
+    return envelope(
+        await service.select_active_organization(services, request, actor, organization_id)
+    )
+
+
 @router.get("/me")
 async def me(request: Request, services: ServicesDep, actor: ActorDep) -> Envelope[MeView]:
     token, _ = extract_token(request)

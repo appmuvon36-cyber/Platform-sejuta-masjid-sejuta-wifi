@@ -19,11 +19,13 @@ def _token(aal: str) -> VerifiedToken:
     )
 
 
-def _membership(org: uuid.UUID, role: str, status="active", org_status="approved") -> Membership:
-    return Membership(uuid.uuid4(), org, "mosque", "Masjid", org_status, role, status)
+def _membership(
+    org: uuid.UUID, role: str, status="active", org_status="approved", org_type="mosque"
+) -> Membership:
+    return Membership(uuid.uuid4(), org, org_type, "Organization", org_status, role, status)
 
 
-def _actor(memberships, assignments, permissions, aal="aal1") -> Actor:
+def _actor(memberships, assignments, permissions, aal="aal1", active_org=None) -> Actor:
     return Actor(
         profile_id=uuid.uuid4(),
         display_name=None,
@@ -33,6 +35,7 @@ def _actor(memberships, assignments, permissions, aal="aal1") -> Actor:
         memberships=tuple(memberships),
         assignments=tuple(assignments),
         grants=tuple(build_grants(memberships, assignments, permissions)),
+        active_organization_id=active_org,
     )
 
 
@@ -88,3 +91,29 @@ def test_privileged_role_needs_aal2() -> None:
     aal2 = _actor([], [assignment], perms, aal="aal2")
     assert aal2.has_permission("audit_event.read")
     assert not aal2.blocked_by_mfa("audit_event.read")
+
+
+
+def test_isp_membership_grants_require_one_session_organization_context() -> None:
+    perms = [
+        ("isp_admin", "isp_profile.update_own", True),
+        ("isp_operator", "job.assigned.execute", False),
+    ]
+    memberships = [
+        _membership(ORG_A, "isp_admin", org_type="isp"),
+        _membership(ORG_B, "isp_operator", org_type="isp"),
+    ]
+    unselected = _actor(memberships, [], perms)
+    assert not unselected.has_permission("isp_profile.update_own", organization_id=ORG_A)
+    assert not unselected.has_permission("job.assigned.execute", organization_id=ORG_B)
+    assert not unselected.mfa_required
+
+    selected_a = _actor(memberships, [], perms, aal="aal2", active_org=ORG_A)
+    assert selected_a.has_permission("isp_profile.update_own", organization_id=ORG_A)
+    assert not selected_a.has_permission("job.assigned.execute", organization_id=ORG_B)
+    assert selected_a.capabilities() == ["isp_profile.update_own"]
+
+    selected_b = _actor(memberships, [], perms, active_org=ORG_B)
+    assert selected_b.has_permission("job.assigned.execute", organization_id=ORG_B)
+    assert not selected_b.has_permission("isp_profile.update_own", organization_id=ORG_A)
+    assert not selected_b.mfa_required

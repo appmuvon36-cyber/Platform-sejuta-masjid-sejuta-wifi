@@ -57,23 +57,35 @@ class Actor:
     memberships: tuple[Membership, ...]
     assignments: tuple[RoleAssignment, ...]
     grants: tuple[Grant, ...] = field(default=())
+    active_organization_id: uuid.UUID | None = None
 
     @property
     def session_id(self) -> uuid.UUID:
         return self.token.session_id
 
+    def _in_active_context(self, grant: Grant) -> bool:
+        # ISP organization grants are session-bound. Other organization roles
+        # retain their explicit per-organization scope.
+        if grant.scope_type == "organization" and grant.role.startswith("isp_"):
+            return (
+                self.active_organization_id is not None
+                and grant.scope_id == self.active_organization_id
+            )
+        return True
+
     @property
     def mfa_required(self) -> bool:
-        return any(grant.requires_mfa for grant in self.grants)
+        return any(grant.requires_mfa for grant in self.grants if self._in_active_context(grant))
 
     @property
     def mfa_satisfied(self) -> bool:
         return self.token.mfa_verified
 
     def effective_grants(self) -> tuple[Grant, ...]:
+        contextual = tuple(grant for grant in self.grants if self._in_active_context(grant))
         if self.mfa_satisfied:
-            return self.grants
-        return tuple(grant for grant in self.grants if not grant.requires_mfa)
+            return contextual
+        return tuple(grant for grant in contextual if not grant.requires_mfa)
 
     def has_permission(
         self,
@@ -106,7 +118,10 @@ class Actor:
         """True when the permission exists only behind a not-yet-verified second factor."""
         if self.mfa_satisfied:
             return False
-        return any(g.permission == permission and g.requires_mfa for g in self.grants)
+        return any(
+            g.permission == permission and g.requires_mfa and self._in_active_context(g)
+            for g in self.grants
+        )
 
     def capabilities(self) -> list[str]:
         return sorted({grant.permission for grant in self.effective_grants()})

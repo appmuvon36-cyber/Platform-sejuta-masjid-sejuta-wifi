@@ -242,6 +242,18 @@
       },
       "ActorView": {
         "properties": {
+          "active_organization_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Organization Id"
+          },
           "display_name": {
             "anyOf": [
               {
@@ -278,7 +290,8 @@
           "id",
           "email",
           "display_name",
-          "status"
+          "status",
+          "active_organization_id"
         ],
         "title": "ActorView",
         "type": "object"
@@ -294,7 +307,7 @@
           "budget": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -404,7 +417,7 @@
           "budget": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -972,7 +985,7 @@
           "credit": {
             "anyOf": [
               {
-                "minimum": 0.0,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -985,7 +998,7 @@
           "debit": {
             "anyOf": [
               {
-                "minimum": 0.0,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -1997,7 +2010,7 @@
           "committed_amount": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -2131,7 +2144,7 @@
           "committed_amount": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -2406,7 +2419,7 @@
           "allocated_amount": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -2680,7 +2693,7 @@
           "intended_amount": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -4084,7 +4097,7 @@
             "title": "Title"
           },
           "version": {
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Version",
             "type": "integer"
           }
@@ -6963,7 +6976,7 @@
           "subtotal": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -6975,7 +6988,7 @@
           "tax": {
             "anyOf": [
               {
-                "minimum": 0.0,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -8274,8 +8287,8 @@
           "capacity_estimate": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
-                "maximum": 1000000.0,
+                "exclusiveMinimum": 0,
+                "maximum": 1000000,
                 "type": "integer"
               },
               {
@@ -8465,8 +8478,8 @@
           "capacity_estimate": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
-                "maximum": 1000000.0,
+                "exclusiveMinimum": 0,
+                "maximum": 1000000,
                 "type": "integer"
               },
               {
@@ -8534,7 +8547,7 @@
             "title": "Public Visibility"
           },
           "version": {
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Version",
             "type": "integer"
           }
@@ -8870,8 +8883,8 @@
           "height": {
             "anyOf": [
               {
-                "maximum": 4000.0,
-                "minimum": 50.0,
+                "maximum": 4000,
+                "minimum": 50,
                 "type": "integer"
               },
               {
@@ -8917,8 +8930,8 @@
           "width": {
             "anyOf": [
               {
-                "maximum": 4000.0,
-                "minimum": 50.0,
+                "maximum": 4000,
+                "minimum": 50,
                 "type": "integer"
               },
               {
@@ -8952,8 +8965,8 @@
           "height": {
             "anyOf": [
               {
-                "maximum": 4000.0,
-                "minimum": 50.0,
+                "maximum": 4000,
+                "minimum": 50,
                 "type": "integer"
               },
               {
@@ -9002,8 +9015,8 @@
           "width": {
             "anyOf": [
               {
-                "maximum": 4000.0,
-                "minimum": 50.0,
+                "maximum": 4000,
+                "minimum": 50,
                 "type": "integer"
               },
               {
@@ -9928,8 +9941,8 @@
         "additionalProperties": false,
         "properties": {
           "rating": {
-            "maximum": 5.0,
-            "minimum": 1.0,
+            "maximum": 5,
+            "minimum": 1,
             "title": "Rating",
             "type": "integer"
           }
@@ -10347,8 +10360,8 @@
           "valid_days": {
             "anyOf": [
               {
-                "maximum": 730.0,
-                "minimum": 1.0,
+                "maximum": 730,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -10698,7 +10711,7 @@
           "gross_amount": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -10775,7 +10788,7 @@
           "gross_amount": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -12074,7 +12087,7 @@
           "amount": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -33902,6 +33915,179 @@
           }
         },
         "summary": "Create Session",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/session/organization/{organization_id}": {
+      "put": {
+        "operationId": "select_organization_context_api_v1_auth_session_organization__organization_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MeView_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Locked"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Precondition Required"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Select Organization Context",
         "tags": [
           "auth"
         ]

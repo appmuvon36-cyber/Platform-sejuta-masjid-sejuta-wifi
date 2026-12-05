@@ -77,7 +77,7 @@ async def resolve_actor(
             raise AccountLocked("The account is suspended.")
         if profile.status != "active":
             raise Unauthenticated()
-        active = await repo.touch_session(
+        active, active_organization_id = await repo.touch_session(
             conn,
             session_id=verified.session_id,
             profile_id=verified.subject,
@@ -102,6 +102,7 @@ async def resolve_actor(
         memberships=tuple(memberships),
         assignments=tuple(assignments),
         grants=tuple(repo.build_grants(memberships, assignments, permissions)),
+        active_organization_id=active_organization_id,
     )
 
 

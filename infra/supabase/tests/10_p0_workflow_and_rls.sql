@@ -15,12 +15,41 @@
 create schema tests;
 grant usage on schema tests to api_runtime, worker_runtime;
 
-create function tests.login(p_profile uuid) returns void language sql as $$
-  select set_config('request.jwt.claims',
-                    case when p_profile is null then '' else json_build_object('sub', p_profile)::text end, false),
-         set_config('request.id', 'test-' || gen_random_uuid(), false),
-         set_config('app.reason_code', '', false)
-$$;
+drop function tests.login(uuid);
+create function tests.login(p_profile uuid, p_active_organization uuid default null)
+returns void language plpgsql as $
+declare
+  v_session uuid := gen_random_uuid();
+  v_active uuid := p_active_organization;
+  v_candidates uuid[];
+begin
+  if p_profile is not null then
+    if v_active is null then
+      select array_agg(candidate.id order by candidate.id) into v_candidates
+      from (
+        select o.id
+        from app.organization_members m
+        join app.organizations o on o.id = m.organization_id
+        join app.roles r on r.id = m.role_id
+        where m.profile_id = p_profile and m.status = 'active'
+          and o.organization_type = 'isp' and r.scope_type = 'isp'
+          and o.status in ('pending', 'approved')
+        order by o.id limit 2
+      ) candidate;
+      if coalesce(cardinality(v_candidates), 0) = 1 then
+        v_active := v_candidates[1];
+      end if;
+    end if;
+    insert into app.user_sessions (session_id, profile_id, active_organization_id)
+    values (v_session, p_profile, v_active);
+    perform set_config('request.jwt.claims',
+      json_build_object('sub', p_profile, 'session_id', v_session)::text, false);
+  else
+    perform set_config('request.jwt.claims', '', false);
+  end if;
+  perform set_config('request.id', 'test-' || gen_random_uuid(), false);
+  perform set_config('app.reason_code', '', false);
+end $;
 
 create function tests.ok(p_cond boolean, p_msg text) returns void language plpgsql as $$
 begin
@@ -749,6 +778,49 @@ select tests.login(tests.id('campaign_op'));
 set role api_runtime;
 select tests.fails($$update household.households set anonymized_at = now() where id = tests.id('hh2')$$,
                    'permission denied', 'anonymization only happens through anonymize_household');
+reset role;
+
+
+-- ---------------------------------------------------------------------------
+-- Session-bound ISP organization context
+-- ---------------------------------------------------------------------------
+select tests.login(tests.id('identity'));
+set role api_runtime;
+insert into app.organization_members (organization_id, profile_id, role_id, status, activated_at)
+values (tests.id('org_isp_b'), tests.id('isp_a_op'), tests.id('role_isp_operator'), 'active', now());
+reset role;
+
+select tests.login(tests.id('isp_a_op'), tests.id('org_isp_a'));
+set role api_runtime;
+select tests.ok(app.current_organization_id() = tests.id('org_isp_a'),
+                'session resolves the explicitly selected ISP organization');
+select tests.ok(app.has_org_permission(tests.id('org_isp_a'), 'job.assigned.execute')
+                and not app.has_org_permission(tests.id('org_isp_b'), 'job.assigned.execute'),
+                'ISP organization grants are restricted to the session context');
+select tests.ok(app.is_org_member(tests.id('org_isp_a'), array['isp_operator'])
+                and not app.is_org_member(tests.id('org_isp_b'), array['isp_operator']),
+                'ISP membership checks expose only the selected organization');
+reset role;
+
+select tests.login(tests.id('isp_a_op'), tests.id('org_isp_b'));
+set role api_runtime;
+select tests.ok(app.current_organization_id() = tests.id('org_isp_b')
+                and app.has_org_permission(tests.id('org_isp_b'), 'job.assigned.execute')
+                and not app.has_org_permission(tests.id('org_isp_a'), 'job.assigned.execute'),
+                'the same actor can switch context without merging ISP tenants');
+reset role;
+
+select tests.fails($select tests.login(tests.id('isp_a_op'), tests.id('org_isp_probe'))$,
+                   'SESSION_ORGANIZATION_INVALID',
+                   'a session cannot select an ISP organization without active membership');
+
+select tests.login(tests.id('isp_a_op'), tests.id('org_isp_a'));
+update app.user_sessions set revoked_at = now(), revoked_reason = 'test'
+ where session_id = app.current_session_id();
+set role api_runtime;
+select tests.ok(app.current_organization_id() is null
+                and not app.has_org_permission(tests.id('org_isp_a'), 'job.assigned.execute'),
+                'revoked session loses its selected ISP organization immediately');
 reset role;
 
 \o

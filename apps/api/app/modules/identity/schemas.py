@@ -50,6 +50,7 @@ class ActorView(BaseModel):
     email: str | None
     display_name: str | None
     status: str
+    active_organization_id: uuid.UUID | None
 
 
 class MembershipView(BaseModel):

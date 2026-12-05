@@ -43,8 +43,12 @@ async def touch_session(
     profile_id: uuid.UUID,
     user_agent_summary: str | None,
     ip_hash: str,
-) -> bool:
-    """Record or refresh session metadata; False when the session is revoked or foreign."""
+) -> tuple[bool, uuid.UUID | None]:
+    """Refresh a session and resolve its single ISP organization context.
+
+    A sole active ISP membership is selected deterministically. Multiple
+    memberships require an explicit session-context selection; none are merged.
+    """
     cursor = await conn.execute(
         "insert into app.user_sessions"
         " (session_id, profile_id, created_at, last_seen_at, user_agent_summary, ip_hash)"
@@ -52,11 +56,30 @@ async def touch_session(
         " on conflict (session_id) do update"
         "   set last_seen_at = now()"
         "   where app.user_sessions.profile_id = excluded.profile_id"
-        " returning revoked_at",
+        " returning revoked_at, active_organization_id",
         (session_id, profile_id, user_agent_summary, ip_hash),
     )
     row = await cursor.fetchone()
-    return row is not None and row["revoked_at"] is None
+    if row is None or row["revoked_at"] is not None:
+        return False, None
+
+    cursor = await conn.execute(
+        "select app.resolve_session_organization() as active_organization_id"
+    )
+    context = await cursor.fetchone()
+    return True, context["active_organization_id"] if context else None
+
+
+async def set_active_organization(
+    conn: AsyncConnection[Row], *, organization_id: uuid.UUID
+) -> bool:
+    """Select an active ISP organization only when this profile is its active member."""
+    cursor = await conn.execute(
+        "select app.set_session_organization(%s) as selected",
+        (organization_id,),
+    )
+    row = await cursor.fetchone()
+    return bool(row and row["selected"])
 
 
 async def get_profile(conn: AsyncConnection[Row], profile_id: uuid.UUID) -> ProfileRecord | None:

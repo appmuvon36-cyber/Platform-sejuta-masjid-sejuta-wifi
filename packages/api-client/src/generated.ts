@@ -49,6 +49,7 @@ export interface ActorView {
   email: string | null;
   display_name: string | null;
   status: string;
+  active_organization_id: string | null;
 }
 
 export interface AdCampaignCreate {

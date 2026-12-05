@@ -14,7 +14,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import Request, Response
 
 from app.core import csrf
-from app.core.errors import AppError, Unauthenticated
+from app.core.errors import AppError, Forbidden, Unauthenticated
 from app.core.rate_limit import (
     ACCOUNT_CREATE_PER_IP,
     MFA_CHALLENGE_PER_ACTOR,
@@ -145,6 +145,7 @@ async def build_me(services: Services, actor: Actor, access_token: str | None) -
             email=_claim_str(actor.token.claims, "email"),
             display_name=actor.display_name,
             status=actor.status,
+            active_organization_id=actor.active_organization_id,
         ),
         memberships=[
             MembershipView(
@@ -313,6 +314,64 @@ async def end_session(
         with contextlib.suppress(AppError):
             await services.supabase_auth.logout(access_token)
     clear_session_cookies(response)
+
+
+async def select_active_organization(
+    services: Services,
+    request: Request,
+    actor: Actor,
+    organization_id: uuid.UUID,
+) -> MeView:
+    """Bind this session to one active ISP organization and return refreshed actor context."""
+    async with services.db.transaction(actor.token.claims) as conn:
+        selected = await repo.set_active_organization(conn, organization_id=organization_id)
+        if selected:
+            await insert_event(
+                conn,
+                AuditEntry(
+                    action="auth.organization_context.select",
+                    resource_type="organization",
+                    resource_id=organization_id,
+                    actor_profile_id=actor.profile_id,
+                    actor_organization_id=organization_id,
+                    outcome="success",
+                    request_id=get_request_id(),
+                    ip_hash=services.ip_hash(request),
+                    user_agent_summary=user_agent_summary(request),
+                    metadata={
+                        "previous_organization_id": (
+                            str(actor.active_organization_id)
+                            if actor.active_organization_id
+                            else None
+                        )
+                    },
+                ),
+            )
+    if not selected:
+        await record_audit(
+            services,
+            AuditEntry(
+                action="auth.organization_context.select",
+                resource_type="organization",
+                resource_id=organization_id,
+                actor_profile_id=actor.profile_id,
+                outcome="denied",
+                reason_code="ORGANIZATION_CONTEXT_INVALID",
+                request_id=get_request_id(),
+                ip_hash=services.ip_hash(request),
+                user_agent_summary=user_agent_summary(request),
+            ),
+            actor.token.claims,
+        )
+        raise Forbidden(
+            "The selected organization is not an active ISP membership.",
+            code="ORGANIZATION_CONTEXT_INVALID",
+        )
+    token = _require_token(request)
+    refreshed = await resolve_actor(
+        request, services, token, via_cookie=actor.via_cookie
+    )
+    return await build_me(services, refreshed, token)
 
 
 async def list_sessions(services: Services, actor: Actor) -> list[SessionView]:

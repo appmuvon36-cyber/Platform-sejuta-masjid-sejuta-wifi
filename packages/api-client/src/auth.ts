@@ -32,6 +32,12 @@ export function deleteSession(): Promise<null> {
   return apiRequest<null>('/auth/session', { method: 'DELETE' });
 }
 
+export function selectActiveOrganization(organizationId: string): Promise<MeView> {
+  return apiRequest<MeView>(`/auth/session/organization/${encodeURIComponent(organizationId)}`, {
+    method: 'PUT',
+  });
+}
+
 export function getMe(signal?: AbortSignal): Promise<MeView> {
   return apiRequest<MeView>('/auth/me', { signal });
 }

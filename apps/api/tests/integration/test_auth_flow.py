@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import uuid
+
 import httpx
 
 from tests.integration.conftest import World, pytestmark  # noqa: F401
@@ -227,3 +229,69 @@ async def test_account_rate_limit(api: httpx.AsyncClient, world: World) -> None:
     assert statuses[5] == 429
     limited = await _login(api, email, "wrong-password-123")
     assert int(limited.headers["retry-after"]) > 0
+
+
+
+async def test_isp_session_organization_context_is_session_bound_and_audited(
+    api: httpx.AsyncClient, world: World
+) -> None:
+    email, password, user_id = world.user(display_name="Operator ISP Multi")
+    org_a = uuid.UUID("10000000-0000-4000-8000-000000000001")
+    org_b = uuid.UUID("10000000-0000-4000-8000-000000000002")
+    org_not_member = uuid.UUID("10000000-0000-4000-8000-000000000003")
+    world.execute(
+        "insert into app.organizations (id, organization_type, legal_name, display_name, status)"
+        " values (%s, 'isp', 'ISP A PT', 'ISP A', 'approved'),"
+        "        (%s, 'isp', 'ISP B PT', 'ISP B', 'approved'),"
+        "        (%s, 'isp', 'ISP C PT', 'ISP C', 'approved')",
+        (org_a, org_b, org_not_member),
+    )
+    world.execute(
+        "insert into app.organization_members"
+        " (organization_id, profile_id, role_id, status, activated_at)"
+        " select x.organization_id, x.profile_id, r.id, 'active', now()"
+        " from (values (%s::uuid, %s::uuid), (%s::uuid, %s::uuid))"
+        " as x(organization_id, profile_id)"
+        " cross join app.roles r where r.key = 'isp_admin'",
+        (org_a, user_id, org_b, user_id),
+    )
+
+    login = await _login(api, email, password)
+    assert login.status_code == 201, login.text
+    initial = login.json()["data"]["me"]
+    assert initial["actor"]["active_organization_id"] is None
+    assert initial["capabilities"] == []
+
+    selected = await api.put(
+        f"/api/v1/auth/session/organization/{org_a}", headers=_csrf(api)
+    )
+    assert selected.status_code == 200, selected.text
+    selected_me = selected.json()["data"]
+    assert selected_me["actor"]["active_organization_id"] == str(org_a)
+
+    denied = await api.put(
+        f"/api/v1/auth/session/organization/{org_not_member}", headers=_csrf(api)
+    )
+    assert denied.status_code == 403
+    assert denied.json()["error"]["code"] == "ORGANIZATION_CONTEXT_INVALID"
+
+    assert world.fetch(
+        "select outcome, actor_organization_id from audit.audit_events"
+        " where action = 'auth.organization_context.select' and outcome = 'success'"
+        " order by occurred_at desc limit 1"
+    ) == [("success", org_a)]
+    assert world.fetch(
+        "select outcome from audit.audit_events"
+        " where action = 'auth.organization_context.select' and outcome = 'denied'"
+        " and actor_profile_id = %s",
+        (user_id,),
+    ) == [("denied",)]
+
+    world.execute(
+        "update app.organization_members set status = 'removed', removed_at = now()"
+        " where profile_id = %s and organization_id = %s",
+        (user_id, org_a),
+    )
+    refreshed = await api.get("/api/v1/auth/me")
+    assert refreshed.status_code == 200, refreshed.text
+    assert refreshed.json()["data"]["actor"]["active_organization_id"] is None
