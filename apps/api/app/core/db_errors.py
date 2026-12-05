@@ -49,6 +49,7 @@ _CONFLICT = {
     "TARGET_NOT_REACHED",
     "ALLOCATION_EXCEEDS_FUNDS",
     "DUAL_APPROVAL_REQUIRED",
+    "ADVERTISER_NOT_VERIFIED",
 }
 _FIELDS = {
     "CONSENT_REQUIRED": "consents",
@@ -73,6 +74,7 @@ _MESSAGES = {
     "ALLOCATION_EXCEEDS_FUNDS": "Approved allocations would exceed the funds received.",
     "DUAL_APPROVAL_REQUIRED": "This change needs an approved ledger adjustment.",
     "LEDGER_UNBALANCED": "Debit and credit lines must balance.",
+    "ADVERTISER_NOT_VERIFIED": "The advertiser must be verified before publishing.",
     "SELF_APPROVAL_FORBIDDEN": "A different person must approve this action.",
 }
 

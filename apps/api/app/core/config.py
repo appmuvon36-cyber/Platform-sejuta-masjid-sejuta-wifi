@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import base64
 import binascii
+import re
 from functools import lru_cache
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from pydantic import Field, HttpUrl, PostgresDsn, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+_HOSTNAME = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
 
 
 def _parse_origin(value: str) -> str:
@@ -77,6 +80,10 @@ class Settings(BaseSettings):
     household_key_version: int = Field(default=1, ge=1, le=32_767)
     household_hmac_secret: SecretStr = Field(min_length=32)
 
+    # Hostnames an ad creative may link to (exact match, https only). Empty
+    # means no creative can be saved: the allow-list fails closed.
+    ad_landing_allowed_hosts: Annotated[tuple[str, ...], NoDecode] = ()
+
     @field_validator("cors_allowed_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> tuple[str, ...]:
@@ -99,6 +106,20 @@ class Settings(BaseSettings):
             raise ValueError("expected a comma separated string")
         if not items:
             raise ValueError("at least one value is required")
+        return tuple(items)
+
+    @field_validator("ad_landing_allowed_hosts", mode="before")
+    @classmethod
+    def _split_hosts(cls, value: object) -> tuple[str, ...]:
+        if isinstance(value, str):
+            items = [item.strip().lower() for item in value.split(",") if item.strip()]
+        elif isinstance(value, (list, tuple)):
+            items = [str(item).strip().lower() for item in value]
+        else:
+            raise ValueError("expected a comma separated string")
+        bad = [item for item in items if not _HOSTNAME.fullmatch(item)]
+        if bad:
+            raise ValueError(f"invalid hostnames: {bad}")
         return tuple(items)
 
     @field_validator("jwt_algorithms")

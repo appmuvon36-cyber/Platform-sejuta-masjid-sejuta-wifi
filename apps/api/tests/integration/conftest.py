@@ -234,6 +234,7 @@ async def api(database: str, idp: FakeSupabaseAuth) -> AsyncIterator[httpx.Async
     settings: Settings = make_settings(
         database_url=_url_for_login_role(),
         allowed_hosts="api.example.org",
+        ad_landing_allowed_hosts="toko.example.org",
     )
     upstream = httpx.AsyncClient(transport=httpx.MockTransport(idp.handler))
     services = build_services(settings, upstream)

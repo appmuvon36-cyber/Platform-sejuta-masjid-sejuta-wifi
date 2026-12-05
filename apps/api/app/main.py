@@ -26,6 +26,9 @@ from app.core.logging import configure_logging
 from app.core.pii import PiiProtector
 from app.core.rate_limit import RateLimiter
 from app.core.services import Services
+from app.modules.advertising.router import campaign_router as ad_campaign_router
+from app.modules.advertising.router import inventory_router as ad_inventory_router
+from app.modules.advertising.router import public_router as ad_public_router
 from app.modules.audit.router import router as audit_router
 from app.modules.geography.router import router as geography_router
 from app.modules.health.router import router as health_router
@@ -168,6 +171,9 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     v1.include_router(sponsorship_public_router)
     v1.include_router(sponsor_router)
     v1.include_router(sponsorship_admin_router)
+    v1.include_router(ad_public_router)
+    v1.include_router(ad_campaign_router)
+    v1.include_router(ad_inventory_router)
     app.include_router(v1)
     # Probes stay outside the rate limit so orchestrators can always reach them.
     app.include_router(health_router, prefix=API_PREFIX)

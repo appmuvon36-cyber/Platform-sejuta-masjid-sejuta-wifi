@@ -18,6 +18,16 @@ export interface ActorView {
   status: string;
 }
 
+export interface AdEventInput {
+  ad_campaign_id: string;
+  placement_id: string;
+  event_type: "impression" | "click";
+}
+
+export interface AdEventResult {
+  recorded: boolean;
+}
+
 export interface AddressInput {
   province_code: string;
   city_code: string;
@@ -34,6 +44,28 @@ export interface AddressView {
   postal_code: string | null;
   address_line: string | null;
   location: GeoPoint | null;
+}
+
+export interface AdvertiserInput {
+  name: string;
+  billing_email: string;
+  billing_phone?: string | null;
+}
+
+export interface AdvertiserVerification {
+  decision: "verified" | "suspended";
+}
+
+export interface AdvertiserView {
+  id: string;
+  name: string;
+  billing_email: string;
+  billing_phone: string | null;
+  verification_status: "pending" | "verified" | "suspended";
+  verified_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  campaign_count: number;
 }
 
 export interface AgreementClose {
@@ -232,31 +264,22 @@ export interface BoardMemberView {
   valid_until: string | null;
 }
 
+export interface CampaignCreate {
+  name: string;
+  objective: "awareness" | "traffic" | "announcement";
+  start_at: string;
+  end_at: string;
+  budget: number | string;
+  sponsored_label?: string;
+  advertiser_id: string;
+}
+
 export interface CampaignCreateRequest {
   title: string;
   summary: string;
   description?: string | null;
   collection_deadline?: string | null;
   eligibility_areas: Array<AreaCodes>;
-}
-
-export interface CampaignDetail {
-  id: string;
-  slug: string;
-  title: string;
-  summary: string;
-  status: string;
-  published_at: string | null;
-  collection_deadline: string | null;
-  target_reached_at: string | null;
-  progress: CampaignProgress;
-  accepting_interest: boolean;
-  mosque_id: string;
-  mosque_slug: string;
-  mosque_name: string;
-  region: RegionRef | null;
-  area: AreaView;
-  eligibility_areas: Array<AreaView>;
 }
 
 export interface CampaignDetailView {
@@ -289,6 +312,26 @@ export interface CampaignEventView {
   occurred_at: string;
 }
 
+export interface CampaignMetrics {
+  impressions: number;
+  clicks: number;
+  ctr_percent: string;
+}
+
+export interface CampaignPlacementInput {
+  placement_id: string;
+  region_id?: string | null;
+}
+
+export interface CampaignPlacementView {
+  id: string;
+  placement_id: string;
+  placement_key: string;
+  placement_name: string;
+  region_id: string | null;
+  region_name: string | null;
+}
+
 export interface CampaignProgress {
   target_interest_count: number;
   valid_interest_count: number;
@@ -313,33 +356,21 @@ export interface CampaignSummary {
   area: AreaView;
 }
 
+export interface CampaignUpdate {
+  name: string;
+  objective: "awareness" | "traffic" | "announcement";
+  start_at: string;
+  end_at: string;
+  budget: number | string;
+  sponsored_label?: string;
+}
+
 export interface CampaignUpdateRequest {
   version: number;
   title?: string | null;
   summary?: string | null;
   description?: string | null;
   collection_deadline?: string | null;
-}
-
-export interface CampaignView {
-  id: string;
-  mosque_id: string;
-  slug: string;
-  title: string;
-  summary: string;
-  description: string | null;
-  status: string;
-  target_interest_count: number;
-  valid_interest_count: number;
-  submitted_at: string | null;
-  approved_at: string | null;
-  published_at: string | null;
-  collection_deadline: string | null;
-  target_reached_at: string | null;
-  closed_at: string | null;
-  created_at: string;
-  version: number;
-  editable: boolean;
 }
 
 export interface ChallengeRequest {
@@ -349,6 +380,23 @@ export interface ChallengeRequest {
 export interface ChallengeView {
   challenge_id: string;
   expires_at: string;
+}
+
+export interface CreativeInput {
+  headline: string;
+  body?: string | null;
+  call_to_action?: string | null;
+  landing_url: string;
+}
+
+export interface CreativeView {
+  id: string;
+  headline: string;
+  body: string | null;
+  call_to_action: string | null;
+  landing_url: string;
+  moderation_state: "pending" | "approved" | "rejected";
+  created_at: string;
 }
 
 export interface DecisionNote {
@@ -612,6 +660,39 @@ export interface Pagination {
   next_cursor: string | null;
 }
 
+export interface PlacementCreate {
+  key: string;
+  name: string;
+  page_context: "public_home" | "public_campaign_list" | "public_campaign_detail" | "public_mosque_detail" | "public_articles";
+  format: "banner" | "card" | "native";
+  width?: number | null;
+  height?: number | null;
+  policy?: string | null;
+}
+
+export interface PlacementUpdate {
+  name: string;
+  page_context: "public_home" | "public_campaign_list" | "public_campaign_detail" | "public_mosque_detail" | "public_articles";
+  format: "banner" | "card" | "native";
+  width?: number | null;
+  height?: number | null;
+  status: "available" | "disabled";
+  policy?: string | null;
+}
+
+export interface PlacementView {
+  id: string;
+  key: string;
+  name: string;
+  page_context: "public_home" | "public_campaign_list" | "public_campaign_detail" | "public_mosque_detail" | "public_articles";
+  format: "banner" | "card" | "native";
+  width: number | null;
+  height: number | null;
+  status: "available" | "disabled";
+  policy: string | null;
+  created_at: string;
+}
+
 export interface PlatformStats {
   verified_mosques: number;
   open_campaigns: number;
@@ -636,6 +717,18 @@ export interface ProcessingPurposeView {
   description: string;
   lawful_basis: string;
   required: boolean;
+}
+
+export interface PublicAdView {
+  ad_campaign_id: string;
+  placement_id: string;
+  creative_id: string;
+  headline: string;
+  body: string | null;
+  call_to_action: string | null;
+  landing_url: string;
+  sponsored_label: string;
+  advertiser_name: string;
 }
 
 export interface PublicSponsorView {
@@ -664,6 +757,11 @@ export interface RegionView {
 
 export interface RequiredNote {
   note: string;
+}
+
+export interface ReviewDecision {
+  decision: "approved" | "changes_required" | "rejected";
+  note?: string | null;
 }
 
 export interface RoleAssignmentView {
@@ -792,4 +890,94 @@ export interface VerifyRequest {
   factor_id: string;
   challenge_id: string;
   code: string;
+}
+
+export interface appcoreenvelopeEnvelopeCampaignDetail1 {
+  data: appmodulespubliccatalogrouterCampaignDetail;
+  meta: Meta;
+}
+
+export interface appcoreenvelopeEnvelopeCampaignDetail2 {
+  data: appmodulesadvertisingschemasCampaignDetail;
+  meta: Meta;
+}
+
+export interface appcoreenvelopeEnvelopelistCampaignView1 {
+  data: Array<appmodulesmosqueschemasCampaignView>;
+  meta: Meta;
+}
+
+export interface appcoreenvelopeEnvelopelistCampaignView2 {
+  data: Array<appmodulesadvertisingschemasCampaignView>;
+  meta: Meta;
+}
+
+export interface appmodulesadvertisingschemasCampaignDetail {
+  campaign: appmodulesadvertisingschemasCampaignView;
+  creatives: Array<CreativeView>;
+  placements: Array<CampaignPlacementView>;
+}
+
+export interface appmodulesadvertisingschemasCampaignView {
+  id: string;
+  advertiser_id: string;
+  advertiser_name: string;
+  advertiser_verified: boolean;
+  name: string;
+  objective: "awareness" | "traffic" | "announcement";
+  status: "draft" | "in_review" | "changes_required" | "approved" | "published" | "paused" | "completed" | "rejected";
+  start_at: string;
+  end_at: string;
+  budget: string;
+  currency: string;
+  sponsored_label: string;
+  submitted_by: string | null;
+  submitted_at: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  review_note: string | null;
+  published_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  metrics: CampaignMetrics;
+}
+
+export interface appmodulesmosqueschemasCampaignView {
+  id: string;
+  mosque_id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  description: string | null;
+  status: string;
+  target_interest_count: number;
+  valid_interest_count: number;
+  submitted_at: string | null;
+  approved_at: string | null;
+  published_at: string | null;
+  collection_deadline: string | null;
+  target_reached_at: string | null;
+  closed_at: string | null;
+  created_at: string;
+  version: number;
+  editable: boolean;
+}
+
+export interface appmodulespubliccatalogrouterCampaignDetail {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  status: string;
+  published_at: string | null;
+  collection_deadline: string | null;
+  target_reached_at: string | null;
+  progress: CampaignProgress;
+  accepting_interest: boolean;
+  mosque_id: string;
+  mosque_slug: string;
+  mosque_name: string;
+  region: RegionRef | null;
+  area: AreaView;
+  eligibility_areas: Array<AreaView>;
 }

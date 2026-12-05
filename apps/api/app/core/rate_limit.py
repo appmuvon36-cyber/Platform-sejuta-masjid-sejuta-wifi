@@ -43,6 +43,7 @@ MOSQUE_REGISTER_PER_ACTOR = RatePolicy("mosque.register.actor", limit=3, window_
 SPONSOR_APPLICATION_PER_ACTOR = RatePolicy(
     "sponsor.application.actor", limit=5, window_seconds=86_400
 )
+AD_EVENT_PER_IP = RatePolicy("ads.event.ip", limit=120, window_seconds=60)
 
 
 class RateLimiter:
