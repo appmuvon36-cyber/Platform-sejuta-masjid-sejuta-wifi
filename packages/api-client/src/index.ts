@@ -1,10 +1,15 @@
+export * from './advertising';
 export * from './auth';
+export * from './finance';
 export * from './generated';
 export * from './help';
 export * from './household';
 export * from './mosque';
 export * from './notifications';
+export * from './operations';
 export * from './public';
-export { ApiError } from './http';
+export * from './sponsorship';
+export * from './support';
+export { ApiError, newIdempotencyKey } from './http';
 export type { Envelope, Page } from './http';
 export { safeRedirectPath } from './redirect';

@@ -50,6 +50,8 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
+  /** Client-generated key for commands that must not run twice (API_CONTRACTS §1.2). */
+  idempotencyKey?: string;
 }
 
 /** A page of a cursor-paginated list (API_CONTRACTS §1.2). */
@@ -91,6 +93,7 @@ async function apiEnvelope<T>(path: string, options: RequestOptions): Promise<En
   const method = options.method ?? 'GET';
   const headers: Record<string, string> = { accept: 'application/json' };
   if (options.body !== undefined) headers['content-type'] = 'application/json';
+  if (options.idempotencyKey) headers['idempotency-key'] = options.idempotencyKey;
   if (UNSAFE_METHODS.has(method)) {
     const csrf = readCookie(CSRF_COOKIE);
     if (csrf) headers['x-csrf-token'] = csrf;
@@ -130,4 +133,9 @@ async function apiEnvelope<T>(path: string, options: RequestOptions): Promise<En
     throw new ApiError(response.status, 'INTERNAL_ERROR', 'Terjadi kesalahan pada server.', [], requestId);
   }
   return payload as Envelope<T>;
+}
+
+/** A fresh idempotency key; reuse the same key when retrying the same submission. */
+export function newIdempotencyKey(): string {
+  return crypto.randomUUID();
 }

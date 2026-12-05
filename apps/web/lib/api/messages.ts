@@ -47,7 +47,31 @@ export function apiErrorMessage(error: unknown, fallback = 'Terjadi kesalahan. S
       return 'Tindakan ini tidak dapat dilakukan pada status saat ini.';
     case 'REGISTRATION_CLOSED':
       return 'Pendaftaran akun sedang ditutup.';
+    case 'STEP_UP_REQUIRED':
+    case 'MFA_REQUIRED':
+      return 'Tindakan ini memerlukan verifikasi ulang dengan aplikasi autentikator.';
+    case 'SELF_APPROVAL_FORBIDDEN':
+      return 'Anda tidak dapat menyetujui permintaan yang Anda ajukan sendiri. Minta petugas lain untuk memutuskan.';
+    case 'DUAL_APPROVAL_REQUIRED':
+      return 'Tindakan ini memerlukan persetujuan petugas kedua.';
+    case 'ALLOCATION_EXCEEDS_FUNDS':
+      return 'Alokasi melebihi sisa dana perjanjian sponsor.';
+    case 'LEDGER_UNBALANCED':
+      return 'Total debit dan kredit harus seimbang.';
+    case 'ADVERTISER_NOT_VERIFIED':
+      return 'Pengiklan harus terverifikasi sebelum kampanye iklan diajukan.';
+    case 'SPONSORSHIP_NOT_ACTIVE':
+      return 'Perjanjian sponsor belum aktif.';
+    case 'IDEMPOTENCY_KEY_REUSED':
+      return 'Permintaan yang sama sudah dikirim dengan data berbeda. Muat ulang halaman lalu coba lagi.';
+    case 'IMMUTABLE_FIELDS':
+      return 'Data ini sudah dikunci dan tidak dapat diubah lagi.';
+    case 'CONFLICT':
+      return error.message || 'Data bertentangan dengan kondisi saat ini. Muat ulang halaman lalu coba lagi.';
     case 'VALIDATION_ERROR':
+      if (error.details.some((d) => d.reason === 'HOST_NOT_ALLOWED')) {
+        return 'Tautan tujuan iklan tidak termasuk domain yang diizinkan.';
+      }
       return error.details.length
         ? `Periksa kembali isian: ${[...new Set(error.details.map((d) => d.field))].join(', ')}.`
         : 'Periksa kembali data yang Anda isi.';
