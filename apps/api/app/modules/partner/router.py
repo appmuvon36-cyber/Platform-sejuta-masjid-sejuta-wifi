@@ -8,9 +8,8 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query
 
 from app.core.envelope import Envelope, envelope
-from app.core.services import Services
 from app.modules.identity.actor import Actor
-from app.modules.identity.dependencies import ActorDep, ServicesDep, require_permission
+from app.modules.identity.dependencies import ServicesDep, require_permission
 from app.modules.partner import service
 from app.modules.partner.schemas import PartnerRegistryItem
 
