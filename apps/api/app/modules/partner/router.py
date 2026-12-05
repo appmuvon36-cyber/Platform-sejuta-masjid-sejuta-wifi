@@ -149,7 +149,7 @@ async def list_isp_documents(
     partner_id: uuid.UUID,
     request: Request,
     services: ServicesDep,
-    actor: Actor,
+    actor: ActorDep,
 ) -> Envelope[list[PartnerDocumentView]]:
     async with services.db.transaction(actor.token.claims) as conn:
         partner = await service.repository.get_partner_scope(conn, partner_id)
@@ -176,7 +176,7 @@ async def upload_isp_document(
     partner_id: uuid.UUID,
     request: Request,
     services: ServicesDep,
-    actor: Actor,
+    actor: ActorDep,
     document_type: DocumentType,
     filename: Annotated[str, Query(min_length=1, max_length=255)],
 ) -> Envelope[PartnerDocumentView]:
