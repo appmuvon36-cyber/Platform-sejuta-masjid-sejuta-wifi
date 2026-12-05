@@ -108,7 +108,7 @@ begin
   end loop;
 end $$;
 
-select tests.ok((select count(*) from app.profiles) = 17, 'auth trigger provisions a profile per user');
+select tests.ok((select count(*) from app.profiles) = 18, 'auth trigger provisions a profile per user');
 
 insert into app.role_assignments (profile_id, role_id, scope_type, grant_channel, reason)
 select tests.id(u), r.id, 'platform', 'bootstrap', 'test bootstrap'
