@@ -25,6 +25,7 @@ from app.modules.partner.schemas import (
     PartnerDocumentView,
     PartnerApplicationCreate,
     PartnerApplicationReceipt,
+    PartnerDocumentDownloadLink,
 )
 
 router = APIRouter(prefix="/admin/isp", tags=["isp-registry"])
@@ -376,3 +377,41 @@ async def start_isp_application_review(
             resource_id=application_id,
         )
     return envelope(result)
+
+
+
+@router.post("/partners/{partner_id}/documents/{document_id}/download")
+async def download_isp_document(
+    partner_id: uuid.UUID,
+    document_id: uuid.UUID,
+    request: Request,
+    services: ServicesDep,
+    actor: ActorDep,
+) -> Envelope[PartnerDocumentDownloadLink]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        partner = await service.repository.get_partner_scope(conn, partner_id)
+        if partner is None:
+            from app.core.errors import NotFound
+            raise NotFound()
+        document = await service.repository.get_partner_document_storage(
+            conn, partner_id, document_id
+        )
+    if document is None:
+        from app.core.errors import NotFound
+        raise NotFound()
+    if not actor.has_permission("isp_partner.document.review"):
+        await ensure_permission(
+            services, request, actor, "isp_application.manage_own",
+            organization_id=partner["organization_id"],
+        )
+    signed = await services.storage.signed_url(
+        document["storage_bucket"], document["storage_object_path"], expires_in=120
+    )
+    async with services.db.transaction(actor.token.claims) as conn:
+        await record_success(
+            conn, services, request, actor,
+            action="isp_partner.document.download",
+            resource_type="isp_partner_document",
+            resource_id=document_id,
+        )
+    return envelope(PartnerDocumentDownloadLink(url=signed.url, expires_at=signed.expires_at))
