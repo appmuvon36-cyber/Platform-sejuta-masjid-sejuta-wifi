@@ -24,8 +24,14 @@ dan urutan grup migrasi `docs/IMPLEMENTATION_ROADMAP_v1.1.md` §4.
 | `20261205001600_region_code_import.sql` | ADR 0002 | Provenance impor `app.region_code_imports`, `app.import_region_codes()`, validasi `app.validate_region_codes()` + trigger alamat |
 | `20261205001610_interest_without_otp.sql` | ADR 0002 | Tanpa OTP (telepon angka saja), pin rumah terenkripsi wajib, `submit_interest` v2 langsung `valid` setelah cek server |
 | `20261205001620_privacy_notice_v1.sql` | ADR 0002 | 3 tujuan pemrosesan + notice privasi v1.0 (draf platform, menunggu tinjauan hukum) |
+| `20261205001700_sponsorship_ads.sql` | 0011 (P1) | Inbox notifikasi in-app, nomor referensi server, role `sponsor_admin`, pengajuan sponsor, sponsor (verifikasi oleh operator lain), perjanjian (aktivasi oleh operator lain), alokasi (tidak melebihi dana masuk, persetujuan independen), laporan dampak dari data nyata, domain iklan (review independen, penayangan kontekstual, event dedup) |
+| `20261205001800_finance_ledger.sql` | 0012 (P1) | Bagan akun, jurnal + entri double-entry append-only (seimbang saat commit), transaksi yang memposting jurnal & mendanai sponsorship, rekonsiliasi, penyesuaian/pembalikan dengan dual approval, invoice, settlement mitra dual control |
+| `20261205001900_support_notifications.sql` | 0013 (P1) | Tiket dukungan + event append-only (catatan internal tersembunyi dari pemohon), artikel FAQ/panduan/pengumuman di database |
 
-Grup 0011 (sponsorship/ads), 0012 (finance) dan bagian support/notifikasi 0013 adalah P1 dan menyusul.
+Migrasi P1 diberi timestamp sesudah 0015/0016 (bukan 0011/0012) karena memakai helper RLS 0015 dan harus
+diterapkan sesudah set P0 yang sudah live. Nomor grup logisnya tetap 0011, 0012 dan 0013.
+Sengaja tidak dibuat: aturan/event komisi ISP (model komisi dan harga ISP adalah keputusan terbuka PRD §19) dan
+bagan akun bawaan (keputusan akuntansi tim finance, dibuat lewat API yang diaudit).
 
 ## Kontrak runtime untuk FastAPI
 
@@ -71,6 +77,9 @@ PGHOST=... PGPORT=... PGUSER=postgres infra/supabase/tests/run.sh
 ```
 
 Skrip membuat database lokal sekali pakai, memasang stub objek Supabase (`tests/00_supabase_local_stub.sql`),
-menerapkan semua migrasi berurutan, lalu menjalankan `tests/10_p0_workflow_and_rls.sql` (89 assertion: impor kode wilayah, alur
-masjid → kampanye → minat warga → ISP → assignment → instalasi → aktivasi, plus uji allow/deny RLS dari RBAC §10).
+menerapkan semua migrasi berurutan, lalu menjalankan `tests/10_p0_workflow_and_rls.sql` dan
+`tests/20_p1_sponsorship_finance_support.sql` (P0: impor kode wilayah, alur
+masjid → kampanye → minat warga → ISP → assignment → instalasi → aktivasi, plus uji allow/deny RLS dari RBAC §10;
+P1: onboarding & verifikasi sponsor, perjanjian, alokasi vs dana, jurnal seimbang, pembalikan/koreksi dual approval,
+settlement, review & penayangan iklan, tiket dukungan dan notifikasi; total 136 assertion).
 Fixture tes hanya ada di database tes itu. Jangan jalankan skrip ini ke project Supabase.
