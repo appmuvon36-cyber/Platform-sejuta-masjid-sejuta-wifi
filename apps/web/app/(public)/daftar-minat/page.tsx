@@ -1,108 +1,167 @@
 'use client';
 
+import { AreaCascadeSelect, EMPTY_AREA, type AreaSelection } from '@/components/forms/AreaCascadeSelect';
 import { GoogleMapsLocationPicker, type LatLngPoint } from '@/components/maps/GoogleMapsLocationPicker';
 import { PublicShell } from '@/components/portal/PublicShell';
-import { useApp } from '@/lib/store/AppContext';
+import { areaLabel } from '@/lib/api/labels';
+import { apiErrorMessage } from '@/lib/api/messages';
+import { useResource } from '@/lib/api/useResource';
+import { RECEIPT_STORAGE_KEY } from '@/lib/api/receipt';
+import {
+  ApiError,
+  getCurrentPrivacyNotice,
+  getPublicCampaign,
+  getPublicMosque,
+  listPublicCampaigns,
+  submitHouseholdInterest,
+  type InterestSubmission,
+} from '@sejuta/api-client';
 import { AlertCircle, Info, ShieldCheck } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 
+/** Geographic centre of Indonesia, used only until a campaign's mosque location is known. */
+const INDONESIA_CENTER: LatLngPoint = { lat: -2.548926, lng: 118.014863 };
+
+const INPUT_CLASS =
+  'w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3.5 text-sm';
+const SELECT_CLASS =
+  'w-full max-w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3 text-xs font-semibold';
+const LABEL_CLASS = 'block text-xs font-bold text-[#102F60] dark:text-white mb-1.5';
+
+const CONNECTIVITY_NEEDS: { value: InterestSubmission['connectivity_need']; label: string }[] = [
+  { value: 'home_internet', label: 'Internet rumah keluarga' },
+  { value: 'education', label: 'Belajar / sekolah daring' },
+  { value: 'work_from_home', label: 'Bekerja dari rumah' },
+  { value: 'small_business', label: 'Usaha kecil di rumah' },
+];
+
+const CONTACT_CHANNELS: { value: InterestSubmission['preferred_contact_channel']; label: string }[] = [
+  { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'phone_call', label: 'Telepon' },
+  { value: 'sms', label: 'SMS' },
+];
+
 function DaftarMinatFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const preselectedMosqueId = searchParams.get('mosque') || '';
-  const { mosques, campaigns, submitInterest } = useApp();
+  const requestedCampaign = searchParams.get('campaign') ?? '';
+  const requestedMosque = searchParams.get('mosque') ?? '';
 
-  const initialMosque = mosques.find((m) => m.id === preselectedMosqueId) || mosques[0];
-
-  const [mosqueId, setMosqueId] = useState(initialMosque.id);
-  const [fullName, setFullName] = useState('');
+  const [area, setArea] = useState<AreaSelection>(EMPTY_AREA);
+  const [campaignRef, setCampaignRef] = useState(requestedCampaign);
+  const [householdName, setHouseholdName] = useState('');
   const [phone, setPhone] = useState('');
-  const [province, setProvince] = useState(initialMosque.province);
-  const [city, setCity] = useState(initialMosque.city);
-  const [district, setDistrict] = useState(initialMosque.district);
-  const [village, setVillage] = useState(initialMosque.village);
-  const [address, setAddress] = useState('');
+  const [postalCode, setPostalCode] = useState('');
+  const [addressLine, setAddressLine] = useState('');
   const [homeLocation, setHomeLocation] = useState<LatLngPoint | null>(null);
-  const [householdSize, setHouseholdSize] = useState(4);
-  const [packagePreference, setPackagePreference] = useState('Rumah Hemat 20 Mbps');
-  const [ispPreference, setIspPreference] = useState('Rekomendasi Platform (Sesuai Coverage)');
-  const [notes, setNotes] = useState('');
-
-  const [privacyNoticeAccepted, setPrivacyNoticeAccepted] = useState(false);
-  const [ispDisclosureConsent, setIspDisclosureConsent] = useState(false);
-  const [marketingConsent, setMarketingConsent] = useState(false);
-
+  const [connectivityNeed, setConnectivityNeed] = useState<InterestSubmission['connectivity_need']>('home_internet');
+  const [contactChannel, setContactChannel] = useState<InterestSubmission['preferred_contact_channel']>('whatsapp');
+  const [consents, setConsents] = useState<Record<string, boolean>>({});
+  const [termsAcknowledged, setTermsAcknowledged] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const selectedMosque = mosques.find((m) => m.id === mosqueId) || mosques[0];
-  const selectedCampaign = campaigns.find((c) => c.mosqueId === selectedMosque.id) || campaigns[0];
+  const notice = useResource((signal) => getCurrentPrivacyNotice(signal), []);
+  const campaigns = useResource(
+    (signal) =>
+      listPublicCampaigns(
+        {
+          acceptingOnly: true,
+          provinceCode: area.province_code || undefined,
+          cityCode: area.city_code || undefined,
+          limit: 100,
+        },
+        signal,
+      ),
+    [area.province_code, area.city_code],
+  );
+  // A link from a mosque page names the mosque: pick its open campaign.
+  const mosqueFromLink = useResource(
+    (signal) => getPublicMosque(requestedMosque, signal),
+    [requestedMosque],
+    Boolean(requestedMosque) && !requestedCampaign,
+  );
+  const linkedCampaignId = mosqueFromLink.data?.campaigns.find((c) => c.accepting_interest)?.id ?? '';
+  const selectedRef = campaignRef || linkedCampaignId;
 
-  const handleMosqueChange = (id: string) => {
-    setMosqueId(id);
-    const m = mosques.find((item) => item.id === id);
-    if (m) {
-      setProvince(m.province);
-      setCity(m.city);
-      setDistrict(m.district);
-      setVillage(m.village);
-      setHomeLocation(null);
-    }
-  };
+  const campaign = useResource((signal) => getPublicCampaign(selectedRef, signal), [selectedRef], Boolean(selectedRef));
+  const mosque = useResource(
+    (signal) => getPublicMosque(campaign.data?.mosque_id ?? '', signal),
+    [campaign.data?.mosque_id],
+    Boolean(campaign.data?.mosque_id),
+  );
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const mosqueLocation = mosque.data?.location
+    ? { lat: mosque.data.location.latitude, lng: mosque.data.location.longitude }
+    : undefined;
+
+  const campaignOptions = campaigns.data?.items ?? [];
+  const selectedInList = campaignOptions.some((c) => c.id === campaign.data?.id);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-
-    if (!fullName.trim() || !phone.trim() || !address.trim()) {
-      setErrorMsg('Mohon lengkapi nama lengkap, nomor WhatsApp aktif, dan alamat lengkap pemasangan.');
+    if (!campaign.data) {
+      setErrorMsg('Pilih kampanye masjid yang ingin Anda dukung.');
       return;
     }
-    if (phone.replace(/\D/g, '').length < 9) {
-      setErrorMsg('Masukkan nomor WhatsApp aktif yang valid (minimal 9 digit angka).');
+    if (!notice.data) {
+      setErrorMsg(apiErrorMessage(notice.error, 'Pemberitahuan privasi belum tersedia.'));
+      return;
+    }
+    if (!/^[0-9]{8,15}$/.test(phone)) {
+      setErrorMsg('Nomor telepon harus berupa angka saja, 8 sampai 15 digit.');
+      return;
+    }
+    if (!area.village_code) {
+      setErrorMsg('Pilih wilayah sampai tingkat kelurahan/desa.');
       return;
     }
     if (!homeLocation) {
-      setErrorMsg(
-        'Wajib menentukan titik lokasi rumah pada Google Maps agar mitra ISP dapat memvalidasi cakupan jaringan secara akurat.'
+      setErrorMsg('Wajib menentukan titik lokasi rumah pada Google Maps.');
+      return;
+    }
+    const missing = notice.data.purposes.filter((p) => p.required && !consents[p.purpose_code]);
+    if (missing.length > 0 || !termsAcknowledged) {
+      setErrorMsg('Anda wajib menyetujui semua persetujuan bertanda (Wajib).');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const receipt = await submitHouseholdInterest(campaign.data.id, {
+        household_name: householdName.trim(),
+        phone,
+        address: {
+          ...area,
+          postal_code: postalCode || null,
+          address_line: addressLine.trim(),
+          latitude: homeLocation.lat.toFixed(6),
+          longitude: homeLocation.lng.toFixed(6),
+        },
+        connectivity_need: connectivityNeed,
+        preferred_contact_channel: contactChannel,
+        privacy_notice_version: notice.data.version,
+        consents: Object.fromEntries(notice.data.purposes.map((p) => [p.purpose_code, Boolean(consents[p.purpose_code])])),
+        campaign_terms_acknowledged: termsAcknowledged,
+      });
+      // The reference is a bearer secret: keep it out of the URL and browser history.
+      sessionStorage.setItem(
+        RECEIPT_STORAGE_KEY,
+        JSON.stringify({
+          reference: receipt.public_reference,
+          status: receipt.status,
+          campaignTitle: campaign.data.title,
+          mosqueName: campaign.data.mosque_name,
+        }),
       );
-      return;
+      router.push('/konfirmasi');
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'NOTICE_VERSION_INVALID') notice.reload();
+      setErrorMsg(apiErrorMessage(error));
+      setSubmitting(false);
     }
-    if (!privacyNoticeAccepted || !ispDisclosureConsent) {
-      setErrorMsg('Anda wajib menyetujui Pemberitahuan Privasi dan izin penyampaian data kepada ISP mitra terpilih.');
-      return;
-    }
-
-    const res = submitInterest({
-      mosqueId: selectedMosque.id,
-      campaignId: selectedCampaign.id,
-      fullName: fullName.trim(),
-      phone: phone.trim(),
-      phoneVerified: true,
-      province,
-      city,
-      district,
-      village,
-      address: address.trim(),
-      lat: homeLocation.lat,
-      lng: homeLocation.lng,
-      householdSize,
-      packagePreference,
-      ispPreference,
-      notes: notes.trim(),
-      privacyNoticeAccepted,
-      ispDisclosureConsent,
-      marketingConsent,
-    });
-
-    if (res.duplicate) {
-      setErrorMsg(
-        `Nomor WhatsApp ini sudah terdaftar pada kampanye ${selectedMosque.name} (Kode: ${res.interest.trackingCode}). Satu rumah tangga hanya dihitung satu kali per kampanye.`
-      );
-      return;
-    }
-
-    router.push(`/konfirmasi?code=${encodeURIComponent(res.interest.trackingCode)}`);
   };
 
   return (
@@ -117,7 +176,6 @@ function DaftarMinatFormContent() {
           </p>
         </div>
 
-        {/* Informasi skema gotong royong */}
         <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-4 flex items-start gap-3 text-xs text-amber-950 dark:text-amber-200">
           <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
           <div>
@@ -125,228 +183,262 @@ function DaftarMinatFormContent() {
           </div>
         </div>
 
+        {Boolean(notice.error) && (
+          <div className="rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 p-3 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{apiErrorMessage(notice.error, 'Pemberitahuan privasi gagal dimuat.')}</span>
+          </div>
+        )}
+
         <form
           onSubmit={handleSubmit}
           className="rounded-3xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 sm:p-6 space-y-4 shadow-xs min-w-0"
         >
           {errorMsg && (
-            <div className="rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 p-3 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
+            <div role="alert" className="rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 p-3 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
+          <fieldset className="space-y-3 min-w-0">
+            <legend className="text-xs font-extrabold text-[#15803D] dark:text-emerald-400 uppercase tracking-wide mb-1">
+              Wilayah Rumah (Kode Resmi Kemendagri)
+            </legend>
+            <AreaCascadeSelect
+              value={area}
+              onChange={(next) => {
+                setArea(next);
+                setHomeLocation(null);
+              }}
+              required
+              idPrefix="home"
+            />
+          </fieldset>
+
           <div className="min-w-0">
-            <label htmlFor="mosque-select" className="block text-xs font-bold text-[#102F60] dark:text-white mb-1.5">
-              Masjid Pilihan *
+            <label htmlFor="campaign-select" className={LABEL_CLASS}>
+              Kampanye Masjid yang Didukung *
             </label>
             <select
-              id="mosque-select"
-              value={mosqueId}
-              onChange={(e) => handleMosqueChange(e.target.value)}
-              className="w-full max-w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3.5 text-sm font-semibold truncate"
+              id="campaign-select"
+              value={selectedRef && campaign.data ? campaign.data.id : selectedRef}
+              onChange={(e) => {
+                setCampaignRef(e.target.value);
+                setHomeLocation(null);
+              }}
+              required
+              className={`${SELECT_CLASS} truncate`}
             >
-              {mosques.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} — {m.district}, {m.city}
+              <option value="">
+                {campaigns.loading ? 'Memuat kampanye...' : campaignOptions.length ? 'Pilih kampanye masjid' : 'Belum ada kampanye terbuka di wilayah ini'}
+              </option>
+              {campaign.data && !selectedInList && (
+                <option value={campaign.data.id}>
+                  {campaign.data.mosque_name} — {campaign.data.title}
+                </option>
+              )}
+              {campaignOptions.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.mosque_name} — {areaLabel(c.area, 'city')}
                 </option>
               ))}
             </select>
+            {Boolean(campaigns.error) && (
+              <p className="text-[11px] text-red-700 dark:text-red-300 mt-1">{apiErrorMessage(campaigns.error)}</p>
+            )}
+            {campaign.data && (
+              <div className="mt-2 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] border border-[#E2E8F0] dark:border-[#1E3A5F] p-3 text-[11px] text-[#5B6474] dark:text-slate-300 space-y-1">
+                <p className="font-bold text-[#102F60] dark:text-white text-xs">{campaign.data.title}</p>
+                <p>
+                  Wilayah yang dapat mendaftar:{' '}
+                  {campaign.data.eligibility_areas.map((a) => areaLabel(a, 'village')).join(' • ') || '-'}
+                </p>
+                {!campaign.data.accepting_interest && (
+                  <p className="font-bold text-red-700 dark:text-red-300">Kampanye ini sedang tidak menerima pendaftaran.</p>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="min-w-0">
-            <label htmlFor="full-name" className="block text-xs font-bold text-[#102F60] dark:text-white mb-1.5">
-              Nama Lengkap Pemohon *
+            <label htmlFor="full-name" className={LABEL_CLASS}>
+              Nama Kepala Keluarga / Pemohon *
             </label>
             <input
               id="full-name"
               type="text"
               required
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Masukkan nama lengkap sesuai identitas"
-              className="w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3.5 text-sm"
+              minLength={2}
+              maxLength={120}
+              autoComplete="name"
+              value={householdName}
+              onChange={(e) => setHouseholdName(e.target.value)}
+              placeholder="Masukkan nama lengkap"
+              className={INPUT_CLASS}
             />
-          </div>
-
-          <div className="min-w-0">
-            <label htmlFor="phone-input" className="block text-xs font-bold text-[#102F60] dark:text-white mb-1.5">
-              No. WhatsApp Aktif *
-            </label>
-            <input
-              id="phone-input"
-              type="tel"
-              required
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="Masukkan nomor WhatsApp aktif Anda"
-              className="w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3.5 text-sm"
-            />
-            <p className="text-[11px] text-[#5B6474] dark:text-slate-400 mt-1">
-              Digunakan untuk informasi penawaran resmi ISP dan pelacakan status pendaftaran Anda.
-            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
             <div className="min-w-0">
-              <label className="block text-xs font-bold text-[#102F60] dark:text-white mb-1.5">
-                Provinsi &amp; Kota/Kab
+              <label htmlFor="phone-input" className={LABEL_CLASS}>
+                Nomor Telepon / WhatsApp *
               </label>
               <input
+                id="phone-input"
                 type="text"
-                value={`${city}, ${province}`}
-                readOnly
-                className="w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-slate-100 dark:bg-slate-800 px-3.5 text-xs text-[#5B6474] dark:text-slate-300"
+                inputMode="numeric"
+                autoComplete="tel"
+                required
+                pattern="[0-9]{8,15}"
+                maxLength={15}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                placeholder="Contoh: 081234567890"
+                className={`${INPUT_CLASS} tabular-nums`}
+              />
+              <p className="text-[11px] text-[#5B6474] dark:text-slate-400 mt-1">Hanya angka, 8–15 digit.</p>
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="contact-channel" className={LABEL_CLASS}>
+                Cara Dihubungi
+              </label>
+              <select
+                id="contact-channel"
+                value={contactChannel}
+                onChange={(e) => setContactChannel(e.target.value as InterestSubmission['preferred_contact_channel'])}
+                className={SELECT_CLASS}
+              >
+                {CONTACT_CHANNELS.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 min-w-0">
+            <div className="min-w-0 sm:col-span-2">
+              <label htmlFor="address-input" className={LABEL_CLASS}>
+                Alamat Pemasangan *
+              </label>
+              <textarea
+                id="address-input"
+                rows={2}
+                required
+                minLength={5}
+                maxLength={300}
+                autoComplete="street-address"
+                value={addressLine}
+                onChange={(e) => setAddressLine(e.target.value)}
+                placeholder="Nama jalan, nomor rumah, RT/RW"
+                className="w-full min-w-0 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3.5 py-2.5 text-sm"
               />
             </div>
             <div className="min-w-0">
-              <label className="block text-xs font-bold text-[#102F60] dark:text-white mb-1.5">
-                Kecamatan &amp; Kelurahan
+              <label htmlFor="postal-code" className={LABEL_CLASS}>
+                Kode Pos
               </label>
               <input
+                id="postal-code"
                 type="text"
-                value={`${village}, Kec. ${district}`}
-                onChange={(e) => setVillage(e.target.value)}
-                placeholder="Masukkan kelurahan atau kecamatan lokasi"
-                className="w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3.5 text-xs"
+                inputMode="numeric"
+                autoComplete="postal-code"
+                pattern="[0-9]{5}"
+                maxLength={5}
+                value={postalCode}
+                onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, ''))}
+                placeholder="5 digit"
+                className={`${INPUT_CLASS} tabular-nums`}
               />
             </div>
           </div>
 
-          <div className="min-w-0">
-            <label htmlFor="address-input" className="block text-xs font-bold text-[#102F60] dark:text-white mb-1.5">
-              Alamat Pemasangan (Untuk Cek Cakupan ISP) *
-            </label>
-            <textarea
-              id="address-input"
-              rows={2}
-              required
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="Masukkan alamat lengkap lokasi pemasangan (nama jalan, nomor rumah, RT/RW)"
-              className="w-full min-w-0 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3.5 py-2.5 text-sm"
-            />
-          </div>
-
-          {/* Mandatory Google Maps Exact House Coordinate Pin */}
           <div className="pt-1">
             <GoogleMapsLocationPicker
+              key={campaign.data?.id ?? 'none'}
               label="Titik Lokasi Rumah di Google Maps"
               helperText="Wajib ketuk peta, geser pin, atau gunakan GPS saat ini untuk menandai titik akurat rumah yang ingin dipasang internet."
               value={homeLocation}
-              defaultCenter={{ lat: selectedMosque.lat, lng: selectedMosque.lng }}
-              referencePoint={{ lat: selectedMosque.lat, lng: selectedMosque.lng }}
-              referenceLabel={selectedMosque.name}
+              defaultCenter={mosqueLocation ?? INDONESIA_CENTER}
+              referencePoint={mosqueLocation}
+              referenceLabel={mosque.data?.name}
               onChange={setHomeLocation}
               required
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 min-w-0">
-            <div className="min-w-0">
-              <label className="block text-xs font-bold text-[#102F60] dark:text-white mb-1.5">
-                Jumlah Penghuni
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={20}
-                value={householdSize}
-                onChange={(e) => setHouseholdSize(Number(e.target.value) || 1)}
-                className="w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3.5 text-sm tabular-nums"
-              />
-            </div>
-            <div className="min-w-0">
-              <label className="block text-xs font-bold text-[#102F60] dark:text-white mb-1.5">
-                Preferensi Kecepatan
-              </label>
-              <select
-                value={packagePreference}
-                onChange={(e) => setPackagePreference(e.target.value)}
-                className="w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3 text-xs font-semibold"
-              >
-                <option>Rumah Hemat 20 Mbps</option>
-                <option>Keluarga Lancar 30 Mbps</option>
-                <option>Produktivitas 50 Mbps</option>
-              </select>
-            </div>
-            <div className="min-w-0">
-              <label className="block text-xs font-bold text-[#102F60] dark:text-white mb-1.5">
-                Preferensi ISP
-              </label>
-              <select
-                value={ispPreference}
-                onChange={(e) => setIspPreference(e.target.value)}
-                className="w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3 text-xs font-semibold"
-              >
-                <option>Rekomendasi Platform (Sesuai Coverage)</option>
-                <option>Nusantara FiberNet</option>
-                <option>Jabar Connect Fiber</option>
-              </select>
-            </div>
-          </div>
-
           <div className="min-w-0">
-            <label className="block text-xs font-bold text-[#102F60] dark:text-white mb-1.5">
-              Catatan Tambahan (Opsional)
+            <label htmlFor="connectivity-need" className={LABEL_CLASS}>
+              Kebutuhan Utama Internet
             </label>
-            <input
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Masukkan patokan lokasi rumah atau catatan tambahan (opsional)"
-              className="w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3.5 text-sm"
-            />
+            <select
+              id="connectivity-need"
+              value={connectivityNeed}
+              onChange={(e) => setConnectivityNeed(e.target.value as InterestSubmission['connectivity_need'])}
+              className={SELECT_CLASS}
+            >
+              {CONNECTIVITY_NEEDS.map((n) => (
+                <option key={n.value} value={n.value}>
+                  {n.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="space-y-2.5 pt-2 border-t border-[#E2E8F0] dark:border-[#1E3A5F]">
-            <label className="flex items-start gap-2.5 text-xs text-[#172033] dark:text-slate-200 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={privacyNoticeAccepted}
-                onChange={(e) => setPrivacyNoticeAccepted(e.target.checked)}
-                className="mt-0.5 w-4 h-4 accent-[#15803D] shrink-0"
-              />
-              <span>
-                <strong>(Wajib)</strong> Saya telah membaca Pemberitahuan Privasi Program Sejuta Masjid, Sejuta WiFi serta memahami bahwa di platform ini tidak ada transaksi pembayaran dan saya bersedia dihubungi oleh Super Admin untuk proses pemasangan internet rumah berbayar di luar platform sesuai paket pilihan.
-              </span>
-            </label>
+            {notice.data && (
+              <details className="rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] border border-[#E2E8F0] dark:border-[#1E3A5F] p-3 text-xs">
+                <summary className="font-bold text-[#102F60] dark:text-white cursor-pointer">
+                  Baca Pemberitahuan Privasi (versi {notice.data.version})
+                </summary>
+                <div className="mt-2 whitespace-pre-line text-[#172033] dark:text-slate-200 leading-relaxed max-h-64 overflow-y-auto">
+                  {notice.data.content}
+                </div>
+              </details>
+            )}
+
+            {notice.loading && <p className="text-xs text-[#5B6474]">Memuat persetujuan...</p>}
+
+            {notice.data?.purposes.map((purpose) => (
+              <label key={purpose.purpose_code} className="flex items-start gap-2.5 text-xs text-[#172033] dark:text-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(consents[purpose.purpose_code])}
+                  onChange={(e) => setConsents((prev) => ({ ...prev, [purpose.purpose_code]: e.target.checked }))}
+                  className={`mt-0.5 w-4 h-4 shrink-0 ${purpose.required ? 'accent-[#15803D]' : 'accent-[#1769C2]'}`}
+                />
+                <span>
+                  <strong>{purpose.required ? '(Wajib)' : '(Opsional)'}</strong> {purpose.name}. {purpose.description}
+                </span>
+              </label>
+            ))}
 
             <label className="flex items-start gap-2.5 text-xs text-[#172033] dark:text-slate-200 cursor-pointer">
               <input
                 type="checkbox"
-                checked={ispDisclosureConsent}
-                onChange={(e) => setIspDisclosureConsent(e.target.checked)}
+                checked={termsAcknowledged}
+                onChange={(e) => setTermsAcknowledged(e.target.checked)}
                 className="mt-0.5 w-4 h-4 accent-[#15803D] shrink-0"
               />
               <span>
-                <strong>(Wajib)</strong> Saya menyetujui penyampaian data kontak, alamat, dan titik koordinat lokasi secara terbatas kepada ISP mitra yang ditunjuk platform untuk pengecekan jaringan dan penawaran paket.
-              </span>
-            </label>
-
-            <label className="flex items-start gap-2.5 text-xs text-[#5B6474] dark:text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={marketingConsent}
-                onChange={(e) => setMarketingConsent(e.target.checked)}
-                className="mt-0.5 w-4 h-4 accent-[#1769C2] shrink-0"
-              />
-              <span>
-                (Opsional) Saya bersedia menerima informasi edukasi dan pembaruan program komunitas Sejuta Masjid, Sejuta WiFi.
+                <strong>(Wajib)</strong> Saya memahami bahwa tidak ada transaksi pembayaran di platform ini, pendaftaran ini adalah pernyataan minat (bukan kontrak berlangganan), dan saya bersedia dihubungi untuk proses pemasangan internet rumah berbayar di luar platform.
               </span>
             </label>
           </div>
 
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-sm font-extrabold shadow-sm transition"
+            disabled={submitting || !notice.data}
+            className="w-full min-h-[48px] rounded-xl bg-[#15803D] hover:bg-emerald-800 disabled:opacity-60 text-white text-sm font-extrabold shadow-sm transition"
           >
-            Kirim Minat
+            {submitting ? 'Mengirim...' : 'Kirim Minat'}
           </button>
 
           <p className="text-[11px] text-center text-[#5B6474] dark:text-slate-400 flex items-center justify-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-[#15803D] shrink-0" />
-            Data Anda aman, terenkripsi, dan tidak ditampilkan ke publik ataupun pengurus masjid.
+            Nama, nomor telepon, alamat, dan titik rumah disimpan terenkripsi dan tidak ditampilkan ke publik ataupun pengurus masjid.
           </p>
         </form>
       </div>

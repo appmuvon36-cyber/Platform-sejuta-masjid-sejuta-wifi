@@ -1,15 +1,15 @@
 'use client';
 
-import { MosqueGoogleMap } from '@/components/maps/MosqueGoogleMap';
+import { PublicMosqueMap } from '@/components/maps/PublicMosqueMap';
+import { ApiErrorPanel, LoadingPanel, LoadMoreButton } from '@/components/portal/ApiStates';
 import { PublicShell } from '@/components/portal/PublicShell';
-import { useApp } from '@/lib/store/AppContext';
+import { usePagedList } from '@/lib/api/usePagedList';
+import { listPublicMosques } from '@sejuta/api-client';
 import { List, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
 
 export default function PetaMasjidPage() {
-  const { mosques, campaigns } = useApp();
-  const [selectedMosqueId, setSelectedMosqueId] = useState(mosques[0]?.id || '');
+  const mosques = usePagedList((cursor, signal) => listPublicMosques({ cursor, limit: 100 }, signal), []);
 
   return (
     <PublicShell title="Peta Masjid" showBack backHref="/direktori">
@@ -30,13 +30,14 @@ export default function PetaMasjidPage() {
           </Link>
         </div>
 
-        <MosqueGoogleMap
-          mosques={mosques}
-          campaigns={campaigns}
-          selectedMosqueId={selectedMosqueId}
-          onSelectMosque={setSelectedMosqueId}
-          heightClass="h-[420px] md:h-[520px]"
-        />
+        {mosques.error ? (
+          <ApiErrorPanel error={mosques.error} />
+        ) : mosques.loading && mosques.items.length === 0 ? (
+          <LoadingPanel label="Memuat peta masjid..." />
+        ) : (
+          <PublicMosqueMap key={mosques.items.length} mosques={mosques.items} heightClass="h-[420px] md:h-[520px]" />
+        )}
+        {mosques.hasMore && <LoadMoreButton onClick={mosques.loadMore} loading={mosques.loading} />}
 
         <div className="rounded-2xl bg-sky-50 dark:bg-[#0F1F3A] border border-sky-200 dark:border-[#1E3A5F] p-3.5 flex items-start gap-2.5 text-xs text-[#172033] dark:text-slate-300">
           <ShieldCheck className="w-4 h-4 text-[#1769C2] shrink-0 mt-0.5" />

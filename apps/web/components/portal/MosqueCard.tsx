@@ -1,34 +1,26 @@
 'use client';
 
+import { areaLabel, campaignBadgeStatus, MOSQUE_TYPE_LABELS } from '@/lib/api/labels';
 import { useApp } from '@/lib/store/AppContext';
-import type { Campaign, Mosque } from '@sejuta/schemas';
+import type { MosqueSummary } from '@sejuta/api-client';
 import { CampaignProgress } from '@sejuta/ui/CampaignProgress';
 import { CampaignStatusBadge } from '@sejuta/ui/StatusBadge';
 import { ArrowRight, MapPin } from 'lucide-react';
 import Link from 'next/link';
 
-export function MosqueCard({
-  mosque,
-  campaign,
-}: {
-  mosque: Mosque;
-  campaign?: Campaign;
-}) {
+/** Card for a verified, public mosque from GET /public/mosques. */
+export function MosqueCard({ mosque }: { mosque: MosqueSummary }) {
   const { favoriteMosqueIds, toggleFavoriteMosque } = useApp();
   const isFav = favoriteMosqueIds.includes(mosque.id);
+  const campaign = mosque.featured_campaign;
 
   return (
     <article className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] overflow-hidden shadow-xs hover:shadow-md transition flex flex-col">
-      <div className="relative aspect-[16/9] bg-slate-100 dark:bg-slate-800">
-        <img
-          src={mosque.imageUrl}
-          alt={mosque.name}
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute top-3 left-3">
-          {campaign && <CampaignStatusBadge status={campaign.status} />}
-        </div>
+      <div className="relative aspect-[16/9] bg-gradient-to-br from-[#102F60] via-[#133E82] to-[#0F766E] flex items-end p-3">
+        <span className="text-[11px] font-bold text-white/90 uppercase tracking-wide">
+          {(mosque.mosque_type && MOSQUE_TYPE_LABELS[mosque.mosque_type]) || 'Masjid Terverifikasi'}
+        </span>
+        <div className="absolute top-3 left-3">{campaign && <CampaignStatusBadge status={campaignBadgeStatus(campaign.status)} />}</div>
         <button
           type="button"
           onClick={() => toggleFavoriteMosque(mosque.id)}
@@ -41,26 +33,17 @@ export function MosqueCard({
 
       <div className="p-4 flex-1 flex flex-col justify-between gap-3">
         <div className="space-y-1.5">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="font-bold text-base text-[#172033] dark:text-white leading-snug">
-              {mosque.name}
-            </h3>
-            <span className="text-xs font-semibold text-[#1769C2] dark:text-[#56B8E8] shrink-0 tabular-nums">
-              {mosque.distanceKm} km
-            </span>
-          </div>
+          <h3 className="font-bold text-base text-[#172033] dark:text-white leading-snug">{mosque.name}</h3>
           <p className="text-xs text-[#5B6474] dark:text-slate-300 flex items-center gap-1">
             <MapPin className="w-3.5 h-3.5 text-[#15803D] shrink-0" />
-            <span>
-              Kec. {mosque.district}, {mosque.city}
-            </span>
+            <span>{areaLabel(mosque.area)}</span>
           </p>
         </div>
 
         {campaign && (
           <CampaignProgress
-            validCount={campaign.validInterestsCount}
-            target={campaign.targetValidInterests}
+            validCount={campaign.progress.valid_interest_count}
+            target={campaign.progress.target_interest_count}
             showClarification={false}
             compact
           />
@@ -74,12 +57,14 @@ export function MosqueCard({
             Lihat Detail
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
-          <Link
-            href={`/daftar-minat?mosque=${mosque.id}`}
-            className="min-h-[44px] px-3.5 rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center justify-center shrink-0"
-          >
-            Daftar Minat
-          </Link>
+          {campaign?.accepting_interest && (
+            <Link
+              href={`/daftar-minat?campaign=${campaign.id}`}
+              className="min-h-[44px] px-3.5 rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center justify-center shrink-0"
+            >
+              Daftar Minat
+            </Link>
+          )}
         </div>
       </div>
     </article>

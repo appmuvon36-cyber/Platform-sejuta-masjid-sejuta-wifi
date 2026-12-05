@@ -1,5 +1,6 @@
 import { apiRequest } from './http';
 import type {
+  AccountCreated,
   ChallengeView,
   EnrollView,
   MeView,
@@ -62,4 +63,8 @@ export function enrollTotpFactor(friendlyName: string): Promise<EnrollView> {
     method: 'POST',
     body: { friendly_name: friendlyName },
   });
+}
+
+export function createAccount(input: { email: string; password: string }): Promise<AccountCreated> {
+  return apiRequest<AccountCreated>('/auth/accounts', { method: 'POST', body: input });
 }

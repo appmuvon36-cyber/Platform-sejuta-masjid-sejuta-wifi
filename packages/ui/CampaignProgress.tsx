@@ -21,7 +21,7 @@ export function CampaignProgress({
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-[#172033] dark:text-slate-100 tabular-nums">
-          {validCount} dari {safeTarget} rumah tangga terverifikasi
+          {validCount} dari {safeTarget} minat rumah tangga valid
         </span>
         <span className="font-bold text-[#15803D] dark:text-emerald-400 tabular-nums">{pct}%</span>
       </div>
@@ -44,7 +44,7 @@ export function CampaignProgress({
           <span>
             {remaining > 0
               ? `Butuh ${remaining} minat valid lagi untuk mencapai target kampanye.`
-              : 'Target 25 minat tercapai — masuk tahap validasi cakupan ISP & konfirmasi.'}
+              : 'Target minat tercapai — masuk tahap validasi cakupan ISP & konfirmasi.'}
           </span>
           {typeof rawCount === 'number' && rawCount > validCount && (
             <span className="tabular-nums">Total formulir masuk: {rawCount}</span>
@@ -54,7 +54,7 @@ export function CampaignProgress({
 
       {showClarification && !compact && (
         <p className="text-[11px] text-[#5B6474] dark:text-slate-400 leading-relaxed">
-          Target 25 mengukur minat valid unik yang terverifikasi nomor ponsel, bukan aktivasi berlangganan otomatis.
+          Target mengukur minat valid unik per rumah tangga (satu nomor telepon per kampanye), bukan aktivasi berlangganan otomatis.
         </p>
       )}
     </div>

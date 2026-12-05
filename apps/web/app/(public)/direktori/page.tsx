@@ -1,66 +1,71 @@
 'use client';
 
-import { MosqueGoogleMap } from '@/components/maps/MosqueGoogleMap';
+import { ApiErrorPanel, EmptyPanel, LoadingPanel, LoadMoreButton } from '@/components/portal/ApiStates';
 import { MosqueCard } from '@/components/portal/MosqueCard';
 import { PublicShell } from '@/components/portal/PublicShell';
-import { useApp } from '@/lib/store/AppContext';
+import { PublicMosqueMap } from '@/components/maps/PublicMosqueMap';
+import { useDebounced } from '@/lib/api/useDebounced';
+import { usePagedList } from '@/lib/api/usePagedList';
+import { useResource } from '@/lib/api/useResource';
+import { listCities, listProvinces, listPublicMosques } from '@sejuta/api-client';
 import { List, Map as MapIcon, Search } from 'lucide-react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useState } from 'react';
+
+const FILTER_CLASS =
+  'w-full sm:w-auto min-w-0 min-h-[40px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-2.5 sm:px-3 text-xs font-semibold truncate';
 
 function DirektoriContent() {
   const searchParams = useSearchParams();
-  const initialQuery = searchParams.get('q') || '';
-  const { mosques, campaigns } = useApp();
-
-  const [query, setQuery] = useState(initialQuery);
-  const [cityFilter, setCityFilter] = useState('Semua');
-  const [statusFilter, setStatusFilter] = useState('Semua');
+  const [query, setQuery] = useState(searchParams.get('q') ?? '');
+  const [provinceCode, setProvinceCode] = useState('');
+  const [cityCode, setCityCode] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
-  const [selectedMapMosqueId, setSelectedMapMosqueId] = useState(mosques[0]?.id || '');
+  const q = useDebounced(query.trim());
 
-  const cities = useMemo(() => ['Semua', ...Array.from(new Set(mosques.map((m) => m.city)))], [mosques]);
+  const provinces = useResource((signal) => listProvinces(signal), []);
+  const cities = useResource((signal) => listCities(provinceCode, signal), [provinceCode], Boolean(provinceCode));
+  const mosques = usePagedList(
+    (cursor, signal) =>
+      listPublicMosques(
+        {
+          q: q.length >= 2 ? q : undefined,
+          provinceCode: provinceCode || undefined,
+          cityCode: cityCode || undefined,
+          cursor,
+        },
+        signal,
+      ),
+    [q, provinceCode, cityCode],
+  );
 
-  const filtered = useMemo(() => {
-    return mosques.filter((m) => {
-      const q = query.trim().toLowerCase();
-      const matchesQ =
-        !q ||
-        m.name.toLowerCase().includes(q) ||
-        m.district.toLowerCase().includes(q) ||
-        m.city.toLowerCase().includes(q) ||
-        m.address.toLowerCase().includes(q);
-      const matchesCity = cityFilter === 'Semua' || m.city === cityFilter;
-      const camp = campaigns.find((c) => c.mosqueId === m.id);
-      const matchesStatus =
-        statusFilter === 'Semua' ||
-        (statusFilter === 'AKTIF_WIFI' && camp?.status === 'ACTIVE') ||
-        (statusFilter === 'KAMPANYE' && camp?.status === 'COLLECTING') ||
-        (statusFilter === 'VALIDASI' && camp?.status === 'ISP_VALIDATION');
-      return matchesQ && matchesCity && matchesStatus;
-    });
-  }, [mosques, campaigns, query, cityFilter, statusFilter]);
+  const reset = () => {
+    setQuery('');
+    setProvinceCode('');
+    setCityCode('');
+  };
 
   return (
     <PublicShell title="Direktori Masjid" showBack>
       <div className="space-y-5">
         <div className="space-y-1">
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#102F60] dark:text-white">
-            Direktori Masjid
-          </h1>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#102F60] dark:text-white">Direktori Masjid</h1>
           <p className="text-xs sm:text-sm text-[#5B6474] dark:text-slate-300">
-            Temukan dan jelajahi masjid terverifikasi di sekitar Anda beserta status kampanyenya.
+            Temukan masjid terverifikasi beserta status kampanyenya.
           </p>
         </div>
 
-        {/* Search + Filter Controls */}
         <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 space-y-3 shadow-xs">
           <div className="relative">
             <Search className="w-4 h-4 text-[#5B6474] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <label htmlFor="mosque-search" className="sr-only">
+              Cari masjid
+            </label>
             <input
-              type="text"
+              id="mosque-search"
+              type="search"
               value={query}
+              maxLength={80}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari nama masjid, kecamatan, atau kota..."
               className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] border border-[#E2E8F0] dark:border-[#1E3A5F] text-sm"
@@ -70,101 +75,87 @@ function DirektoriContent() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto">
               <select
-                value={cityFilter}
-                onChange={(e) => setCityFilter(e.target.value)}
-                aria-label="Filter Kota atau Kabupaten"
-                className="w-full sm:w-auto min-w-0 min-h-[40px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-2.5 sm:px-3 text-xs font-semibold truncate"
+                value={provinceCode}
+                onChange={(e) => {
+                  setProvinceCode(e.target.value);
+                  setCityCode('');
+                }}
+                aria-label="Filter provinsi"
+                className={FILTER_CLASS}
               >
-                {cities.map((c) => (
-                  <option key={c} value={c}>
-                    {c === 'Semua' ? 'Semua Kota/Kab' : c}
+                <option value="">Semua Provinsi</option>
+                {(provinces.data ?? []).map((p) => (
+                  <option key={p.code} value={p.code}>
+                    {p.name}
                   </option>
                 ))}
               </select>
-
               <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                aria-label="Filter Status Program"
-                className="w-full sm:w-auto min-w-0 min-h-[40px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-2.5 sm:px-3 text-xs font-semibold truncate"
+                value={cityCode}
+                onChange={(e) => setCityCode(e.target.value)}
+                disabled={!provinceCode}
+                aria-label="Filter kota atau kabupaten"
+                className={`${FILTER_CLASS} disabled:opacity-60`}
               >
-                <option value="Semua">Semua Status</option>
-                <option value="KAMPANYE">Tahap Kampanye (25)</option>
-                <option value="VALIDASI">Validasi ISP</option>
-                <option value="AKTIF_WIFI">Free WiFi Aktif</option>
+                <option value="">Semua Kota/Kab</option>
+                {(provinceCode ? (cities.data ?? []) : []).map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
               </select>
-
-              <Link
-                href="/pencarian"
-                className="col-span-2 sm:col-span-1 min-h-[40px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-semibold text-[#1769C2] inline-flex items-center justify-center"
-              >
-                Filter Lanjutan
-              </Link>
             </div>
 
             <div className="grid grid-cols-2 sm:inline-flex rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] p-1 border border-[#E2E8F0] dark:border-[#1E3A5F] w-full md:w-auto shrink-0">
-              <button
-                type="button"
-                onClick={() => setViewMode('list')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 ${
-                  viewMode === 'list' ? 'bg-[#102F60] text-white' : 'text-[#5B6474]'
-                }`}
-              >
-                <List className="w-3.5 h-3.5" />
-                Daftar
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('map')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 ${
-                  viewMode === 'map' ? 'bg-[#102F60] text-white' : 'text-[#5B6474]'
-                }`}
-              >
-                <MapIcon className="w-3.5 h-3.5" />
-                Peta
-              </button>
+              {(
+                [
+                  { mode: 'list', label: 'Daftar', icon: List },
+                  { mode: 'map', label: 'Peta', icon: MapIcon },
+                ] as const
+              ).map(({ mode, label, icon: Icon }) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setViewMode(mode)}
+                  aria-pressed={viewMode === mode}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 ${
+                    viewMode === mode ? 'bg-[#102F60] text-white' : 'text-[#5B6474]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
 
-        <p className="text-xs font-semibold text-[#5B6474] dark:text-slate-400 tabular-nums">
-          Menampilkan {filtered.length} masjid terverifikasi • Urutkan: Terdekat
-        </p>
-
-        {filtered.length === 0 ? (
-          <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-8 text-center space-y-2">
-            <p className="font-bold text-sm text-[#102F60] dark:text-white">
-              Tidak ada masjid yang cocok dengan filter pencarian.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                setCityFilter('Semua');
-                setStatusFilter('Semua');
-              }}
-              className="text-xs font-bold text-[#1769C2] hover:underline"
-            >
+        {mosques.error ? (
+          <ApiErrorPanel error={mosques.error} />
+        ) : mosques.loading && mosques.items.length === 0 ? (
+          <LoadingPanel label="Memuat direktori masjid..." />
+        ) : mosques.items.length === 0 ? (
+          <EmptyPanel title="Belum ada masjid terverifikasi yang cocok dengan pencarian.">
+            <button type="button" onClick={reset} className="text-xs font-bold text-[#1769C2] hover:underline">
               Reset Semua Filter
             </button>
-          </div>
-        ) : viewMode === 'list' ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filtered.map((mosque) => (
-              <MosqueCard
-                key={mosque.id}
-                mosque={mosque}
-                campaign={campaigns.find((c) => c.mosqueId === mosque.id)}
-              />
-            ))}
-          </div>
+          </EmptyPanel>
         ) : (
-          <MosqueGoogleMap
-            mosques={filtered}
-            campaigns={campaigns}
-            selectedMosqueId={selectedMapMosqueId}
-            onSelectMosque={setSelectedMapMosqueId}
-          />
+          <>
+            <p className="text-xs font-semibold text-[#5B6474] dark:text-slate-400 tabular-nums">
+              Menampilkan {mosques.items.length} masjid terverifikasi
+            </p>
+            {viewMode === 'list' ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {mosques.items.map((mosque) => (
+                  <MosqueCard key={mosque.id} mosque={mosque} />
+                ))}
+              </div>
+            ) : (
+              <PublicMosqueMap mosques={mosques.items} />
+            )}
+            {mosques.hasMore && <LoadMoreButton onClick={mosques.loadMore} loading={mosques.loading} />}
+          </>
         )}
       </div>
     </PublicShell>

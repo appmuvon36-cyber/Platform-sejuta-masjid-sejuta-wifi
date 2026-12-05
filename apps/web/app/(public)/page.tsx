@@ -1,10 +1,11 @@
 'use client';
 
 import { SmartDiscoveryPanel } from '@/components/integrations/SmartDiscoveryPanel';
+import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { MosqueCard } from '@/components/portal/MosqueCard';
 import { PublicShell } from '@/components/portal/PublicShell';
-import { WILAYAH_OPTIONS } from '@/lib/data/seed';
-import { useApp } from '@/lib/store/AppContext';
+import { useResource } from '@/lib/api/useResource';
+import { getPlatformStats, listProvinces, listPublicCampaigns, listPublicMosques } from '@sejuta/api-client';
 import { CampaignProgress } from '@sejuta/ui/CampaignProgress';
 import { PWAInstallButton } from '@sejuta/ui/PWAInstallButton';
 import {
@@ -27,17 +28,21 @@ import { useState } from 'react';
 
 export default function HomePage() {
   const router = useRouter();
-  const { mosques, campaigns, news, selectedRegion, setSelectedRegion } = useApp();
+  const [provinceCode, setProvinceCode] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [showDiscovery, setShowDiscovery] = useState(false);
 
-  const featuredCampaign = campaigns[0];
-  const featuredMosque = mosques.find((m) => m.id === featuredCampaign?.mosqueId) || mosques[0];
-
-  const filteredMosques = mosques.filter((m) => {
-    if (selectedRegion === 'Seluruh Indonesia') return true;
-    return selectedRegion.toLowerCase().includes(m.city.toLowerCase().replace('kota ', '').replace('kabupaten ', ''));
-  });
+  const provinces = useResource((signal) => listProvinces(signal), []);
+  const stats = useResource((signal) => getPlatformStats(signal), []);
+  const featured = useResource(
+    (signal) => listPublicCampaigns({ acceptingOnly: true, provinceCode: provinceCode || undefined, limit: 1 }, signal),
+    [provinceCode],
+  );
+  const mosques = useResource(
+    (signal) => listPublicMosques({ provinceCode: provinceCode || undefined, limit: 8 }, signal),
+    [provinceCode],
+  );
+  const featuredCampaign = featured.data?.items[0];
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,13 +61,16 @@ export default function HomePage() {
             </label>
             <select
               id="region-select"
-              value={selectedRegion}
-              onChange={(e) => setSelectedRegion(e.target.value)}
+              value={provinceCode}
+              onChange={(e) => setProvinceCode(e.target.value)}
               className="bg-transparent max-w-[200px] sm:max-w-none truncate text-xs sm:text-sm font-semibold text-[#102F60] dark:text-white focus:outline-none"
             >
-              {WILAYAH_OPTIONS.map((w) => (
-                <option key={w} value={w} className="text-[#172033]">
-                  {w}
+              <option value="" className="text-[#172033]">
+                Seluruh Indonesia
+              </option>
+              {(provinces.data ?? []).map((p) => (
+                <option key={p.code} value={p.code} className="text-[#172033]">
+                  {p.name}
                 </option>
               ))}
             </select>
@@ -97,7 +105,7 @@ export default function HomePage() {
               </h1>
 
               <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
-                Program gotong royong digital: 25 rumah tangga di sekitar masjid mendaftarkan minat berlangganan internet rumah berbayar (diproses di luar platform) untuk membantu masjid mendapatkan fasilitas Free WiFi 12 bulan.
+                Program gotong royong digital: rumah tangga di sekitar masjid mendaftarkan minat berlangganan internet rumah berbayar (diproses di luar platform) untuk membantu masjid mendapatkan fasilitas Free WiFi 12 bulan.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -138,6 +146,27 @@ export default function HomePage() {
 
         {showDiscovery && <SmartDiscoveryPanel />}
 
+        {stats.data && (
+          <section className="grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label="Statistik program">
+            {[
+              { label: 'Masjid Terverifikasi', value: stats.data.verified_mosques },
+              { label: 'Kampanye Terbuka', value: stats.data.open_campaigns },
+              { label: 'Minat Rumah Tangga Valid', value: stats.data.valid_interests },
+              { label: 'Layanan WiFi Aktif', value: stats.data.active_services },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-3.5 shadow-xs"
+              >
+                <p className="text-xl sm:text-2xl font-extrabold text-[#102F60] dark:text-white tabular-nums">
+                  {item.value.toLocaleString('id-ID')}
+                </p>
+                <p className="text-[11px] text-[#5B6474] dark:text-slate-400">{item.label}</p>
+              </div>
+            ))}
+          </section>
+        )}
+
         {/* Search & Quick Actions */}
         <section className="space-y-4">
           <form onSubmit={handleSearchSubmit} className="flex gap-2">
@@ -162,7 +191,7 @@ export default function HomePage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
               { href: '/direktori', label: 'Direktori Masjid', desc: 'Cari masjid terdaftar', icon: Building2, tone: 'text-[#15803D] bg-emerald-50 dark:bg-emerald-950/60' },
-              { href: '/kampanye', label: 'Kampanye Program', desc: 'Pantau target 25 minat', icon: Send, tone: 'text-[#1769C2] bg-sky-50 dark:bg-sky-950/60' },
+              { href: '/kampanye', label: 'Kampanye Program', desc: 'Pantau target minat warga', icon: Send, tone: 'text-[#1769C2] bg-sky-50 dark:bg-sky-950/60' },
               { href: '/daftar-minat', label: 'Daftar Internet Rumah', desc: 'Isi formulir minat berlangganan', icon: FileCheck2, tone: 'text-amber-700 bg-amber-50 dark:bg-amber-950/60' },
               { href: '/berita', label: 'Berita & Edukasi', desc: 'Kabar & panduan resmi', icon: Newspaper, tone: 'text-[#102F60] bg-slate-100 dark:bg-slate-800 dark:text-sky-300' },
             ].map((item) => {
@@ -187,7 +216,7 @@ export default function HomePage() {
         </section>
 
         {/* Featured Campaign Banner */}
-        {featuredMosque && featuredCampaign && (
+        {featuredCampaign && (
           <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-5 shadow-xs">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
               <div className="md:col-span-4 rounded-xl overflow-hidden aspect-[16/10] bg-slate-100">
@@ -209,16 +238,16 @@ export default function HomePage() {
                   </Link>
                 </div>
                 <h2 className="text-lg sm:text-xl font-extrabold text-[#102F60] dark:text-white">
-                  Dukung {featuredMosque.name} Mendapatkan Free WiFi 12 Bulan
+                  Dukung {featuredCampaign.mosque_name} Mendapatkan Free WiFi
                 </h2>
+                <p className="text-xs text-[#5B6474] dark:text-slate-300">{featuredCampaign.summary}</p>
                 <CampaignProgress
-                  validCount={featuredCampaign.validInterestsCount}
-                  target={featuredCampaign.targetValidInterests}
-                  rawCount={featuredCampaign.rawSubmissionsCount}
+                  validCount={featuredCampaign.progress.valid_interest_count}
+                  target={featuredCampaign.progress.target_interest_count}
                 />
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <Link
-                    href={`/daftar-minat?mosque=${featuredMosque.id}`}
+                    href={`/daftar-minat?campaign=${featuredCampaign.id}`}
                     className="min-h-[44px] px-4 py-2 rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
                   >
                     Daftarkan Minat Sekarang
@@ -265,15 +294,17 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {filteredMosques.map((mosque) => (
-              <MosqueCard
-                key={mosque.id}
-                mosque={mosque}
-                campaign={campaigns.find((c) => c.mosqueId === mosque.id)}
-              />
-            ))}
-          </div>
+          {mosques.error ? (
+            <ApiErrorPanel error={mosques.error} onRetry={mosques.reload} />
+          ) : mosques.loading ? (
+            <LoadingPanel label="Memuat masjid..." />
+          ) : (mosques.data?.items.length ?? 0) === 0 ? (
+            <EmptyPanel title="Belum ada masjid terverifikasi di wilayah ini." />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {mosques.data?.items.map((mosque) => <MosqueCard key={mosque.id} mosque={mosque} />)}
+            </div>
+          )}
         </section>
 
         {/* Latest News & PWA Install Banner */}
@@ -294,28 +325,6 @@ export default function HomePage() {
             </div>
 
             <div className="space-y-3">
-              {news.map((item) => (
-                <Link
-                  key={item.id}
-                  href={`/berita/${item.id}`}
-                  className="flex items-start gap-3.5 p-2.5 rounded-xl hover:bg-[#F5F7FA] dark:hover:bg-[#0F1F3A] transition"
-                >
-                  <img
-                    src={item.imageUrl}
-                    alt={item.title}
-                    referrerPolicy="no-referrer"
-                    className="w-20 h-16 rounded-xl object-cover shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <span className="text-[11px] font-bold text-[#15803D] dark:text-emerald-400">
-                      {item.category} • {item.publishedAt}
-                    </span>
-                    <h3 className="text-sm font-bold text-[#172033] dark:text-white line-clamp-2 mt-0.5">
-                      {item.title}
-                    </h3>
-                  </div>
-                </Link>
-              ))}
               <Link
                 href="/artikel"
                 className="flex items-center justify-between p-3 rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 text-xs font-bold text-[#15803D] dark:text-emerald-300 hover:bg-emerald-100/70 transition"

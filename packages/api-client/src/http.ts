@@ -52,11 +52,42 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
+/** A page of a cursor-paginated list (API_CONTRACTS §1.2). */
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+/** Build a query string from defined, non-empty values only. */
+export function query(params: Record<string, string | number | boolean | null | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === '' || value === false) continue;
+    search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : '';
+}
+
 /**
  * Perform an API call with the session cookies, the CSRF header for unsafe
  * methods and envelope unwrapping. Returns `null` for 204 responses.
  */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const envelope = await apiEnvelope<T>(path, options);
+  return envelope === null ? (null as T) : envelope.data;
+}
+
+/** Fetch one page of a list endpoint, keeping its pagination cursor. */
+export async function apiPage<T>(path: string, signal?: AbortSignal): Promise<Page<T>> {
+  const envelope = await apiEnvelope<T[]>(path, { signal });
+  return {
+    items: envelope?.data ?? [],
+    nextCursor: envelope?.meta.pagination?.next_cursor ?? null,
+  };
+}
+
+async function apiEnvelope<T>(path: string, options: RequestOptions): Promise<Envelope<T> | null> {
   const method = options.method ?? 'GET';
   const headers: Record<string, string> = { accept: 'application/json' };
   if (options.body !== undefined) headers['content-type'] = 'application/json';
@@ -82,7 +113,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   const requestId = response.headers.get('x-request-id');
-  if (response.status === 204) return null as T;
+  if (response.status === 204) return null;
 
   let payload: unknown = null;
   try {
@@ -98,5 +129,5 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     }
     throw new ApiError(response.status, 'INTERNAL_ERROR', 'Terjadi kesalahan pada server.', [], requestId);
   }
-  return (payload as Envelope<T>).data;
+  return payload as Envelope<T>;
 }

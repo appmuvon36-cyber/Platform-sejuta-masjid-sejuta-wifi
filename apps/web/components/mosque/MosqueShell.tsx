@@ -1,6 +1,9 @@
 'use client';
 
 import { PortalGuard } from '@/components/auth/PortalGuard';
+import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
+import { useMosqueWorkspace } from '@/components/mosque/MosqueWorkspace';
+import { ROLE_LABELS } from '@/lib/auth/portals';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
@@ -41,12 +44,14 @@ function MosqueShellContent({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, notifications, mosqueSession, mosques } = useApp();
-  const { logout } = useAuth();
+  const { theme, toggleTheme } = useApp();
+  const { logout, me } = useAuth();
+  const workspace = useMosqueWorkspace();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const activeMosque = mosques.find((m) => m.id === mosqueSession.mosqueId) || mosques[0];
-  const unreadCount = notifications.filter((n) => n.scope === 'MOSQUE' && !n.read).length;
+  const mosqueName = workspace.mosque?.name ?? workspace.active?.organization_name ?? 'Masjid';
+  const managerName = me?.actor.display_name || me?.actor.email || 'Pengurus';
+  const managerRole = workspace.active ? (ROLE_LABELS[workspace.active.role] ?? workspace.active.role) : '';
 
   const bottomNav = [
     { href: '/mosque/dashboard', label: 'Beranda', icon: Home },
@@ -110,9 +115,6 @@ function MosqueShellContent({
               className="relative min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-xl flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <Bell className="w-5 h-5" />
-              {unreadCount > 0 && (
-                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#B91C1C]" />
-              )}
             </Link>
 
             <button
@@ -143,9 +145,9 @@ function MosqueShellContent({
             <p className="text-[11px] font-semibold text-[#56B8E8] uppercase tracking-wider">
               Pengelolaan Masjid
             </p>
-            <p className="font-bold text-sm truncate">{activeMosque.name}</p>
+            <p className="font-bold text-sm truncate">{mosqueName}</p>
             <p className="text-xs text-slate-300 truncate">
-              {mosqueSession.managerName} • {mosqueSession.managerRole}
+              {managerName} • {managerRole}
             </p>
           </div>
 
@@ -171,7 +173,15 @@ function MosqueShellContent({
           </nav>
         </aside>
 
-        <main className="flex-1 min-w-0">{children}</main>
+        <main className="flex-1 min-w-0">
+          {workspace.error ? (
+            <ApiErrorPanel error={workspace.error} onRetry={workspace.reload} />
+          ) : workspace.loading ? (
+            <LoadingPanel label="Memuat data masjid..." />
+          ) : (
+            children
+          )}
+        </main>
       </div>
 
       {/* Mobile Bottom Nav */}
@@ -203,9 +213,9 @@ function MosqueShellContent({
             <div>
               <div className="p-5 border-b border-white/15 flex items-center justify-between">
                 <div className="min-w-0">
-                  <p className="font-bold text-sm truncate">{mosqueSession.managerName}</p>
+                  <p className="font-bold text-sm truncate">{managerName}</p>
                   <p className="text-xs text-slate-300 truncate">
-                    {mosqueSession.managerRole} • {activeMosque.name}
+                    {managerRole} • {mosqueName}
                   </p>
                 </div>
                 <button

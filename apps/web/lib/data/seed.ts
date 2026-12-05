@@ -10,7 +10,6 @@ import type {
   IspSettlement,
   Mosque,
   MosqueDocument,
-  MosqueStaffMember,
   NewsArticle,
   NotificationItem,
 } from '@sejuta/schemas';
@@ -353,13 +352,6 @@ export const SEED_INTERESTS: HouseholdInterest[] = [
   },
 ];
 
-export const SEED_STAFF: MosqueStaffMember[] = [
-  { id: 'st-1', mosqueId: 'mosque-al-ikhlas', name: 'H. Ahmad Fauzi', role: 'Ketua DKM', phone: '+62 812-3456-1111', email: 'ahmad.fauzi@masjidalikhlas.or.id', active: true },
-  { id: 'st-2', mosqueId: 'mosque-al-ikhlas', name: 'Ust. Rahman Hakim', role: 'Sekretaris', phone: '+62 812-3456-2222', email: 'rahman@masjidalikhlas.or.id', active: true },
-  { id: 'st-3', mosqueId: 'mosque-al-ikhlas', name: 'Budi Santoso', role: 'Bendahara', phone: '+62 812-3456-3333', email: 'budi.santoso@masjidalikhlas.or.id', active: true },
-  { id: 'st-4', mosqueId: 'mosque-al-ikhlas', name: 'Siti Aminah', role: 'Humas', phone: '+62 812-3456-4444', email: 'siti.aminah@masjidalikhlas.or.id', active: true },
-];
-
 export const SEED_DOCUMENTS: MosqueDocument[] = [
   { id: 'doc-1', mosqueId: 'mosque-al-ikhlas', title: 'SK Pengurus DKM Masjid Al-Ikhlas', fileName: 'sk_dkm_2026.pdf', category: 'SK_DKM', uploadedAt: '2026-10-02', verified: true, fileSize: '1.2 MB' },
   { id: 'doc-2', mosqueId: 'mosque-al-ikhlas', title: 'Surat Permohonan Program Free WiFi', fileName: 'permohonan_wifi_alikhlas.pdf', category: 'SURAT_PERMOHONAN', uploadedAt: '2026-10-03', verified: true, fileSize: '840 KB' },
@@ -603,14 +595,6 @@ export const SEED_FAQS: FaqItem[] = [
     answer:
       'Platform menerapkan prinsip privasi dan persetujuan terpisah. Pengurus masjid maupun halaman publik tidak dapat melihat nama lengkap, nomor HP, atau alamat persis pemohon rumah tangga; pengurus hanya melihat agregat jumlah capaian kampanye kecuali ada dasar hukum dan persetujuan sah.',
   },
-];
-
-export const WILAYAH_OPTIONS = [
-  'Seluruh Indonesia',
-  'Kota Bogor, Jawa Barat',
-  'Kabupaten Bogor, Jawa Barat',
-  'Jakarta Selatan, DKI Jakarta',
-  'Kota Bandung, Jawa Barat',
 ];
 
 export const SEED_ISP_PARTNERS: IspPartner[] = [

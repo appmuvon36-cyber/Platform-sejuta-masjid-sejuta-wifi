@@ -17,7 +17,6 @@ import {
   SEED_MOSQUES,
   SEED_NEWS,
   SEED_NOTIFICATIONS,
-  SEED_STAFF,
 } from '@/lib/data/seed';
 import {
   SEED_ADMIN_AUDITS,
@@ -74,7 +73,6 @@ import type {
   IspTeamMember,
   Mosque,
   MosqueDocument,
-  MosqueStaffMember,
   NewsArticle,
   NotificationItem,
   NotificationScope,
@@ -101,8 +99,6 @@ interface AppContextValue {
   theme: ThemeMode;
   setTheme: (mode: ThemeMode) => void;
   toggleTheme: () => void;
-  selectedRegion: string;
-  setSelectedRegion: (region: string) => void;
   mapsApiKey: string;
   mapsQuotaExceeded: boolean;
   setMapsQuotaExceeded: (val: boolean) => void;
@@ -110,7 +106,6 @@ interface AppContextValue {
   mosques: Mosque[];
   campaigns: Campaign[];
   interests: HouseholdInterest[];
-  staff: MosqueStaffMember[];
   documents: MosqueDocument[];
   gallery: GalleryItem[];
   news: NewsArticle[];
@@ -133,19 +128,6 @@ interface AppContextValue {
     managerName: string;
     managerRole: string;
   };
-  registerMosque: (input: {
-    name: string;
-    province: string;
-    city: string;
-    district: string;
-    village: string;
-    address: string;
-    capacity: number;
-    managerName: string;
-    phone: string;
-    lat?: number;
-    lng?: number;
-  }) => Mosque;
 
   submitInterest: (
     payload: Omit<
@@ -153,27 +135,8 @@ interface AppContextValue {
       'id' | 'trackingCode' | 'status' | 'createdAt' | 'updatedAt' | 'consentVersion'
     >
   ) => { interest: HouseholdInterest; duplicate: boolean };
-  updateInterestData: (
-    id: string,
-    updates: Partial<
-      Pick<HouseholdInterest, 'address' | 'packagePreference' | 'notes' | 'marketingConsent' | 'lat' | 'lng'>
-    >
-  ) => void;
-  respondToIspOffer: (id: string, decision: 'ACCEPTED' | 'DECLINED') => void;
-  withdrawInterest: (id: string) => void;
-  updateInterestStatusByMosque: (id: string, status: InterestStatus) => void;
   updateHouseholdProfile: (updates: { name: string; email: string; phone: string }) => void;
 
-  updateMosqueProfile: (mosqueId: string, updates: Partial<Mosque>) => void;
-  requestFreeWifiCampaign: (
-    mosqueId: string,
-    readinessNote: string,
-    coords?: { lat: number; lng: number }
-  ) => void;
-  addStaffMember: (member: Omit<MosqueStaffMember, 'id'>) => void;
-  updateStaffMember: (id: string, updates: Partial<Omit<MosqueStaffMember, 'id' | 'mosqueId'>>) => void;
-  deleteStaffMember: (id: string) => void;
-  toggleStaffActive: (id: string) => void;
   addMosqueDocument: (doc: Omit<MosqueDocument, 'id' | 'uploadedAt' | 'verified'>) => void;
   addGalleryItem: (item: Omit<GalleryItem, 'id'>) => void;
   markNotificationRead: (id: string) => void;
@@ -427,13 +390,11 @@ export function AppProvider({
     }
     return 'light';
   });
-  const [selectedRegion, setSelectedRegion] = useState<string>('Seluruh Indonesia');
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState<boolean>(false);
 
   const [mosques, setMosques] = useState<Mosque[]>(SEED_MOSQUES);
   const [campaigns, setCampaigns] = useState<Campaign[]>(SEED_CAMPAIGNS);
   const [interests, setInterests] = useState<HouseholdInterest[]>(SEED_INTERESTS);
-  const [staff, setStaff] = useState<MosqueStaffMember[]>(SEED_STAFF);
   const [documents, setDocuments] = useState<MosqueDocument[]>(SEED_DOCUMENTS);
   const [gallery, setGallery] = useState<GalleryItem[]>(SEED_GALLERY);
   const [news] = useState<NewsArticle[]>(SEED_NEWS);
@@ -605,91 +566,6 @@ export function AppProvider({
 
 
 
-  const registerMosque = useCallback(
-    (input: {
-      name: string;
-      province: string;
-      city: string;
-      district: string;
-      village: string;
-      address: string;
-      capacity: number;
-      managerName: string;
-      phone: string;
-      lat?: number;
-      lng?: number;
-    }) => {
-      const id = `mosque-${Date.now()}`;
-      const slug = `${input.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '')}-${Date.now().toString().slice(-4)}`;
-      const newMosque: Mosque = {
-        id,
-        slug,
-        name: input.name,
-        type: "Masjid Jami'",
-        address: input.address,
-        village: input.village || 'Pusat',
-        district: input.district,
-        city: input.city,
-        province: input.province,
-        phone: input.phone,
-        email: `dkm@${slug}.or.id`,
-        establishedYear: 2026,
-        capacity: input.capacity || 500,
-        managerName: `DKM ${input.name}`,
-        chairmanName: input.managerName,
-        description: `${input.name} mengajukan partisipasi program Sejuta Masjid, Sejuta WiFi di wilayah ${input.district}, ${input.city}.`,
-        imageUrl: '/images/mosque_al_ikhlas.jpg',
-        verificationStatus: 'UNDER_REVIEW',
-        lat: input.lat ?? -6.5971,
-        lng: input.lng ?? 106.806,
-        distanceKm: 1.5,
-        facilities: [
-          {
-            id: 'f1',
-            label: 'Ruang Ibadah Utama',
-            detail: `Kapasitas ± ${input.capacity || 500} jamaah`,
-            available: true,
-            iconName: 'building',
-          },
-          {
-            id: 'f2',
-            label: 'WiFi Masjid (Diajukan)',
-            detail: 'Menunggu verifikasi DKM & kampanye 25 minat',
-            available: false,
-            iconName: 'wifi',
-          },
-        ],
-      };
-
-      const newCampaign: Campaign = {
-        id: `camp-${Date.now()}`,
-        mosqueId: id,
-        title: `Kampanye WiFi ${input.name}`,
-        targetValidInterests: 25,
-        validInterestsCount: 0,
-        rawSubmissionsCount: 0,
-        status: 'UNDER_REVIEW',
-        periodStart: '2026-12-03',
-        periodEnd: '2027-03-03',
-        assignedIspName: null,
-        sponsorName: null,
-        sponsorDisclosure: null,
-        freeWifiMonths: 12,
-        wifiServiceStatus: 'PENDING_FUNDING',
-        activatedAt: null,
-        expiresAt: null,
-      };
-
-      setMosques((prev) => [newMosque, ...prev]);
-      setCampaigns((prev) => [newCampaign, ...prev]);
-      showToast('Pendaftaran masjid terkirim dan berstatus Dalam Tinjauan.');
-      return newMosque;
-    },
-    [showToast]
-  );
 
   const submitInterest = useCallback(
     (
@@ -763,91 +639,9 @@ export function AppProvider({
     [interests]
   );
 
-  const updateInterestData = useCallback(
-    (
-      id: string,
-      updates: Partial<
-        Pick<HouseholdInterest, 'address' | 'packagePreference' | 'notes' | 'marketingConsent' | 'lat' | 'lng'>
-      >
-    ) => {
-      setInterests((prev) =>
-        prev.map((item) =>
-          item.id === id ? { ...item, ...updates, updatedAt: new Date().toISOString() } : item
-        )
-      );
-      showToast('Data permohonan minat berhasil diperbarui.');
-    },
-    [showToast]
-  );
 
-  const withdrawInterest = useCallback(
-    (id: string) => {
-      let targetCampaignId: string | null = null;
-      let wasVerified = false;
-      setInterests((prev) =>
-        prev.map((item) => {
-          if (item.id !== id) return item;
-          targetCampaignId = item.campaignId;
-          wasVerified = item.phoneVerified && item.status !== 'DITARIK_PEMOHON';
-          return {
-            ...item,
-            status: 'DITARIK_PEMOHON',
-            ispDisclosureConsent: false,
-            marketingConsent: false,
-            updatedAt: new Date().toISOString(),
-          };
-        })
-      );
 
-      if (targetCampaignId && wasVerified) {
-        setCampaigns((prev) =>
-          prev.map((camp) =>
-            camp.id === targetCampaignId
-              ? { ...camp, validInterestsCount: Math.max(0, camp.validInterestsCount - 1) }
-              : camp
-          )
-        );
-      }
 
-      showToast('Minat & persetujuan data berhasil ditarik dari program.');
-    },
-    [showToast]
-  );
-
-  const updateInterestStatusByMosque = useCallback(
-    (id: string, status: InterestStatus) => {
-      setInterests((prev) =>
-        prev.map((item) =>
-          item.id === id ? { ...item, status, updatedAt: new Date().toISOString() } : item
-        )
-      );
-      showToast('Catatan verifikasi lokal diperbarui.');
-    },
-    [showToast]
-  );
-
-  const respondToIspOffer = useCallback(
-    (id: string, decision: 'ACCEPTED' | 'DECLINED') => {
-      setInterests((prev) =>
-        prev.map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                ispOfferStatus: decision,
-                status: decision === 'ACCEPTED' ? 'PENJADWALAN_INSTALASI' : item.status,
-                updatedAt: new Date().toISOString(),
-              }
-            : item
-        )
-      );
-      showToast(
-        decision === 'ACCEPTED'
-          ? 'Penawaran paket ISP disetujui. Jadwal instalasi akan dikonfirmasi oleh ISP.'
-          : 'Penawaran paket ISP ditolak tanpa biaya atau penalti apa pun.'
-      );
-    },
-    [showToast]
-  );
 
   const updateHouseholdProfile = useCallback(
     (updates: { name: string; email: string; phone: string }) => {
@@ -857,80 +651,11 @@ export function AppProvider({
     [showToast]
   );
 
-  const updateMosqueProfile = useCallback(
-    (mosqueId: string, updates: Partial<Mosque>) => {
-      setMosques((prev) => prev.map((m) => (m.id === mosqueId ? { ...m, ...updates } : m)));
-      showToast('Profil masjid berhasil disimpan.');
-    },
-    [showToast]
-  );
 
-  const requestFreeWifiCampaign = useCallback(
-    (mosqueId: string, readinessNote: string, coords?: { lat: number; lng: number }) => {
-      if (coords) {
-        setMosques((prev) =>
-          prev.map((m) => (m.id === mosqueId ? { ...m, lat: coords.lat, lng: coords.lng } : m))
-        );
-      }
-      setCampaigns((prev) =>
-        prev.map((c) => {
-          if (c.mosqueId !== mosqueId) return c;
-          return {
-            ...c,
-            status: c.validInterestsCount >= c.targetValidInterests ? 'ISP_VALIDATION' : 'COLLECTING',
-            sponsorDisclosure: readinessNote
-              ? `${c.sponsorDisclosure || 'Program Kolaborasi Komunitas'} • Catatan DKM: ${readinessNote}`
-              : c.sponsorDisclosure,
-          };
-        })
-      );
-      setNotifications((prev) => [
-        {
-          id: `not-req-${Date.now()}`,
-          scope: 'MOSQUE',
-          category: 'Kampanye',
-          title: 'Permintaan Free WiFi Dicatat',
-          message:
-            'Pengajuan kesiapan & titik koordinat Google Maps masjid telah diteruskan untuk peninjauan platform.',
-          timeLabel: 'Baru saja',
-          group: 'Hari ini',
-          read: false,
-          href: '/mosque/campaigns',
-        },
-        ...prev,
-      ]);
-      showToast('Permintaan Free WiFi dan titik lokasi masjid berhasil diajukan.');
-    },
-    [showToast]
-  );
 
-  const addStaffMember = useCallback(
-    (member: Omit<MosqueStaffMember, 'id'>) => {
-      setStaff((prev) => [{ ...member, id: `st-${Date.now()}` }, ...prev]);
-      showToast('Pengurus masjid baru ditambahkan.');
-    },
-    [showToast]
-  );
 
-  const updateStaffMember = useCallback(
-    (id: string, updates: Partial<Omit<MosqueStaffMember, 'id' | 'mosqueId'>>) => {
-      setStaff((prev) => prev.map((s) => (s.id === id ? { ...s, ...updates } : s)));
-      showToast('Data pengurus masjid berhasil diperbarui.');
-    },
-    [showToast]
-  );
 
-  const deleteStaffMember = useCallback(
-    (id: string) => {
-      setStaff((prev) => prev.filter((s) => s.id !== id));
-      showToast('Pengurus masjid dihapus dari daftar.');
-    },
-    [showToast]
-  );
 
-  const toggleStaffActive = useCallback((id: string) => {
-    setStaff((prev) => prev.map((s) => (s.id === id ? { ...s, active: !s.active } : s)));
-  }, []);
 
   const addMosqueDocument = useCallback(
     (doc: Omit<MosqueDocument, 'id' | 'uploadedAt' | 'verified'>) => {
@@ -2280,15 +2005,12 @@ export function AppProvider({
         theme,
         setTheme,
         toggleTheme,
-        selectedRegion,
-        setSelectedRegion,
         mapsApiKey,
         mapsQuotaExceeded,
         setMapsQuotaExceeded,
         mosques,
         campaigns,
         interests,
-        staff,
         documents,
         gallery,
         news,
@@ -2299,19 +2021,8 @@ export function AppProvider({
         toggleFavoriteMosque,
         householdUser,
         mosqueSession,
-        registerMosque,
         submitInterest,
-        updateInterestData,
-        respondToIspOffer,
-        withdrawInterest,
-        updateInterestStatusByMosque,
         updateHouseholdProfile,
-        updateMosqueProfile,
-        requestFreeWifiCampaign,
-        addStaffMember,
-        updateStaffMember,
-        deleteStaffMember,
-        toggleStaffActive,
         addMosqueDocument,
         addGalleryItem,
         markNotificationRead,

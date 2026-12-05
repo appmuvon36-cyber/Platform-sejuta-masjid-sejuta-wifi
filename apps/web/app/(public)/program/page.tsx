@@ -1,18 +1,18 @@
 'use client';
 
 import { PublicShell } from '@/components/portal/PublicShell';
-import { useApp } from '@/lib/store/AppContext';
+import { useResource } from '@/lib/api/useResource';
+import { getPlatformStats, listPublicCampaigns } from '@sejuta/api-client';
 import { CampaignProgress } from '@sejuta/ui/CampaignProgress';
 import { AlertCircle, ArrowRight, CheckCircle2, Info, ShieldCheck, Users, Wifi } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
 export default function ProgramPage() {
-  const { mosques, campaigns } = useApp();
   const [tab, setTab] = useState<'overview' | 'cara' | 'manfaat'>('overview');
-
-  const sampleMosque = mosques[0];
-  const sampleCampaign = campaigns[0];
+  const stats = useResource((signal) => getPlatformStats(signal), []);
+  const featured = useResource((signal) => listPublicCampaigns({ acceptingOnly: true, limit: 1 }, signal), []);
+  const sampleCampaign = featured.data?.items[0];
 
   return (
     <PublicShell title="Program" showBack>
@@ -62,9 +62,9 @@ export default function ProgramPage() {
           <div className="grid grid-cols-3 gap-3">
             <div className="rounded-2xl bg-[#F5F7FA] dark:bg-[#0F1F3A] border border-[#E2E8F0] dark:border-[#1E3A5F] p-3.5 text-center">
               <p className="text-lg sm:text-2xl font-extrabold text-[#102F60] dark:text-white tabular-nums">
-                {mosques.length}
+                {stats.data ? stats.data.verified_mosques.toLocaleString('id-ID') : '-'}
               </p>
-              <p className="text-[11px] font-semibold text-[#5B6474] dark:text-slate-400">Masjid Pilot</p>
+              <p className="text-[11px] font-semibold text-[#5B6474] dark:text-slate-400">Masjid Terverifikasi</p>
             </div>
             <div className="rounded-2xl bg-[#F5F7FA] dark:bg-[#0F1F3A] border border-[#E2E8F0] dark:border-[#1E3A5F] p-3.5 text-center">
               <p className="text-lg sm:text-2xl font-extrabold text-[#15803D] dark:text-emerald-400 tabular-nums">
@@ -89,19 +89,19 @@ export default function ProgramPage() {
                 </div>
               </div>
 
-              {sampleMosque && sampleCampaign && (
+              {sampleCampaign && (
                 <div className="rounded-2xl bg-[#F5F7FA] dark:bg-[#0F1F3A] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-bold text-[#102F60] dark:text-white">
-                      Contoh Kampanye Pilihan: {sampleMosque.name}
+                      Kampanye Terbuka: {sampleCampaign.mosque_name}
                     </p>
-                    <Link href={`/masjid/${sampleMosque.slug}`} className="text-xs font-bold text-[#1769C2] hover:underline">
+                    <Link href={`/masjid/${sampleCampaign.mosque_slug}`} className="text-xs font-bold text-[#1769C2] hover:underline">
                       Lihat Profil →
                     </Link>
                   </div>
                   <CampaignProgress
-                    validCount={sampleCampaign.validInterestsCount}
-                    target={sampleCampaign.targetValidInterests}
+                    validCount={sampleCampaign.progress.valid_interest_count}
+                    target={sampleCampaign.progress.target_interest_count}
                   />
                 </div>
               )}
