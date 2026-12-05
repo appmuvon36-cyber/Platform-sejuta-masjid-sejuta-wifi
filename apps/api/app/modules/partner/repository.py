@@ -144,3 +144,95 @@ async def set_partner_decision(
         (status, reason_code, reason, partner_code, actor_id, partner_id),
     )
     return await cursor.fetchone()
+
+
+async def get_partner_scope(
+    conn: AsyncConnection[Row], partner_id: UUID
+) -> dict[str, Any] | None:
+    cursor = await conn.execute(
+        "select id, organization_id, application_status from partner.isp_partners where id = %s",
+        (partner_id,),
+    )
+    return await cursor.fetchone()
+
+
+async def insert_partner_document(
+    conn: AsyncConnection[Row],
+    *,
+    partner_id: UUID,
+    document_type: str,
+    bucket: str,
+    path: str,
+    filename: str,
+    mime_type: str,
+    size: int,
+    checksum: str,
+    actor_id: UUID,
+) -> dict[str, Any]:
+    cursor = await conn.execute(
+        """
+        insert into partner.isp_partner_documents
+            (isp_partner_id, document_type, storage_bucket, storage_object_path,
+             original_filename, mime_type, file_size_bytes, checksum_sha256, uploaded_by)
+        values (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        returning id, document_type, original_filename, mime_type, file_size_bytes,
+                  scan_status, review_status, review_note, reviewed_at, valid_until, created_at
+        """,
+        (partner_id, document_type, bucket, path, filename, mime_type, size, checksum, actor_id),
+    )
+    return await cursor.fetchone()
+
+
+async def list_partner_documents(
+    conn: AsyncConnection[Row], partner_id: UUID
+) -> list[dict[str, Any]]:
+    cursor = await conn.execute(
+        """
+        select id, document_type, original_filename, mime_type, file_size_bytes,
+               scan_status, review_status, review_note, reviewed_at, valid_until, created_at
+          from partner.isp_partner_documents
+         where isp_partner_id = %s
+         order by created_at desc, id desc
+         limit 200
+        """,
+        (partner_id,),
+    )
+    return list(await cursor.fetchall())
+
+
+async def lock_partner_document(
+    conn: AsyncConnection[Row], partner_id: UUID, document_id: UUID
+) -> dict[str, Any] | None:
+    cursor = await conn.execute(
+        """
+        select id, uploaded_by, scan_status, review_status
+          from partner.isp_partner_documents
+         where id = %s and isp_partner_id = %s
+         for update
+        """,
+        (document_id, partner_id),
+    )
+    return await cursor.fetchone()
+
+
+async def review_partner_document(
+    conn: AsyncConnection[Row],
+    *,
+    document_id: UUID,
+    decision: str,
+    reason: str,
+    actor_id: UUID,
+) -> dict[str, Any]:
+    await conn.execute("select set_config('app.reason_code', %s, true)", (decision.upper(),))
+    cursor = await conn.execute(
+        """
+        update partner.isp_partner_documents
+           set review_status = %s, review_note = %s, reviewed_by = %s, reviewed_at = now(),
+               updated_at = now()
+         where id = %s
+         returning id, document_type, original_filename, mime_type, file_size_bytes,
+                   scan_status, review_status, review_note, reviewed_at, valid_until, created_at
+        """,
+        (decision, reason, actor_id, document_id),
+    )
+    return await cursor.fetchone()
