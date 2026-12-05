@@ -7,7 +7,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
 ApplicationStatus = Literal[
@@ -168,7 +168,7 @@ class IspJobDecline(BaseModel):
 class IspJobSchedule(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    scheduled_at: datetime
+    scheduled_at: AwareDatetime
 
 
 class IspJobStatusChange(BaseModel):
