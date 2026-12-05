@@ -122,6 +122,7 @@ async def set_partner_decision(
     actor_id: UUID,
     reason_code: str,
     reason: str | None,
+    partner_code: str | None,
 ) -> dict[str, Any]:
     await conn.execute(
         "select set_config('app.reason_code', %s, true)",
@@ -133,6 +134,7 @@ async def set_partner_decision(
            set application_status = %s,
                status_reason_code = %s,
                review_note = %s,
+               partner_code = coalesce(partner_code, %s),
                updated_by = %s,
                updated_at = now(),
                version = version + 1
