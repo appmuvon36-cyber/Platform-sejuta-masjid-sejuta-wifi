@@ -27,6 +27,10 @@ from app.modules.partner.schemas import (
     PartnerApplicationReceipt,
     PartnerDocumentDownloadLink,
     ProviderCandidateView,
+    IspJobView,
+    IspJobDecline,
+    IspJobSchedule,
+    IspJobStatusChange,
 )
 
 router = APIRouter(prefix="/admin/isp", tags=["isp-registry"])
@@ -447,3 +451,156 @@ async def get_provider_candidates(
     async with services.db.transaction(actor.token.claims) as conn:
         candidates = await service.provider_candidates(conn, campaign_id)
     return envelope(candidates)
+
+
+
+isp_jobs_router = APIRouter(prefix="/isp/jobs", tags=["isp-assigned-jobs"])
+
+IspJobReader = Annotated[Actor, Depends(require_permission("job.assigned.read"))]
+IspJobExecutor = Annotated[Actor, Depends(require_permission("job.assigned.execute"))]
+
+
+@isp_jobs_router.get("")
+async def list_my_isp_jobs(
+    services: ServicesDep,
+    actor: IspJobReader,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> Envelope[list[IspJobView]]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        result = await service.isp_jobs(conn, limit=limit)
+    return envelope(result)
+
+
+@isp_jobs_router.get("/{job_id}")
+async def get_my_isp_job(
+    job_id: uuid.UUID,
+    services: ServicesDep,
+    actor: IspJobReader,
+) -> Envelope[IspJobView]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        result = await service.isp_job(conn, job_id)
+    return envelope(result)
+
+
+@isp_jobs_router.post("/{job_id}/accept")
+async def accept_isp_job(
+    job_id: uuid.UUID,
+    request: Request,
+    idempotency_key: IdempotencyKey,
+    services: ServicesDep,
+    actor: IspJobExecutor,
+) -> Envelope[IspJobView]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        result = await run_idempotent(
+            conn,
+            actor=actor,
+            endpoint="POST:/api/v1/isp/jobs/{job_id}/accept",
+            key=idempotency_key,
+            body={},
+            model=IspJobView,
+            command=lambda: service.change_isp_job(
+                conn, job_id=job_id, target_status="accepted", reason_code="ISP_ACCEPTED"
+            ),
+        )
+        await record_success(
+            conn, services, request, actor,
+            action="isp_job.accept",
+            resource_type="service_job",
+            resource_id=job_id,
+        )
+    return envelope(result)
+
+
+@isp_jobs_router.post("/{job_id}/decline")
+async def decline_isp_job(
+    job_id: uuid.UUID,
+    body: IspJobDecline,
+    request: Request,
+    idempotency_key: IdempotencyKey,
+    services: ServicesDep,
+    actor: IspJobExecutor,
+) -> Envelope[IspJobView]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        result = await run_idempotent(
+            conn,
+            actor=actor,
+            endpoint="POST:/api/v1/isp/jobs/{job_id}/decline",
+            key=idempotency_key,
+            body=body,
+            model=IspJobView,
+            command=lambda: service.change_isp_job(
+                conn, job_id=job_id, target_status="declined",
+                reason_code="ISP_DECLINED",
+            ),
+        )
+        await record_success(
+            conn, services, request, actor,
+            action="isp_job.decline",
+            resource_type="service_job",
+            resource_id=job_id,
+            metadata={"reason": body.reason},
+        )
+    return envelope(result)
+
+
+@isp_jobs_router.post("/{job_id}/schedule")
+async def schedule_isp_job(
+    job_id: uuid.UUID,
+    body: IspJobSchedule,
+    request: Request,
+    idempotency_key: IdempotencyKey,
+    services: ServicesDep,
+    actor: IspJobExecutor,
+) -> Envelope[IspJobView]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        result = await run_idempotent(
+            conn,
+            actor=actor,
+            endpoint="POST:/api/v1/isp/jobs/{job_id}/schedule",
+            key=idempotency_key,
+            body=body,
+            model=IspJobView,
+            command=lambda: service.change_isp_job(
+                conn, job_id=job_id, target_status="scheduled",
+                reason_code="ISP_SCHEDULED", scheduled_at=body.scheduled_at,
+            ),
+        )
+        await record_success(
+            conn, services, request, actor,
+            action="isp_job.schedule",
+            resource_type="service_job",
+            resource_id=job_id,
+        )
+    return envelope(result)
+
+
+@isp_jobs_router.post("/{job_id}/status")
+async def update_isp_job_status(
+    job_id: uuid.UUID,
+    body: IspJobStatusChange,
+    request: Request,
+    idempotency_key: IdempotencyKey,
+    services: ServicesDep,
+    actor: IspJobExecutor,
+) -> Envelope[IspJobView]:
+    async with services.db.transaction(actor.token.claims) as conn:
+        result = await run_idempotent(
+            conn,
+            actor=actor,
+            endpoint="POST:/api/v1/isp/jobs/{job_id}/status",
+            key=idempotency_key,
+            body=body,
+            model=IspJobView,
+            command=lambda: service.change_isp_job(
+                conn, job_id=job_id, target_status=body.status,
+                reason_code="ISP_IN_PROGRESS",
+            ),
+        )
+        await record_success(
+            conn, services, request, actor,
+            action="isp_job.status_change",
+            resource_type="service_job",
+            resource_id=job_id,
+            metadata={"status": body.status},
+        )
+    return envelope(result)
