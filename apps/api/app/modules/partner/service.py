@@ -143,3 +143,12 @@ async def own_applications(
 ) -> list[PartnerApplicationReceipt]:
     rows = await repository.list_own_applications(conn, actor_id)
     return [PartnerApplicationReceipt.model_validate(row) for row in rows]
+
+
+async def submit_application_for_review(
+    conn: AsyncConnection[Row], *, partner_id: uuid.UUID, actor_id: uuid.UUID
+) -> PartnerDecisionResult:
+    row = await repository.submit_application_for_review(
+        conn, partner_id=partner_id, actor_id=actor_id
+    )
+    return PartnerDecisionResult.model_validate(row)
