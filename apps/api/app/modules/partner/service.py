@@ -235,7 +235,7 @@ async def change_isp_job(
         "accepted": {"assigned"},
         "declined": {"assigned"},
         "scheduled": {"accepted"},
-        "in_progress": {"accepted", "scheduled"},
+        "in_progress": {"accepted", "scheduled", "returned"},
     }
     if job["status"] not in allowed_from.get(target_status, set()):
         raise Conflict(
