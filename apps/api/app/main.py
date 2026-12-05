@@ -48,6 +48,7 @@ from app.modules.identity.tokens import JwksCache, TokenVerifier
 from app.modules.mosque.router import router as mosque_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.operations.router import router as operations_router
+from app.modules.partner.router import router as partner_registry_router
 from app.modules.public_catalog.router import router as public_catalog_router
 from app.modules.review.router import router as review_router
 from app.modules.sponsorship.router import admin_router as sponsorship_admin_router
@@ -211,6 +212,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     v1.include_router(support_admin_router)
     v1.include_router(help_public_router)
     v1.include_router(operations_router)
+    v1.include_router(partner_registry_router)
     v1.include_router(review_router)
     app.include_router(v1)
     # Probes stay outside the rate limit so orchestrators can always reach them.
