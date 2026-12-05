@@ -42,6 +42,13 @@ export default function IspRegisterPage() {
     const controller = new AbortController();
     listMyIspApplications(controller.signal)
       .then((items) => {
+        const inReview = items.find((item) =>
+          item.application_status === 'submitted' || item.application_status === 'under_review'
+        );
+        if (inReview) {
+          router.replace('/partner/verification');
+          return;
+        }
         const resumable = items.find((item) =>
           item.application_status === 'draft' || item.application_status === 'changes_required'
         );
@@ -56,7 +63,7 @@ export default function IspRegisterPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, []);
+  }, [router]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
