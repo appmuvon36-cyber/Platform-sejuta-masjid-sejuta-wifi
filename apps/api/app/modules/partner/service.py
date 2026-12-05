@@ -9,7 +9,7 @@ from psycopg import AsyncConnection
 from app.core.database import Row
 from app.core.errors import NotFound
 from app.modules.partner import repository
-from app.modules.partner.schemas import PartnerRegistryItem
+from app.modules.partner.schemas import PartnerDecisionResult, PartnerRegistryItem
 
 
 async def review_queue(
