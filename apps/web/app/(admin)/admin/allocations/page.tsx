@@ -3,7 +3,7 @@
 import { AdminShell } from '@/components/admin/AdminShell';
 import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { getProviderCandidates, listAllocationCampaigns, type AdminCampaignView, type ProviderCandidateView } from '@sejuta/api-client';
-import { AlertTriangle, CheckCircle2, RefreshCw, Router, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Router, ShieldAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 const BLOCKER_LABEL: Record<string, string> = {
