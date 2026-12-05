@@ -1,310 +1,145 @@
 'use client';
 
 import { IspShell } from '@/components/isp/IspShell';
-import { useApp } from '@/lib/store/AppContext';
-import type { IspAssignedLead } from '@sejuta/schemas';
-import { IspJobStatusBadge, IspLeadCoverageBadge } from '@sejuta/ui/StatusBadge';
-import { CheckCircle2, Circle, MapPin, Send, ShieldCheck, Star, X } from 'lucide-react';
+import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
+import {
+  acceptIspJob,
+  declineIspJob,
+  getMyIspJob,
+  scheduleIspJob,
+  setIspJobInProgress,
+  type IspJobView,
+} from '@sejuta/api-client';
+import { AlertCircle, CalendarClock, CheckCircle2, Clock, Loader2, MapPin, PlayCircle, XCircle } from 'lucide-react';
 import Link from 'next/link';
-import { use, useState } from 'react';
+import { use, useEffect, useState } from 'react';
+
+const STATUS: Record<IspJobView['status'], string> = {
+  assigned: 'Menunggu respons',
+  accepted: 'Diterima',
+  declined: 'Ditolak',
+  scheduled: 'Terjadwal',
+  in_progress: 'Dalam pengerjaan',
+  completion_submitted: 'Menunggu verifikasi',
+  returned: 'Perlu perbaikan',
+  verified: 'Terverifikasi',
+  cancelled: 'Dibatalkan',
+  expired: 'Kedaluwarsa',
+};
 
 export default function IspJobDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { ispJobs, ispPartners, ispSession, updateIspLeadCoverage } = useApp();
-  const job = ispJobs.find((j) => j.id === id) || ispJobs[0];
-  const activeIsp = ispPartners.find((p) => p.id === ispSession.ispId) || ispPartners[0];
+  const [job, setJob] = useState<IspJobView | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  const [reason, setReason] = useState('');
+  const [scheduledAt, setScheduledAt] = useState('');
 
-  const [tab, setTab] = useState<'DETAIL' | 'TARGET' | 'TIMELINE'>('DETAIL');
-  const [offerLead, setOfferLead] = useState<IspAssignedLead | null>(null);
-  const [selectedPkgName, setSelectedPkgName] = useState<string>(
-    activeIsp?.packages[0]?.name || 'Paket Standar Rumah 20 Mbps'
-  );
-  const [offerNote, setOfferNote] = useState('Pemasangan WiFi rumah berbayar & survei ODP dijadwalkan dalam 2x24 jam kerja setelah konfirmasi warga.');
+  const refresh = async () => {
+    setError(null);
+    try {
+      setJob(await getMyIspJob(id));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause : new Error('Detail penugasan tidak dapat dimuat.'));
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  if (!job) {
-    return (
-      <IspShell title="Detail Penugasan" showBack backHref="/partner/jobs">
-        <div className="rounded-2xl bg-white dark:bg-[#142646] p-6 text-center text-sm">
-          Data penugasan tidak ditemukan.
-        </div>
-      </IspShell>
-    );
-  }
+  useEffect(() => { void refresh(); }, [id]);
+
+  const runAction = async (action: () => Promise<IspJobView>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      setJob(await action());
+      setReason('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause : new Error('Tindakan penugasan gagal.'));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <IspShell title="Detail Penugasan" showBack backHref="/partner/jobs">
-      <div className="max-w-2xl mx-auto space-y-5">
-        <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] overflow-hidden shadow-xs">
-          <div className="relative h-44 sm:h-52">
-            <img
-              src={job.imageUrl}
-              alt={job.mosqueName}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
-            <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-white">
-              <div>
-                <h1 className="text-lg sm:text-xl font-extrabold">{job.mosqueName}</h1>
-                <p className="text-xs text-slate-200 inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-[#56B8E8]" />
-                  {job.city}, {job.province}
-                </p>
+      <div className="max-w-2xl mx-auto space-y-4">
+        {loading && !job ? <LoadingPanel label="Memuat detail penugasan..." /> : null}
+        {error ? <ApiErrorPanel error={error} onRetry={() => void refresh()} /> : null}
+        {job ? (
+          <>
+            <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-5 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h1 className="text-lg font-extrabold text-[#102F60] dark:text-white">{job.mosque_name}</h1>
+                  <p className="text-[11px] text-[#5B6474] dark:text-slate-400">ID pekerjaan {job.id}</p>
+                </div>
+                <span className="text-xs font-bold text-[#1769C2] dark:text-[#56B8E8]">{STATUS[job.status]}</span>
               </div>
-              <IspJobStatusBadge status={job.status} />
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-5 space-y-4">
-            {/* 3 Tabs: Detail | Target | Timeline (Screen 10) */}
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  { key: 'DETAIL', label: 'Detail' },
-                  { key: 'TARGET', label: `Target (${job.assignedLeads.length})` },
-                  { key: 'TIMELINE', label: 'Timeline' },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setTab(item.key)}
-                  className={`min-h-[42px] rounded-xl text-xs font-bold transition ${
-                    tab === item.key
-                      ? 'bg-[#102F60] text-white'
-                      : 'bg-[#F5F7FA] dark:bg-[#0F1F3A] border border-[#E2E8F0] dark:border-[#1E3A5F] text-[#5B6474] dark:text-slate-300'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-
-            {tab === 'DETAIL' && (
-              <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F] text-xs sm:text-sm">
-                <div className="py-3 flex justify-between gap-3">
-                  <span className="text-[#5B6474] dark:text-slate-400">Program</span>
-                  <span className="font-bold text-[#102F60] dark:text-white text-right">
-                    Sejuta Masjid, Sejuta WiFi
-                  </span>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] p-3">
+                  <p className="text-[10px] text-[#5B6474] dark:text-slate-400">Prioritas</p>
+                  <p className="font-extrabold">{job.priority}</p>
                 </div>
-                <div className="py-3 flex justify-between gap-3">
-                  <span className="text-[#5B6474] dark:text-slate-400">Target Minat</span>
-                  <span className="font-bold text-[#102F60] dark:text-white tabular-nums">
-                    {job.targetHouseholds} Rumah Tangga
-                  </span>
-                </div>
-                <div className="py-3 flex justify-between gap-3">
-                  <span className="text-[#5B6474] dark:text-slate-400">Periode Kampanye</span>
-                  <span className="font-bold text-[#102F60] dark:text-white tabular-nums text-right">
-                    {job.periodLabel}
-                  </span>
-                </div>
-                <div className="py-3 flex justify-between gap-3">
-                  <span className="text-[#5B6474] dark:text-slate-400">PIC Program</span>
-                  <span className="font-bold text-[#102F60] dark:text-white">{job.picProgram}</span>
-                </div>
-                <div className="py-3 flex justify-between gap-3">
-                  <span className="text-[#5B6474] dark:text-slate-400">Batas Waktu Respon</span>
-                  <span className="font-bold text-[#B45309] dark:text-amber-300 tabular-nums">
-                    {job.dueDate}
-                  </span>
-                </div>
-                <div className="py-3 space-y-1">
-                  <p className="text-[#5B6474] dark:text-slate-400">Ruang Lingkup Data (Masking)</p>
-                  <p className="font-semibold text-xs text-[#172033] dark:text-slate-200">
-                    {job.allowedFieldsScope}
-                  </p>
+                <div className="rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] p-3">
+                  <p className="text-[10px] text-[#5B6474] dark:text-slate-400">Jenis pekerjaan</p>
+                  <p className="font-extrabold">Instalasi WiFi Masjid</p>
                 </div>
               </div>
-            )}
+              <div className="space-y-2 text-xs">
+                <p className="flex items-center gap-2"><CalendarClock className="w-4 h-4 text-[#1769C2]" /> Jadwal: {job.scheduled_at ? new Date(job.scheduled_at).toLocaleString('id-ID') : 'Belum ditetapkan'}</p>
+                <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-[#1769C2]" /> Batas pekerjaan: {job.due_at ? new Date(job.due_at).toLocaleString('id-ID') : 'Tidak ditentukan'}</p>
+                <p className="flex items-center gap-2"><MapPin className="w-4 h-4 text-[#1769C2]" /> Akses penugasan berakhir: {new Date(job.access_expires_at).toLocaleString('id-ID')}</p>
+              </div>
+              <p className="rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/25 p-3 text-[11px] text-blue-800 dark:text-blue-200">
+                Detail ini hanya memuat informasi instalasi masjid. Data rumah tangga dan kontak pribadi tidak disertakan dalam proyeksi pekerjaan ini.
+              </p>
+            </section>
 
-            {tab === 'TARGET' && (
-              <div className="space-y-3">
-                <div className="rounded-xl bg-[#EBF5FB] dark:bg-[#0F1F3A] p-3 text-xs text-[#102F60] dark:text-slate-200 flex items-start gap-2">
-                  <ShieldCheck className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" />
-                  <span>
-                    Sesuai kebijakan privasi, nama warga di-masking &amp; ekspor massal dinonaktifkan. Cek kelayakan jaringan tiap rumah lalu kirim penawaran paket resmi.
-                  </span>
+            {job.status === 'assigned' ? (
+              <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 space-y-3">
+                <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Respons Penugasan</h2>
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold">Alasan penolakan (jika menolak)</span>
+                  <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={3} maxLength={1000} className="w-full rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] p-3 text-xs" />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={busy} onClick={() => void runAction(() => acceptIspJob(job.id))} className="min-h-[44px] px-4 rounded-xl bg-[#15803D] text-white text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50"><CheckCircle2 className="w-4 h-4" /> Terima Penugasan</button>
+                  <button type="button" disabled={busy || reason.trim().length < 5} onClick={() => void runAction(() => declineIspJob(job.id, reason.trim()))} className="min-h-[44px] px-4 rounded-xl bg-red-600 text-white text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50"><XCircle className="w-4 h-4" /> Tolak</button>
                 </div>
+              </section>
+            ) : null}
 
-                {job.assignedLeads.map((lead) => (
-                  <div
-                    key={lead.id}
-                    className="rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] p-3.5 space-y-2.5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="font-bold text-sm text-[#102F60] dark:text-white">{lead.maskedName}</p>
-                        <p className="text-xs text-[#5B6474] dark:text-slate-400">
-                          Kel. {lead.village}, Kec. {lead.district} • {lead.packagePreference}
-                        </p>
-                      </div>
-                      <IspLeadCoverageBadge coverage={lead.coverageResult} />
-                    </div>
+            {job.status === 'accepted' ? (
+              <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 space-y-3">
+                <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Jadwalkan Instalasi</h2>
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold">Tanggal dan waktu</span>
+                  <input type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3 text-xs" />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={busy || !scheduledAt} onClick={() => void runAction(() => scheduleIspJob(job.id, new Date(scheduledAt).toISOString()))} className="min-h-[44px] px-4 rounded-xl bg-[#1769C2] text-white text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50"><CalendarClock className="w-4 h-4" /> Simpan Jadwal</button>
+                  <button type="button" disabled={busy} onClick={() => void runAction(() => setIspJobInProgress(job.id))} className="min-h-[44px] px-4 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50"><PlayCircle className="w-4 h-4" /> Mulai Pengerjaan</button>
+                </div>
+              </section>
+            ) : null}
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <select
-                        value={lead.coverageResult}
-                        onChange={(e) =>
-                          updateIspLeadCoverage(
-                            job.id,
-                            lead.id,
-                            e.target.value as IspAssignedLead['coverageResult'],
-                            false
-                          )
-                        }
-                        className="flex-1 min-w-[160px] min-h-[38px] px-2.5 rounded-lg border border-[#E2E8F0] dark:border-[#1E3A5F] bg-white dark:bg-[#142646] text-xs font-semibold"
-                      >
-                        <option value="MENUNGGU">Belum Dicek</option>
-                        <option value="LAYAK_FIBER">Layak Fiber (FTTH)</option>
-                        <option value="COVERAGE_TERBATAS">Coverage Terbatas (FWA)</option>
-                        <option value="TIDAK_TERJANGKAU">Tidak Terjangkau</option>
-                      </select>
-                      <button
-                        type="button"
-                        disabled={lead.offerSent || lead.coverageResult === 'TIDAK_TERJANGKAU'}
-                        onClick={() => {
-                          setSelectedPkgName(
-                            activeIsp?.packages[0]?.name || lead.packagePreference || 'Paket Rumah 20 Mbps'
-                          );
-                          setOfferNote('Pemasangan WiFi rumah berbayar sesuai paket pilihan diproses di luar platform setelah konfirmasi warga.');
-                          setOfferLead(lead);
-                        }}
-                        className="min-h-[38px] px-3 rounded-lg bg-[#15803D] hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                        {lead.offerSent ? 'Penawaran Terkirim' : 'Kirim Penawaran'}
-                      </button>
-                    </div>
-                  </div>
-                ))}
+            {job.status === 'scheduled' || job.status === 'returned' ? (
+              <button type="button" disabled={busy} onClick={() => void runAction(() => setIspJobInProgress(job.id))} className="w-full min-h-[46px] rounded-xl bg-[#1769C2] text-white text-xs font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50"><PlayCircle className="w-4 h-4" /> Mulai Pengerjaan</button>
+            ) : null}
+
+            {job.status === 'in_progress' ? (
+              <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-900 p-4 flex items-start gap-2 text-xs text-amber-800 dark:text-amber-200">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                Pengiriman bukti instalasi dan penyelesaian akan dibuka setelah worker pemindaian bukti dan verifikasi platform terintegrasi.
               </div>
-            )}
-
-            {tab === 'TIMELINE' && (
-              <div className="space-y-3 py-1">
-                {job.timeline.map((step, idx) => (
-                  <div key={step.stage} className="flex items-start gap-3 relative">
-                    {idx < job.timeline.length - 1 && (
-                      <div
-                        className={`absolute left-[11px] top-7 bottom-[-14px] w-0.5 ${
-                          step.done ? 'bg-[#15803D]' : 'bg-[#E2E8F0] dark:bg-[#1E3A5F]'
-                        }`}
-                      />
-                    )}
-                    <div className="relative z-10 shrink-0 mt-0.5">
-                      {step.done ? (
-                        <CheckCircle2 className="w-6 h-6 text-[#15803D] bg-white dark:bg-[#142646] rounded-full" />
-                      ) : step.active ? (
-                        <div className="w-6 h-6 rounded-full bg-amber-100 border-2 border-[#F59E0B] flex items-center justify-center">
-                          <Star className="w-3 h-3 text-[#B45309] fill-[#F59E0B]" />
-                        </div>
-                      ) : (
-                        <Circle className="w-6 h-6 text-slate-300 dark:text-slate-600 bg-white dark:bg-[#142646] rounded-full" />
-                      )}
-                    </div>
-                    <div className="pb-1">
-                      <p className="text-xs font-bold text-[#102F60] dark:text-white">{step.label}</p>
-                      <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
-                        {step.timestamp || '-'}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <Link
-              href={`/partner/installations/${job.id}`}
-              className="w-full min-h-[48px] rounded-xl bg-[#102F60] hover:bg-[#133E82] text-white text-sm font-bold flex items-center justify-center"
-            >
-              Update Progress
-            </Link>
-          </div>
-        </section>
+            ) : null}
+          </>
+        ) : null}
+        {busy ? <p className="text-xs text-[#5B6474] inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Memproses perubahan status…</p> : null}
+        {!loading && !job && !error ? <Link href="/partner/jobs" className="text-xs text-[#1769C2]">Kembali ke daftar pekerjaan</Link> : null}
       </div>
-
-      {/* Modal Penawaran Paket Resmi ISP */}
-      {offerLead && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-5 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="font-bold text-base text-[#102F60] dark:text-white">
-                  Kirim Penawaran Paket Resmi
-                </h2>
-                <p className="text-xs text-[#5B6474] dark:text-slate-400">
-                  Target: {offerLead.maskedName} • Kel. {offerLead.village}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOfferLead(null)}
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold block">Pilih Paket Resmi ISP</label>
-              <select
-                value={selectedPkgName}
-                onChange={(e) => setSelectedPkgName(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-xs font-semibold"
-              >
-                {(activeIsp?.packages || []).map((pkg) => (
-                  <option key={pkg.id} value={`${pkg.name} (Rp ${pkg.monthlyPriceIdr.toLocaleString('id-ID')}/bln)`}>
-                    {pkg.name} — {pkg.speedMbps} Mbps (Rp {pkg.monthlyPriceIdr.toLocaleString('id-ID')}/bln)
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold block">Catatan Teknis &amp; Estimasi Pasang</label>
-              <textarea
-                rows={3}
-                value={offerNote}
-                onChange={(e) => setOfferNote(e.target.value)}
-                className="w-full p-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-xs"
-              />
-            </div>
-
-            <div className="rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 p-3 text-[11px] text-[#15803D] dark:text-emerald-300">
-              Pemasangan dan pembayaran internet rumah berbayar diproses di luar platform setelah warga dihubungi dan menyepakati paket resmi ISP.
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setOfferLead(null)}
-                className="w-1/3 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  updateIspLeadCoverage(
-                    job.id,
-                    offerLead.id,
-                    offerLead.coverageResult === 'MENUNGGU' ? 'LAYAK_FIBER' : offerLead.coverageResult,
-                    true,
-                    selectedPkgName
-                  );
-                  setOfferLead(null);
-                }}
-                className="flex-1 min-h-[44px] rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
-              >
-                <Send className="w-3.5 h-3.5" />
-                Kirim Penawaran Resmi
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </IspShell>
   );
 }
