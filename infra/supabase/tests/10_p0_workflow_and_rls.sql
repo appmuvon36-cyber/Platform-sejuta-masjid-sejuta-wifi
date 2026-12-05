@@ -796,6 +796,13 @@ select tests.ok(app.set_session_organization(tests.id('org_isp_context_a')),
                 'new ISP organization can be selected by its creator');
 reset role;
 
+-- Give both memberships the same canonical ISP admin capability so this test
+-- isolates organization context rather than applicant-vs-admin permissions.
+update app.organization_members
+   set role_id = (select id from app.roles where key = 'isp_admin')
+ where organization_id = tests.id('org_isp_context_a')
+   and profile_id = tests.id('isp_context_op');
+
 insert into app.organization_members (organization_id, profile_id, role_id, status, activated_at)
 values (tests.id('org_isp_probe'), tests.id('isp_context_op'),
         (select id from app.roles where key = 'isp_admin'), 'active', now());
