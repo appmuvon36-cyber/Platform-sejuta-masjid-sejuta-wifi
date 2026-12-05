@@ -367,7 +367,7 @@ async def start_isp_application_review(
             body={},
             model=PartnerDecisionResult,
             command=lambda: service.start_application_review(
-                conn, partner_id=application_id, actor_id=actor.profile_id
+                conn, partner_id=application_id
             ),
         )
         await record_success(
