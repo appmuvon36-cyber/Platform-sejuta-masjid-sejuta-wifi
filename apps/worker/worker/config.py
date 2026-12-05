@@ -37,16 +37,34 @@ class Settings:
             raise ValueError("SMSW_CLAMAV_HOST must be a hostname or IP address")
         if not database_url or not secret:
             raise ValueError("worker database and Storage credentials are required")
+        clamav_port = int(os.getenv("SMSW_CLAMAV_PORT", "3310"))
+        poll_seconds = float(os.getenv("SMSW_WORKER_POLL_SECONDS", "3"))
+        batch_size = int(os.getenv("SMSW_WORKER_BATCH_SIZE", "10"))
+        lease_seconds = int(os.getenv("SMSW_WORKER_LEASE_SECONDS", "180"))
+        max_document_bytes = int(os.getenv("SMSW_WORKER_MAX_DOCUMENT_BYTES", "20971520"))
+        worker_id = os.getenv("SMSW_WORKER_ID", "smsw-isp-document-scanner")
+        if not 1 <= clamav_port <= 65535:
+            raise ValueError("SMSW_CLAMAV_PORT is out of range")
+        if not 0.5 <= poll_seconds <= 60:
+            raise ValueError("SMSW_WORKER_POLL_SECONDS is out of range")
+        if not 1 <= batch_size <= 100:
+            raise ValueError("SMSW_WORKER_BATCH_SIZE is out of range")
+        if not 10 <= lease_seconds <= 1800:
+            raise ValueError("SMSW_WORKER_LEASE_SECONDS is out of range")
+        if not 1 <= max_document_bytes <= 20_971_520:
+            raise ValueError("SMSW_WORKER_MAX_DOCUMENT_BYTES is out of range")
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", worker_id):
+            raise ValueError("SMSW_WORKER_ID is invalid")
         return cls(
             database_url=database_url,
             supabase_url=supabase_url,
             supabase_secret_key=secret,
             clamav_host=clamav_host,
-            clamav_port=int(os.getenv("SMSW_CLAMAV_PORT", "3310")),
-            worker_id=os.getenv("SMSW_WORKER_ID", "smsw-isp-document-scanner")[:64],
+            clamav_port=clamav_port,
+            worker_id=worker_id,
             expected_login_role=os.getenv("SMSW_WORKER_LOGIN_ROLE", "smsw_worker"),
-            poll_seconds=float(os.getenv("SMSW_WORKER_POLL_SECONDS", "3")),
-            batch_size=int(os.getenv("SMSW_WORKER_BATCH_SIZE", "10")),
-            lease_seconds=int(os.getenv("SMSW_WORKER_LEASE_SECONDS", "180")),
-            max_document_bytes=int(os.getenv("SMSW_WORKER_MAX_DOCUMENT_BYTES", "20971520")),
+            poll_seconds=poll_seconds,
+            batch_size=batch_size,
+            lease_seconds=lease_seconds,
+            max_document_bytes=max_document_bytes,
         )
