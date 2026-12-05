@@ -1,12 +1,30 @@
--- Private ISP legal/compliance document bucket.
+-- Private ISP legal/compliance document buckets.
+-- New uploads enter quarantine and are promoted only after a successful malware scan.
 -- Provisioning only; no existing objects or application data are modified.
--- Access is exclusively through the FastAPI StorageClient using server credentials.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values (
-  'isp-documents',
-  'isp-documents',
-  false,
-  20971520,
-  array['application/pdf', 'image/jpeg', 'image/png']::text[]
-)
+values
+  ('isp-document-quarantine', 'isp-document-quarantine', false, 20971520,
+   array['application/pdf', 'image/jpeg', 'image/png']::text[]),
+  ('isp-documents', 'isp-documents', false, 20971520,
+   array['application/pdf', 'image/jpeg', 'image/png']::text[])
 on conflict (id) do nothing;
+
+-- The worker may read only ISP document metadata and may update only scan/storage
+-- bookkeeping. It cannot review documents or access other partner domains.
+grant select on partner.isp_partner_documents to worker_runtime;
+grant update (scan_status, storage_bucket, storage_object_path)
+  on partner.isp_partner_documents to worker_runtime;
+
+create policy isp_documents_worker_select
+  on partner.isp_partner_documents for select to worker_runtime
+  using (storage_bucket in ('isp-document-quarantine', 'isp-documents'));
+
+create policy isp_documents_worker_update
+  on partner.isp_partner_documents for update to worker_runtime
+  using (storage_bucket in ('isp-document-quarantine', 'isp-documents')
+         and scan_status = 'pending')
+  with check (storage_bucket = 'isp-documents'
+              and scan_status in ('clean', 'pending'));
+
+-- No direct Storage object access is granted to anon/authenticated. FastAPI and
+-- the dedicated worker use server-side credentials and short-lived signed URLs.
