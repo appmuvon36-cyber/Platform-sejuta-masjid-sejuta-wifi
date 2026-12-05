@@ -3,12 +3,22 @@
 from __future__ import annotations
 
 import hashlib
+import re
 
 import httpx
 
 
 class StorageNotFound(Exception):
     """The requested private object does not exist."""
+
+
+_SAFE_PATH = re.compile(r"^(quarantine|verified)/isp/[0-9a-f-]{36}/[0-9a-f-]{36}\\.(pdf|jpg|png)$")
+_ALLOWED_BUCKETS = {"isp-document-quarantine", "isp-documents"}
+
+
+def _validate_location(bucket: str, path: str) -> None:
+    if bucket not in _ALLOWED_BUCKETS or not _SAFE_PATH.fullmatch(path):
+        raise ValueError("UNSAFE_PRIVATE_STORAGE_LOCATION")
 
 
 class PrivateStorage:
@@ -18,6 +28,7 @@ class PrivateStorage:
         self.http = http
 
     async def download(self, bucket: str, path: str, max_bytes: int) -> bytes:
+        _validate_location(bucket, path)
         response = await self.http.get(
             f"{self.base_url}/object/{bucket}/{path}",
             headers=self.headers,
@@ -33,6 +44,8 @@ class PrivateStorage:
     async def copy(
         self, source_bucket: str, source: str, destination_bucket: str, destination: str
     ) -> None:
+        _validate_location(source_bucket, source)
+        _validate_location(destination_bucket, destination)
         response = await self.http.post(
             f"{self.base_url}/object/copy",
             json={
@@ -47,6 +60,7 @@ class PrivateStorage:
         response.raise_for_status()
 
     async def delete(self, bucket: str, path: str) -> None:
+        _validate_location(bucket, path)
         response = await self.http.delete(
             f"{self.base_url}/object/{bucket}/{path}",
             headers=self.headers,
