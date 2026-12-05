@@ -93,44 +93,6 @@ class StorageClient:
             logger.warning("storage delete rejected", extra={"status": response.status_code})
             raise UpstreamError()
 
-    async def download(self, bucket: str, path: str, *, max_bytes: int) -> bytes:
-        _check(bucket, path)
-        try:
-            async with self._http.stream(
-                "GET", f"{self._base}/object/{bucket}/{path}",
-                headers=self._headers(), timeout=60,
-            ) as response:
-                if response.status_code >= 300:
-                    raise UpstreamError()
-                chunks: list[bytes] = []
-                size = 0
-                async for chunk in response.aiter_bytes():
-                    size += len(chunk)
-                    if size > max_bytes:
-                        raise UpstreamError()
-                    chunks.append(chunk)
-                return b"".join(chunks)
-        except httpx.HTTPError as exc:
-            logger.warning("storage download failed", extra={"error_type": type(exc).__name__})
-            raise UpstreamError() from exc
-
-    async def move(self, bucket: str, source_path: str, destination_path: str) -> None:
-        _check(bucket, source_path)
-        _check(bucket, destination_path)
-        try:
-            response = await self._http.post(
-                f"{self._base}/object/move",
-                json={"bucketId": bucket, "sourceKey": source_path, "destinationKey": destination_path},
-                headers=self._headers(),
-                timeout=30,
-            )
-        except httpx.HTTPError as exc:
-            logger.warning("storage move failed", extra={"error_type": type(exc).__name__})
-            raise UpstreamError() from exc
-        if response.status_code >= 300:
-            logger.warning("storage move rejected", extra={"status": response.status_code})
-            raise UpstreamError()
-
     async def signed_url(self, bucket: str, path: str, expires_in: int = 120) -> SignedUrl:
         _check(bucket, path)
         try:
