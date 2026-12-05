@@ -1,142 +1,118 @@
 'use client';
 
 import { FinanceShell } from '@/components/finance/FinanceShell';
-import { formatIdr } from '@/lib/data/portalsSeed';
-import { useApp } from '@/lib/store/AppContext';
-import {
-  ArrowLeftRight,
-  BarChart3,
-  Eye,
-  EyeOff,
-  FileCheck2,
-  RefreshCw,
-  ShieldCheck,
-} from 'lucide-react';
+import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
+import { Stat, cardClass } from '@/components/portal/Controls';
+import { formatRupiah, formatRupiahShort } from '@/lib/api/labels';
+import { useResource } from '@/lib/api/useResource';
+import { getFinanceSummary } from '@sejuta/api-client';
+import { GroupedBarChart } from '@sejuta/ui/PortalCharts';
+import { ArrowLeftRight, BarChart3, ChevronRight, Eye, EyeOff, FileCheck2, FileSpreadsheet, RefreshCw, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import React, { useState } from 'react';
 
+const monthLabel = new Intl.DateTimeFormat('id-ID', { month: 'short', year: '2-digit' });
+
 export default function FinanceDashboardPage() {
-  const { financeTransactions, financePayouts } = useApp();
-  const [period, setPeriod] = useState('Oktober 2026');
+  const summary = useResource((signal) => getFinanceSummary(signal), []);
   const [masked, setMasked] = useState(false);
-
-  const extraInflows = financeTransactions
-    .filter((t) => t.kind === 'PENERIMAAN' && t.status !== 'Reversal')
-    .reduce((a, b) => a + b.amountIdr, 0);
-  const extraOutflows = financeTransactions
-    .filter((t) => t.kind === 'PENYALURAN' && t.status !== 'Reversal')
-    .reduce((a, b) => a + b.amountIdr, 0);
-
-  const totalPenerimaan = 1250000000 + extraInflows;
-  const totalPenyaluran = 279200000 + extraOutflows;
-  const saldoOperasional = Math.max(0, totalPenerimaan - totalPenyaluran);
+  const money = (v: string | undefined) => (masked ? 'Rp•••••••' : formatRupiah(v, summary.data?.currency));
+  const s = summary.data;
 
   return (
     <FinanceShell title="Finance Dashboard" showBack backHref="/">
-      <div className="space-y-5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-[#5B6474] dark:text-slate-300">Periode</span>
-          <select
-            value={period}
-            onChange={(e) => setPeriod(e.target.value)}
-            className="min-h-[40px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-white dark:bg-[#142646] text-xs font-bold"
-          >
-            <option value="Oktober 2026">Oktober 2026</option>
-            <option value="September 2026">September 2026</option>
-            <option value="Kuartal III 2026">Kuartal III 2026</option>
-          </select>
+      {summary.error ? (
+        <ApiErrorPanel error={summary.error} onRetry={summary.reload} />
+      ) : !s ? (
+        <LoadingPanel />
+      ) : (
+        <div className="space-y-5">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setMasked((m) => !m)}
+              className="min-h-[40px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-white dark:bg-[#142646] text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              {masked ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+              {masked ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Stat label="Total Penerimaan" value={money(s.inflow_total)} tone="green" />
+            <Stat label="Total Penyaluran" value={money(s.outflow_total)} />
+            <Stat label="Saldo Bersih" value={money(s.net_total)} tone={Number(s.net_total) < 0 ? 'red' : 'green'} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Stat label="Penerimaan Bulan Ini" value={money(s.inflow_month)} tone="green" />
+            <Stat label="Penyaluran Bulan Ini" value={money(s.outflow_month)} />
+          </div>
+
+          <section className={`${cardClass} space-y-3`}>
+            <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Arus Kas Bulanan</h2>
+            {s.monthly.length === 0 ? (
+              <p className="text-xs text-[#5B6474] dark:text-slate-300">Belum ada transaksi tercatat.</p>
+            ) : (
+              <GroupedBarChart
+                data={s.monthly.map((m) => ({ label: monthLabel.format(new Date(m.month)), primary: Number(m.inflow), secondary: Number(m.outflow) }))}
+                primaryLabel="Penerimaan"
+                secondaryLabel="Penyaluran"
+                primaryColor="#15803D"
+                secondaryColor="#1769C2"
+                formatValue={(v) => (masked ? '•••' : formatRupiahShort(v))}
+              />
+            )}
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Perlu Ditindaklanjuti</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {[
+                { href: '/finance/reconciliation', label: 'Transaksi belum direkonsiliasi', count: s.unreconciled_count, icon: RefreshCw },
+                { href: '/finance/audit', label: 'Koreksi ledger menunggu persetujuan', count: s.pending_adjustments, icon: ShieldCheck },
+                { href: '/finance/payouts', label: 'Settlement menunggu persetujuan', count: s.settlements_awaiting_approval, icon: FileCheck2 },
+                {
+                  href: '/finance/invoices',
+                  label: `Invoice belum dibayar (${masked ? '•••' : formatRupiah(s.outstanding_invoice_amount, s.currency)})`,
+                  count: s.outstanding_invoices,
+                  icon: FileSpreadsheet,
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link key={item.href} href={item.href} className={`${cardClass} flex items-center justify-between gap-3 hover:border-[#15803D]`}>
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span className="w-9 h-9 rounded-xl bg-[#EBF5FB] dark:bg-[#0F1F3A] text-[#1769C2] flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <span className="text-xs font-bold text-[#102F60] dark:text-white">{item.label}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <strong className={`tabular-nums ${item.count > 0 ? 'text-[#B45309]' : 'text-[#15803D]'}`}>{item.count}</strong>
+                      <ChevronRight className="w-4 h-4 text-[#5B6474]" />
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {[
+              { href: '/finance/inflows', label: 'Penerimaan', icon: ArrowLeftRight },
+              { href: '/finance/outflows', label: 'Penyaluran', icon: ArrowLeftRight },
+              { href: '/finance/reports', label: 'Laporan', icon: BarChart3 },
+            ].map((m) => {
+              const Icon = m.icon;
+              return (
+                <Link key={m.href} href={m.href} className={`${cardClass} flex items-center gap-2.5 hover:border-[#15803D]`}>
+                  <Icon className="w-4 h-4 text-[#1769C2]" />
+                  <span className="text-xs font-bold text-[#102F60] dark:text-white">{m.label}</span>
+                </Link>
+              );
+            })}
+          </div>
         </div>
-
-        {/* Emerald Balance Card (Screen 03) */}
-        <section className="rounded-3xl bg-gradient-to-r from-[#15803D] to-[#10B981] text-white p-5 sm:p-6 shadow-lg flex items-center justify-between gap-3">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-emerald-100">Saldo Operasional</p>
-            <p className="text-2xl sm:text-3xl font-extrabold tabular-nums">
-              {masked ? 'Rp ••••••••••' : formatIdr(saldoOperasional)}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setMasked((m) => !m)}
-            aria-label="Sembunyikan atau tampilkan saldo"
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center shrink-0"
-          >
-            {masked ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
-          </button>
-        </section>
-
-        {/* Penerimaan & Penyaluran Summary */}
-        <section className="grid grid-cols-2 gap-3">
-          <Link
-            href="/finance/inflows"
-            className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 space-y-1 hover:border-[#15803D]"
-          >
-            <p className="text-xs font-semibold text-[#5B6474] dark:text-slate-300">Penerimaan</p>
-            <p className="text-base sm:text-xl font-extrabold text-[#102F60] dark:text-white tabular-nums">
-              {masked ? 'Rp •••••••' : formatIdr(totalPenerimaan)}
-            </p>
-          </Link>
-          <Link
-            href="/finance/outflows"
-            className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 space-y-1 hover:border-[#15803D]"
-          >
-            <p className="text-xs font-semibold text-[#5B6474] dark:text-slate-300">Penyaluran</p>
-            <p className="text-base sm:text-xl font-extrabold text-[#102F60] dark:text-white tabular-nums">
-              {masked ? 'Rp •••••••' : formatIdr(totalPenyaluran)}
-            </p>
-          </Link>
-        </section>
-
-        {/* Realisasi Anggaran */}
-        <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 space-y-2.5">
-          <div className="flex items-center justify-between text-xs font-bold">
-            <span>Realisasi Anggaran</span>
-            <span className="text-[#15803D] dark:text-emerald-400 tabular-nums">62%</span>
-          </div>
-          <div className="h-3 rounded-full bg-[#E2E8F0] dark:bg-[#0F1F3A] overflow-hidden">
-            <div className="h-full rounded-full bg-[#15803D]" style={{ width: '62%' }} />
-          </div>
-        </section>
-
-        {/* 4 Quick Tiles (Screen 03) */}
-        <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { href: '/finance/inflows', label: 'Transaksi', sub: `${financeTransactions.length} entri ledger`, icon: ArrowLeftRight },
-            { href: '/finance/reconciliation', label: 'Rekonsiliasi', sub: 'Cocok 124 transaksi', icon: RefreshCw },
-            {
-              href: '/finance/payouts',
-              label: 'Payout',
-              sub: `${financePayouts.filter((p) => p.status === 'Menunggu').length} menunggu approval`,
-              icon: FileCheck2,
-            },
-            { href: '/finance/reports', label: 'Laporan', sub: 'Arus kas & PDF', icon: BarChart3 },
-          ].map((tile) => {
-            const Icon = tile.icon;
-            return (
-              <Link
-                key={tile.href}
-                href={tile.href}
-                className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 flex flex-col items-center text-center gap-2 hover:border-[#15803D] transition shadow-xs"
-              >
-                <div className="w-11 h-11 rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/50 text-[#15803D] flex items-center justify-center">
-                  <Icon className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-xs sm:text-sm font-bold text-[#102F60] dark:text-white">{tile.label}</p>
-                  <p className="text-[11px] text-[#5B6474] dark:text-slate-400">{tile.sub}</p>
-                </div>
-              </Link>
-            );
-          })}
-        </section>
-
-        <section className="rounded-2xl bg-[#EBF5FB] dark:bg-[#142646] border border-sky-200 dark:border-[#1E3A5F] p-3.5 flex items-start gap-2.5 text-xs">
-          <ShieldCheck className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" />
-          <p className="leading-relaxed">
-            <strong>Kepatuhan Ledger &amp; Dual-Approval:</strong> Seluruh transaksi bersifat append-only (koreksi dicatat melalui jurnal reversal) dan pencairan payout mitra wajib disetujui oleh pejabat berbeda setelah bukti aktivasi terverifikasi.
-          </p>
-        </section>
-      </div>
+      )}
     </FinanceShell>
   );
 }

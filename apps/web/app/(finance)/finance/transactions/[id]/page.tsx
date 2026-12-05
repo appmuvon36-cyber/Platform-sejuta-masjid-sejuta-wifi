@@ -1,147 +1,110 @@
 'use client';
 
 import { FinanceShell } from '@/components/finance/FinanceShell';
-import { formatIdr } from '@/lib/data/portalsSeed';
-import { useApp } from '@/lib/store/AppContext';
+import { JournalCard } from '@/components/finance/JournalCard';
+import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
+import { Badge, Field, FormError, cardClass, dangerButton, inputClass, textareaClass } from '@/components/portal/Controls';
+import { formatDate, formatDateTime, formatRupiah, todayIso } from '@/lib/api/labels';
+import { CATEGORY_LABELS, COUNTERPARTY_LABELS, METHOD_LABELS, TRANSACTION_STATUS } from '@/lib/api/financeLabels';
+import { useAction } from '@/lib/api/useAction';
+import { useResource } from '@/lib/api/useResource';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { getTransaction, newIdempotencyKey, requestLedgerAdjustment } from '@sejuta/api-client';
 import { ModalCard } from '@sejuta/ui/ModalCard';
-import { Building2, CheckCircle2, Download, RotateCcw } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import React, { useState } from 'react';
 
 export default function FinanceTransactionDetailPage() {
-  const { id } = useParams<{ id: string }>();
-  const { financeTransactions, reverseFinanceTransaction, showToast } = useApp();
-  const trx = financeTransactions.find((t) => t.id === id) || financeTransactions[0];
-
-  const [revOpen, setRevOpen] = useState(false);
+  const params = useParams<{ id: string }>();
+  const { me } = useAuth();
+  const canRequest = (me?.capabilities ?? []).includes('finance.ledger_adjustment.request');
+  const detail = useResource((signal) => getTransaction(params.id, signal), [params.id]);
+  const [reverseOpen, setReverseOpen] = useState(false);
   const [reason, setReason] = useState('');
+  const [evidence, setEvidence] = useState('');
+  const [postingDate, setPostingDate] = useState(todayIso());
+  const [key] = useState(newIdempotencyKey);
+  const action = useAction();
 
-  const handlePrintPdf = () => {
-    showToast(`Menyiapkan bukti transaksi ${trx.referenceCode} (PDF)...`);
-    if (typeof window !== 'undefined') window.print();
-  };
-
-  const handleReverse = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!reason.trim()) {
-      showToast('Alasan jurnal koreksi/reversal wajib diisi.');
-      return;
-    }
-    reverseFinanceTransaction(trx.id, reason.trim());
-    setReason('');
-    setRevOpen(false);
-  };
-
+  const t = detail.data?.transaction;
   return (
-    <FinanceShell
-      title="Detail Transaksi"
-      showBack
-      backHref={trx.kind === 'PENERIMAAN' ? '/finance/inflows' : '/finance/outflows'}
-    >
-      <div className="space-y-4">
-        <div className="rounded-3xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-5 space-y-4 shadow-xs">
-          <div className="text-center space-y-2 pb-2 border-b border-[#E2E8F0] dark:border-[#1E3A5F]">
-            <span
-              className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${
-                trx.kind === 'PENERIMAAN'
-                  ? 'bg-emerald-50 text-[#15803D] dark:bg-emerald-950/60 dark:text-emerald-300'
-                  : 'bg-sky-50 text-[#1769C2] dark:bg-sky-950/60 dark:text-sky-300'
-              }`}
-            >
-              {trx.kind === 'PENERIMAAN' ? 'Penerimaan' : 'Penyaluran'}
-            </span>
-            <p className="text-3xl font-extrabold text-[#102F60] dark:text-white tabular-nums">
-              {formatIdr(trx.amountIdr)}
+    <FinanceShell title="Detail Transaksi" showBack backHref={t?.direction === 'outflow' ? '/finance/outflows' : '/finance/inflows'}>
+      {detail.error ? (
+        <ApiErrorPanel error={detail.error} onRetry={detail.reload} />
+      ) : !detail.data || !t ? (
+        <LoadingPanel />
+      ) : (
+        <div className="space-y-4 text-xs">
+          <section className={`${cardClass} space-y-3`}>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-mono text-[11px] text-[#5B6474] dark:text-slate-400">{t.reference_number}</span>
+              <Badge tone={TRANSACTION_STATUS[t.status].tone}>{TRANSACTION_STATUS[t.status].label}</Badge>
+              <Badge tone={t.direction === 'inflow' ? 'green' : 'blue'}>{t.direction === 'inflow' ? 'Penerimaan' : 'Penyaluran'}</Badge>
+            </div>
+            <p className={`text-2xl font-extrabold tabular-nums ${t.direction === 'inflow' ? 'text-[#15803D]' : 'text-[#102F60] dark:text-white'}`}>
+              {formatRupiah(t.amount, t.currency)}
             </p>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-[#F5F7FA] dark:bg-[#0F1F3A] flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-[#15803D] flex items-center justify-center shrink-0">
-              <Building2 className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-extrabold text-[#102F60] dark:text-white truncate">
-                {trx.partyName}
-              </p>
-              <p className="text-xs text-[#5B6474] dark:text-slate-300 truncate">{trx.description}</p>
-            </div>
-          </div>
-
-          <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F] text-xs">
-            <div className="py-3 flex justify-between gap-4">
-              <span className="text-[#5B6474] dark:text-slate-400">Tanggal</span>
-              <span className="font-bold text-right">{trx.timestamp}</span>
-            </div>
-            <div className="py-3 flex justify-between gap-4">
-              <span className="text-[#5B6474] dark:text-slate-400">Metode</span>
-              <span className="font-bold text-right">{trx.method}</span>
-            </div>
-            <div className="py-3 flex justify-between gap-4">
-              <span className="text-[#5B6474] dark:text-slate-400">Rekening Tujuan</span>
-              <span className="font-bold text-right">{trx.destinationAccount}</span>
-            </div>
-            <div className="py-3 flex justify-between gap-4">
-              <span className="text-[#5B6474] dark:text-slate-400">Referensi</span>
-              <span className="font-bold font-mono text-right">{trx.referenceCode}</span>
-            </div>
-            <div className="py-3 flex justify-between gap-4 items-center">
-              <span className="text-[#5B6474] dark:text-slate-400">Status</span>
-              <span className="inline-flex items-center gap-1.5 font-extrabold text-[#15803D]">
-                <CheckCircle2 className="w-4 h-4" />
-                {trx.status}
-              </span>
-            </div>
-          </div>
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+              {[
+                ['Pihak', `${t.counterparty_name} (${COUNTERPARTY_LABELS[t.counterparty_type]})`],
+                ['Kategori', CATEGORY_LABELS[t.category]],
+                ['Tanggal transaksi', formatDate(t.occurred_on)],
+                ['Metode', METHOD_LABELS[t.payment_method]],
+                ['Akun debit', t.debit_account_name],
+                ['Akun kredit', t.credit_account_name],
+                ['Referensi bank / VA', t.external_reference ?? '-'],
+                ['Perjanjian sponsor', t.agreement_number ?? '-'],
+                ['Dicatat oleh', `${t.recorded_by_name ?? '-'} • ${formatDateTime(t.created_at)}`],
+                ['Rekonsiliasi', t.reconciled_at ? `${t.reconciliation_reference ?? ''} • ${formatDateTime(t.reconciled_at)}` : 'Belum'],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-[11px] text-[#5B6474] dark:text-slate-400">{label}</dt>
+                  <dd className="font-semibold text-[#102F60] dark:text-white break-words">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p>{t.description}</p>
+            {t.reconciliation_note && <p className="italic">Catatan rekonsiliasi: {t.reconciliation_note}</p>}
+            {t.reversed_at && <p className="text-[#B45309]">Transaksi dibalik pada {formatDateTime(t.reversed_at)}.</p>}
+            {canRequest && t.status !== 'reversed' && (
+              <button type="button" onClick={() => setReverseOpen(true)} className={dangerButton}>
+                Ajukan Pembalikan
+              </button>
+            )}
+          </section>
+          <section className="space-y-2">
+            <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Jurnal Ledger</h2>
+            {detail.data.journal ? <JournalCard journal={detail.data.journal} /> : <p className="text-[#5B6474]">Jurnal belum tersedia.</p>}
+          </section>
         </div>
-
-        <button
-          type="button"
-          onClick={handlePrintPdf}
-          className="w-full min-h-[48px] rounded-xl bg-[#102F60] hover:bg-[#133E82] text-white font-bold text-sm inline-flex items-center justify-center gap-2"
+      )}
+      <ModalCard open={reverseOpen} onClose={() => setReverseOpen(false)} title="Ajukan Pembalikan Transaksi" subtitle="Ledger bersifat append-only: pembalikan memposting jurnal lawan setelah disetujui petugas lain.">
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void action.run(
+              () =>
+                requestLedgerAdjustment(
+                  { adjustment_type: 'reversal', transaction_id: params.id, posting_date: postingDate, reason: reason.trim(), evidence_reference: evidence.trim(), currency: t?.currency ?? 'IDR', lines: [] },
+                  key,
+                ),
+              'Permintaan pembalikan diajukan dan menunggu persetujuan.',
+              () => setReverseOpen(false),
+            );
+          }}
         >
-          <Download className="w-4 h-4" />
-          Unduh Bukti (PDF)
-        </button>
-
-        {trx.status !== 'Reversal' && (
-          <button
-            type="button"
-            onClick={() => setRevOpen(true)}
-            className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-white dark:bg-[#142646] text-xs font-bold text-[#102F60] dark:text-white inline-flex items-center justify-center gap-2 hover:border-[#B45309]"
-          >
-            <RotateCcw className="w-4 h-4 text-[#B45309]" />
-            Catat Koreksi / Reversal (Append-Only Ledger)
-          </button>
-        )}
-      </div>
-
-      <ModalCard
-        open={revOpen}
-        onClose={() => setRevOpen(false)}
-        title="Catat Jurnal Koreksi (Reversal)"
-        subtitle={`Referensi asli ${trx.referenceCode} tidak akan dihapus`}
-      >
-        <form onSubmit={handleReverse} className="space-y-3 text-xs">
-          <p className="text-[#5B6474] dark:text-slate-300 leading-relaxed">
-            Sesuai kebijakan audit keuangan, entri buku besar bersifat append-only. Sistem akan menambahkan jurnal penyeimbang baru bernomor <strong>REV-{trx.referenceCode}</strong>.
-          </p>
-          <div>
-            <label className="block font-bold mb-1">Alasan Koreksi *</label>
-            <textarea
-              rows={3}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Contoh: Koreksi kode alokasi program CSR..."
-              className="w-full p-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A]"
-              required
-            />
-          </div>
-          <button
-            type="submit"
-            className="w-full min-h-[44px] rounded-xl bg-[#B45309] text-white font-bold text-sm"
-          >
-            Simpan Jurnal Reversal
-          </button>
+          <Field label="Tanggal posting" htmlFor="rev-date">
+            <input id="rev-date" type="date" required value={postingDate} onChange={(e) => setPostingDate(e.target.value)} className={inputClass} />
+          </Field>
+          <Field label="Alasan (min. 10 karakter)" htmlFor="rev-reason">
+            <textarea id="rev-reason" rows={3} required minLength={10} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} className={textareaClass} />
+          </Field>
+          <Field label="Referensi bukti" htmlFor="rev-evidence" hint="Nomor memo, surat, atau mutasi bank yang mendasari.">
+            <input id="rev-evidence" required minLength={3} maxLength={200} value={evidence} onChange={(e) => setEvidence(e.target.value)} className={inputClass} />
+          </Field>
+          <FormError message={action.error} />
+          <button type="submit" disabled={action.busy} className={`${dangerButton} w-full`}>Ajukan</button>
         </form>
       </ModalCard>
     </FinanceShell>

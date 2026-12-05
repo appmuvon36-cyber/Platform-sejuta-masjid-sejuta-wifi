@@ -67,7 +67,7 @@ export function derivePortalSessions(me: MeView | null) {
       email: finance.email,
       roleLabel: finance.role,
     },
-    supportSession: { loggedIn: support.loggedIn, userName: support.name, unitLabel: support.role },
+    supportSession: { loggedIn: support.loggedIn, userName: support.name, unitLabel: support.role || 'Pengguna Platform' },
     adminSession: {
       loggedIn: admin.loggedIn,
       adminName: admin.name,

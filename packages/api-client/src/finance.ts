@@ -117,6 +117,10 @@ export function createInvoice(body: InvoiceInput): Promise<InvoiceView> {
   return apiRequest(`${BASE}/invoices`, { method: 'POST', body });
 }
 
+export function updateInvoice(invoiceId: string, body: InvoiceInput): Promise<InvoiceView> {
+  return apiRequest(`${BASE}/invoices/${id(invoiceId)}`, { method: 'PUT', body });
+}
+
 export function issueInvoice(invoiceId: string): Promise<InvoiceView> {
   return apiRequest(`${BASE}/invoices/${id(invoiceId)}/issue`, { method: 'POST' });
 }

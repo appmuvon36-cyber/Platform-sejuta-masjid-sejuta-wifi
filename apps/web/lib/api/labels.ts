@@ -119,3 +119,13 @@ export function parseRupiahInput(text: string): string {
   const [whole, cents = ''] = cleaned.split(',');
   return cents ? `${whole}.${cents.slice(0, 2)}` : whole;
 }
+
+/** Compact rupiah for chart axes: 1,2 M / 350 jt / 12 rb. */
+export function formatRupiahShort(value: number): string {
+  const abs = Math.abs(value);
+  if (abs >= 1e12) return `${(value / 1e12).toLocaleString('id-ID', { maximumFractionDigits: 1 })} T`;
+  if (abs >= 1e9) return `${(value / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 })} M`;
+  if (abs >= 1e6) return `${(value / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`;
+  if (abs >= 1e3) return `${(value / 1e3).toLocaleString('id-ID', { maximumFractionDigits: 0 })} rb`;
+  return value.toLocaleString('id-ID');
+}

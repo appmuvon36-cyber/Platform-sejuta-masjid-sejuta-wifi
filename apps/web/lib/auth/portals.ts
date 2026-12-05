@@ -14,6 +14,8 @@ interface PortalRule {
   platformRoles: readonly string[];
   organizationType?: 'mosque' | 'isp' | 'sponsor';
   organizationRoles?: readonly string[];
+  /** Open to every active account; `platformRoles` then only unlock operator tools. */
+  anyAccount?: boolean;
 }
 
 export const PORTALS: Record<PortalKey, PortalRule> = {
@@ -44,7 +46,7 @@ export const PORTALS: Record<PortalKey, PortalRule> = {
     label: 'Keuangan',
     loginPath: '/finance/login',
     homePath: '/finance/dashboard',
-    platformRoles: ['finance_operator', 'finance_approver'],
+    platformRoles: ['finance_operator', 'finance_approver', 'auditor'],
   },
   geo: {
     label: 'Geo & Jaringan',
@@ -57,6 +59,7 @@ export const PORTALS: Record<PortalKey, PortalRule> = {
     loginPath: '/support/login',
     homePath: '/support/dashboard',
     platformRoles: ['support_operator'],
+    anyAccount: true,
   },
   mosque: {
     label: 'Pengelolaan Masjid',
@@ -80,7 +83,7 @@ export const PORTALS: Record<PortalKey, PortalRule> = {
     homePath: '/sponsor/dashboard',
     platformRoles: [],
     organizationType: 'sponsor',
-    organizationRoles: ['sponsor_admin', 'sponsorship_operator'],
+    organizationRoles: ['sponsor_admin'],
   },
 };
 
@@ -142,9 +145,8 @@ export function portalAccess(me: MeView | null, key: PortalKey): PortalAccess {
       : denied;
   }
   const assignment = me.role_assignments.find((a) => rule.platformRoles.includes(a.role));
-  return assignment
-    ? { allowed: true, organizationId: null, organizationName: null, role: assignment.role }
-    : denied;
+  if (assignment) return { allowed: true, organizationId: null, organizationName: null, role: assignment.role };
+  return rule.anyAccount ? { allowed: true, organizationId: null, organizationName: null, role: null } : denied;
 }
 
 /** True when the account holds a privileged role whose second factor is not yet verified. */
