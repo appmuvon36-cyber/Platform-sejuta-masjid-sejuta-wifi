@@ -366,6 +366,16 @@ Never include other households, unrelated campaign submissions, internal privacy
 
 ---
 
+### 7.2 Candidate eligibility evidence and fail-closed selection
+
+The current candidate read endpoint joins real, currently verified ISP coverage with approved/active partners, platform-verified available packages, and active contracts. It does not calculate a weighted score from unverified or free-text fields.
+
+The existing schema has no structured numeric installation capacity, no measured SLA performance history, and no conflict-of-interest attestation/decision record. Therefore the API marks each candidate as not selectable and returns explicit blockers for these missing evidence categories. A contract SLA reference alone is not an SLA performance measure. No provider-selection or assignment command may bypass these blockers or infer eligibility from a free-text capacity note.
+
+The platform must add and govern these missing evidence sources before enabling automated ranking or assignment. Household leads are excluded from this flow under ADR 0003; the initial assignment type is mosque service only.
+
+---
+
 ## 8. Installation, service lifecycle and free WiFi activation
 
 | Method | Endpoint | Purpose | Access |
