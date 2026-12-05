@@ -9,7 +9,7 @@ from psycopg import AsyncConnection
 from app.core.database import Row
 from app.core.errors import Conflict, NotFound
 from app.modules.partner import repository
-from app.modules.partner.schemas import PartnerApplicationCreate, PartnerApplicationReceipt, PartnerDecisionResult, PartnerDocumentView, PartnerRegistryItem, ProviderCandidateView
+from app.modules.partner.schemas import PartnerApplicationCreate, PartnerApplicationReceipt, PartnerDecisionResult, PartnerDocumentView, PartnerRegistryItem, ProviderCandidateView, IspJobView
 
 
 async def review_queue(
@@ -200,3 +200,52 @@ async def provider_candidates(
             )
         )
     return result
+
+
+
+async def isp_jobs(
+    conn: AsyncConnection[Row], *, limit: int = 100
+) -> list[IspJobView]:
+    rows = await repository.list_isp_jobs(conn, limit=limit)
+    return [IspJobView.model_validate(row) for row in rows]
+
+
+async def isp_job(
+    conn: AsyncConnection[Row], job_id: uuid.UUID
+) -> IspJobView:
+    row = await repository.get_isp_job(conn, job_id)
+    if row is None:
+        raise NotFound()
+    return IspJobView.model_validate(row)
+
+
+async def change_isp_job(
+    conn: AsyncConnection[Row],
+    *,
+    job_id: uuid.UUID,
+    target_status: str,
+    reason_code: str,
+    scheduled_at: object | None = None,
+) -> IspJobView:
+    job = await repository.lock_isp_job(conn, job_id)
+    if job is None:
+        raise NotFound()
+    allowed_from = {
+        "accepted": {"assigned"},
+        "declined": {"assigned"},
+        "scheduled": {"accepted"},
+        "in_progress": {"accepted", "scheduled"},
+    }
+    if job["status"] not in allowed_from.get(target_status, set()):
+        raise Conflict(
+            "The requested job transition is not allowed from its current status.",
+            code="INVALID_STATE_TRANSITION",
+        )
+    row = await repository.update_isp_job(
+        conn,
+        job_id=job_id,
+        status=target_status,
+        reason_code=reason_code,
+        scheduled_at=scheduled_at,
+    )
+    return IspJobView.model_validate(row)
