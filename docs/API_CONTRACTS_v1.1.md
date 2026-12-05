@@ -376,6 +376,12 @@ The platform must add and govern these missing evidence sources before enabling 
 
 ---
 
+### 7.3 Initial assigned ISP job API scope
+
+The initial ISP job portal exposes only `mosque_installation` jobs belonging to the actor's active operational ISP organization, while the assignment and job access windows are valid. The projection contains mosque installation metadata only; it does not expose household leads, household contact details, address data, or another ISP's jobs.
+
+Implemented execution transitions are accept, decline, schedule, and start work. Database transition guards remain authoritative and all commands are idempotent. Completion submission and evidence review remain blocked until the private evidence storage and malware-scanning worker lifecycle is operational; the API must not mark completion from an unscanned upload.
+
 ## 8. Installation, service lifecycle and free WiFi activation
 
 | Method | Endpoint | Purpose | Access |
