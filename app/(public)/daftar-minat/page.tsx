@@ -113,15 +113,15 @@ function DaftarMinatFormContent() {
             Daftar Minat Internet Rumah
           </h1>
           <p className="text-xs sm:text-sm text-[#5B6474] dark:text-slate-300">
-            Sampaikan minat pemasangan internet rumah di sekitar masjid pilihan Anda. Gratis dan tanpa kewajiban berlangganan.
+            Sampaikan minat berlangganan internet rumah berbayar di sekitar masjid pilihan Anda. Tidak ada transaksi di platform web ini—setelah mendaftar, Anda akan dihubungi tim Super Admin untuk proses pemasangan WiFi berbayar di luar platform guna mendukung masjid menerima Free WiFi.
           </p>
         </div>
 
-        {/* Informasi program tanpa biaya */}
+        {/* Informasi skema gotong royong */}
         <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-4 flex items-start gap-3 text-xs text-amber-950 dark:text-amber-200">
           <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
           <div>
-            <strong>Formulir Minat Bukan Pembelian &amp; Bukan Donasi:</strong> Kami hanya mengumpulkan data minimum yang diperlukan (tanpa KTP/KK). Anda akan menerima rincian paket &amp; harga resmi ISP sebelum menyetujui kontrak pemasangan.
+            <strong>Skema Gotong Royong (Tanpa Transaksi di Platform Web):</strong> Kami hanya mengumpulkan data minimum formulir keminatan (tanpa KTP/KK). Layanan internet rumah untuk warga bersifat <strong>berbayar sesuai paket langganan yang dipilih</strong>; setelah formulir dikirim, tim Super Admin akan menghubungi Anda untuk proses pemasangan WiFi berbayar di luar platform agar masjid memperoleh Free WiFi.
           </div>
         </div>
 
@@ -308,7 +308,7 @@ function DaftarMinatFormContent() {
                 className="mt-0.5 w-4 h-4 accent-[#15803D] shrink-0"
               />
               <span>
-                <strong>(Wajib)</strong> Saya telah membaca Pemberitahuan Privasi Program Sejuta Masjid, Sejuta WiFi dan memahami bahwa formulir minat ini gratis serta bukan kontrak pembelian.
+                <strong>(Wajib)</strong> Saya telah membaca Pemberitahuan Privasi Program Sejuta Masjid, Sejuta WiFi serta memahami bahwa di platform ini tidak ada transaksi pembayaran dan saya bersedia dihubungi oleh Super Admin untuk proses pemasangan internet rumah berbayar di luar platform sesuai paket pilihan.
               </span>
             </label>
 

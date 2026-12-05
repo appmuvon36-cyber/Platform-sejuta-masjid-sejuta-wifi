@@ -1,6 +1,14 @@
 'use client';
 
-import type { CampaignStatus, InterestStatus, MosqueVerificationStatus, WifiServiceStatus } from '@/packages/schemas';
+import type {
+  CampaignStatus,
+  InterestStatus,
+  IspAssignedLead,
+  IspJobStatus,
+  IspVerificationStatus,
+  MosqueVerificationStatus,
+  WifiServiceStatus,
+} from '@/packages/schemas';
 import { AlertCircle, CheckCircle2, Clock, ShieldCheck, Wifi, XCircle } from 'lucide-react';
 
 type BadgeTone = 'emerald' | 'blue' | 'amber' | 'red' | 'slate';
@@ -100,6 +108,62 @@ export function WifiServiceStatusBadge({ status }: { status: WifiServiceStatus }
   return (
     <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-md border ${TONE_CLASSES[cfg.tone]}`}>
       <Wifi className="w-3.5 h-3.5" />
+      {cfg.label}
+    </span>
+  );
+}
+
+export function IspVerificationBadge({ status }: { status: IspVerificationStatus }) {
+  const map: Record<IspVerificationStatus, { label: string; tone: BadgeTone }> = {
+    DRAFT: { label: 'Draf Pendaftaran', tone: 'slate' },
+    UNDER_REVIEW: { label: 'Menunggu Verifikasi (3x24 Jam)', tone: 'amber' },
+    APPROVED: { label: 'Mitra ISP Terverifikasi', tone: 'emerald' },
+    CHANGES_REQUIRED: { label: 'Perlu Perbaikan Dokumen', tone: 'amber' },
+    REJECTED: { label: 'Pendaftaran Ditolak', tone: 'red' },
+    SUSPENDED: { label: 'Ditangguhkan', tone: 'red' },
+  };
+  const cfg = map[status] ?? { label: status, tone: 'slate' as BadgeTone };
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-md border ${TONE_CLASSES[cfg.tone]}`}>
+      <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+      {cfg.label}
+    </span>
+  );
+}
+
+export function IspJobStatusBadge({ status }: { status: IspJobStatus }) {
+  const map: Record<IspJobStatus, { label: string; tone: BadgeTone }> = {
+    BARU: { label: 'Baru', tone: 'amber' },
+    BERJALAN: { label: 'Berjalan', tone: 'emerald' },
+    SELESAI: { label: 'Selesai', tone: 'blue' },
+  };
+  const cfg = map[status];
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-md border ${TONE_CLASSES[cfg.tone]}`}>
+      {status === 'SELESAI' ? (
+        <CheckCircle2 className="w-3.5 h-3.5" />
+      ) : (
+        <Clock className="w-3.5 h-3.5" />
+      )}
+      {cfg.label}
+    </span>
+  );
+}
+
+export function IspLeadCoverageBadge({
+  coverage,
+}: {
+  coverage: IspAssignedLead['coverageResult'];
+}) {
+  const map: Record<IspAssignedLead['coverageResult'], { label: string; tone: BadgeTone }> = {
+    MENUNGGU: { label: 'Belum Dicek', tone: 'amber' },
+    LAYAK_FIBER: { label: 'Layak Fiber', tone: 'emerald' },
+    COVERAGE_TERBATAS: { label: 'Coverage Terbatas', tone: 'blue' },
+    TIDAK_TERJANGKAU: { label: 'Tidak Terjangkau', tone: 'red' },
+  };
+  const cfg = map[coverage];
+  return (
+    <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md border ${TONE_CLASSES[cfg.tone]}`}>
       {cfg.label}
     </span>
   );

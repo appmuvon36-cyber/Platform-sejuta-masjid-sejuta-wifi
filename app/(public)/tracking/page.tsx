@@ -116,7 +116,7 @@ function TrackingContent() {
             Tracking Status Minat
           </h1>
           <p className="text-xs sm:text-sm text-[#5B6474] dark:text-slate-300">
-            Pantau perkembangan minat internet rumah Anda, tinjau penawaran paket ISP resmi, atau tarik persetujuan privasi kapan saja.
+            Pantau perkembangan minat berlangganan internet rumah berbayar Anda, tinjau rincian paket ISP resmi, atau tarik persetujuan privasi kapan saja.
           </p>
         </div>
 
@@ -274,8 +274,8 @@ function TrackingContent() {
                 <span className="font-extrabold text-[#15803D] dark:text-emerald-400 tabular-nums">{offerPrice}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#5B6474] dark:text-slate-400">Biaya Instalasi</span>
-                <span className="font-bold text-[#172033] dark:text-white">Gratis (Promo Wilayah Kampanye)</span>
+                <span className="text-[#5B6474] dark:text-slate-400">Biaya Instalasi &amp; Pembayaran</span>
+                <span className="font-bold text-[#172033] dark:text-white text-right">Sesuai Paket ISP (Di Luar Platform)</span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-[#5B6474] dark:text-slate-400">Status Persetujuan Anda</span>
@@ -292,7 +292,7 @@ function TrackingContent() {
             <div className="rounded-xl bg-sky-50 dark:bg-[#0F1F3A] border border-sky-200 dark:border-[#1E3A5F] p-3 flex items-start gap-2 text-xs text-[#172033] dark:text-slate-200">
               <ShieldCheck className="w-4 h-4 text-[#1769C2] shrink-0 mt-0.5" />
               <span>
-                Anda berhak menerima atau menolak penawaran paket ini secara transparan tanpa kewajiban maupun penalti apa pun sebelum kontrak resmi ISP ditandatangani.
+                Seluruh transaksi langganan dan pemasangan WiFi rumah berbayar diproses di luar platform ini setelah Anda dihubungi tim Super Admin dan mitra ISP resmi sesuai paket pilihan Anda.
               </span>
             </div>
 

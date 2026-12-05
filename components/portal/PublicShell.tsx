@@ -6,20 +6,28 @@ import { PWAInstallButton } from '@/packages/ui/PWAInstallButton';
 import {
   ArrowLeft,
   Bell,
+  BookOpen,
   Building2,
   Compass,
   FileCheck2,
+  Handshake,
+  Headphones,
   HelpCircle,
   Home,
   Info,
+  Map as MapIcon,
+  Megaphone,
   Menu,
   Moon,
   Newspaper,
+  Router,
   Search,
   Send,
   Settings,
+  ShieldCheck,
   Sun,
   User,
+  Wallet,
   Wifi,
   X,
 } from 'lucide-react';
@@ -57,8 +65,8 @@ export function PublicShell({
     { href: '/direktori', label: 'Direktori Masjid' },
     { href: '/peta', label: 'Peta' },
     { href: '/kampanye', label: 'Kampanye' },
+    { href: '/artikel', label: 'Artikel' },
     { href: '/program', label: 'Program' },
-    { href: '/informasi', label: 'Info' },
     { href: '/tracking', label: 'Lacak Status' },
   ];
 
@@ -159,11 +167,19 @@ export function PublicShell({
               <strong className="text-[#102F60] dark:text-white">Sejuta Masjid, Sejuta WiFi</strong> — Dari Umat, Untuk Umat. Platform bukan donasi uang dan bukan ISP.
             </span>
           </div>
-          <div className="flex items-center gap-4 font-semibold">
+          <div className="flex flex-wrap items-center gap-4 font-semibold">
+            <Link href="/artikel" className="hover:underline text-[#15803D] dark:text-emerald-400">Artikel (20)</Link>
             <Link href="/cara-kerja" className="hover:underline">Cara Kerja</Link>
             <Link href="/faq" className="hover:underline">FAQ</Link>
             <Link href="/tentang" className="hover:underline">Tentang Kami</Link>
             <Link href="/hubungi" className="hover:underline">Hubungi Kami</Link>
+            <Link href="/campaign/dashboard" className="hover:underline text-[#1769C2] dark:text-[#56B8E8]">Portal Campaign</Link>
+            <Link href="/partner/dashboard" className="hover:underline text-[#102F60] dark:text-slate-200">Portal ISP</Link>
+            <Link href="/sponsor/dashboard" className="hover:underline text-[#15803D] dark:text-emerald-400">Sponsor &amp; CSR</Link>
+            <Link href="/geo/dashboard" className="hover:underline text-[#1769C2] dark:text-[#56B8E8]">Geo &amp; Network</Link>
+            <Link href="/finance/dashboard" className="hover:underline text-[#15803D] dark:text-emerald-400">Finance</Link>
+            <Link href="/support/dashboard" className="hover:underline text-[#102F60] dark:text-slate-200">Support</Link>
+            <Link href="/admin/dashboard" className="hover:underline text-[#102F60] dark:text-slate-200">Super Admin</Link>
             <Link href="/install" className="hover:underline text-[#15803D] dark:text-emerald-400">Pasang PWA</Link>
           </div>
         </div>
@@ -231,6 +247,7 @@ export function PublicShell({
                   { href: '/kampanye', label: 'Kampanye Program', icon: Send },
                   { href: '/daftar-minat', label: 'Daftar Internet Rumah', icon: FileCheck2 },
                   { href: '/tracking', label: 'Lacak Status Minat', icon: Info },
+                  { href: '/artikel', label: 'Artikel Program (20)', icon: BookOpen },
                   { href: '/berita', label: 'Berita & Edukasi', icon: Newspaper },
                   { href: '/galeri', label: 'Galeri Kegiatan', icon: Info },
                   { href: '/informasi', label: 'Pusat Informasi', icon: HelpCircle },
@@ -253,14 +270,77 @@ export function PublicShell({
                 })}
               </div>
 
-              <Link
-                href="/mosque/dashboard"
-                onClick={() => setDrawerOpen(false)}
-                className="flex items-center justify-center gap-2 w-full min-h-[44px] rounded-xl bg-[#102F60] text-white text-sm font-bold"
-              >
-                <Building2 className="w-4 h-4" />
-                Masuk ke Pengelolaan Masjid
-              </Link>
+              <div className="space-y-2 pt-2 border-t border-[#E2E8F0] dark:border-[#1E3A5F]">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B6474] dark:text-slate-400 px-1">
+                  Portal Mitra & Pengelola
+                </p>
+                <Link
+                  href="/mosque/dashboard"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex items-center justify-center gap-2 w-full min-h-[44px] rounded-xl bg-[#102F60] text-white text-xs font-bold"
+                >
+                  <Building2 className="w-4 h-4" />
+                  Portal Pengelolaan Masjid
+                </Link>
+                <Link
+                  href="/campaign/dashboard"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex items-center justify-center gap-2 w-full min-h-[44px] rounded-xl bg-[#15803D] text-white text-xs font-bold"
+                >
+                  <Megaphone className="w-4 h-4" />
+                  Portal Campaign Management
+                </Link>
+                <Link
+                  href="/partner/dashboard"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex items-center justify-center gap-2 w-full min-h-[44px] rounded-xl border border-[#102F60] dark:border-[#56B8E8] text-[#102F60] dark:text-[#56B8E8] text-xs font-bold"
+                >
+                  <Router className="w-4 h-4" />
+                  Portal ISP Partner
+                </Link>
+                <div className="grid grid-cols-1 gap-1.5 pt-1">
+                  <Link
+                    href="/sponsor/dashboard"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold text-[#102F60] dark:text-white hover:border-[#15803D]"
+                  >
+                    <Handshake className="w-4 h-4 text-[#15803D]" />
+                    Sponsorship &amp; CSR
+                  </Link>
+                  <Link
+                    href="/geo/dashboard"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold text-[#102F60] dark:text-white hover:border-[#1769C2]"
+                  >
+                    <MapIcon className="w-4 h-4 text-[#1769C2]" />
+                    Geographic &amp; Network
+                  </Link>
+                  <Link
+                    href="/finance/dashboard"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold text-[#102F60] dark:text-white hover:border-[#15803D]"
+                  >
+                    <Wallet className="w-4 h-4 text-[#15803D]" />
+                    Finance Management
+                  </Link>
+                  <Link
+                    href="/support/dashboard"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold text-[#102F60] dark:text-white hover:border-[#1769C2]"
+                  >
+                    <Headphones className="w-4 h-4 text-[#1769C2]" />
+                    Notification &amp; Support
+                  </Link>
+                  <Link
+                    href="/admin/dashboard"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl border border-[#102F60]/30 dark:border-[#56B8E8]/40 bg-[#F5F7FA] dark:bg-[#142646] text-xs font-extrabold text-[#102F60] dark:text-white hover:border-[#15803D]"
+                  >
+                    <ShieldCheck className="w-4 h-4 text-[#102F60] dark:text-[#56B8E8]" />
+                    Super Admin Control Plane
+                  </Link>
+                </div>
+              </div>
             </div>
 
             <div className="pt-4 mt-4 border-t border-[#E2E8F0] dark:border-[#1E3A5F] space-y-3">

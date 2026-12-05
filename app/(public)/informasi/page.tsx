@@ -50,6 +50,13 @@ export default function InformasiPage() {
               color: 'text-[#15803D] bg-emerald-50 dark:bg-emerald-950/60',
             },
             {
+              href: '/artikel',
+              title: 'Artikel Program & Ramadhan (20)',
+              desc: '20 artikel lengkap tentang manfaat WiFi masjid, malam Ramadhan, tadarusan, dan meramaikan masjid.',
+              icon: BookOpen,
+              color: 'text-[#15803D] bg-emerald-50 dark:bg-emerald-950/60',
+            },
+            {
               href: '/berita',
               title: 'Berita & Edukasi',
               desc: 'Kabar terbaru peluncuran wilayah, kisah masjid aktif, dan panduan literasi digital.',
@@ -98,7 +105,7 @@ export default function InformasiPage() {
             Ketentuan Program &amp; Perlindungan Privasi
           </h2>
           <p className="text-xs text-[#5B6474] dark:text-slate-300 leading-relaxed">
-            Program Sejuta Masjid, Sejuta WiFi beroperasi secara transparan: bukan penggalangan donasi uang dan bukan kewajiban kontrak sebelum Anda menyetujui penawaran resmi ISP.
+            Program Sejuta Masjid, Sejuta WiFi berjalan dengan skema gotong royong: di platform ini hanya dilakukan pengisian formulir minat (tanpa transaksi pembayaran), sedangkan proses pemasangan dan pembayaran internet rumah warga dilakukan di luar platform setelah dihubungi Super Admin.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
@@ -181,16 +188,16 @@ export default function InformasiPage() {
             </div>
             <div className="space-y-3 text-xs text-[#5B6474] dark:text-slate-300 leading-relaxed">
               <p>
-                <strong>1. Sifat Non-Donasi &amp; Tanpa Biaya Pendaftaran:</strong> Pengisian formulir minat internet rumah gratis 100% dan bukan penggalangan dana ataupun kontrak berlangganan.
+                <strong>1. Tanpa Transaksi di Platform &amp; Skema Gotong Royong:</strong> Di dalam platform web ini hanya tersedia pengisian formulir keminatan (tidak ada transaksi pembayaran) dan bukan penggalangan donasi. Pemasangan WiFi rumah untuk warga bersifat berbayar sesuai paket yang dipilih guna mendukung masjidnya memperoleh Free WiFi.
               </p>
               <p>
                 <strong>2. Validasi Lokasi &amp; Cakupan ISP:</strong> Titik lokasi rumah dan masjid pada Google Maps digunakan khusus untuk memastikan kelayakan jaringan fiber/nirkabel dari mitra ISP berizin resmi.
               </p>
               <p>
-                <strong>3. Aktivasi Free WiFi Masjid:</strong> Fasilitas Free WiFi 12 bulan untuk masjid dihitung sejak tanggal instalasi dan verifikasi aktivasi layanan selesai, setelah target 25 minat valid dan kesiapan mitra terpenuhi.
+                <strong>3. Aktivasi Free WiFi Masjid:</strong> Fasilitas Free WiFi 12 bulan khusus untuk masjid dihitung sejak tanggal instalasi dan verifikasi aktivasi layanan selesai, setelah target 25 minat warga berlangganan tercapai.
               </p>
               <p>
-                <strong>4. Penawaran Paket Transparan:</strong> Pemohon rumah tangga berhak penuh menerima atau menolak penawaran paket resmi ISP tanpa penalti apa pun.
+                <strong>4. Proses Pemasangan Berbayar di Luar Platform:</strong> Setelah mengisi formulir minat, setiap warga akan dihubungi tim Super Admin dan mitra ISP untuk konfirmasi paket berbayar serta jadwal pemasangan WiFi rumah di luar platform.
               </p>
             </div>
             <button

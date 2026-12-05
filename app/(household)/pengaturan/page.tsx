@@ -189,7 +189,7 @@ export default function PengaturanPage() {
             <p className="text-xs sm:text-sm text-[#5B6474] dark:text-slate-300 leading-relaxed">
               {modalDoc === 'privacy'
                 ? 'Data pribadi pemohon rumah tangga diproses secara minimal untuk verifikasi kampanye masjid dan penyaluran penawaran resmi oleh ISP mitra yang ditunjuk platform. Data tidak dijual dan tidak dibuka kepada pengurus masjid ataupun publik.'
-                : 'Formulir minat gratis tanpa biaya pendaftaran, bukan donasi uang, dan bukan kontrak pembelian. Penawaran harga resmi dan kontrak berlangganan disampaikan secara transparan oleh ISP berizin.'}
+                : 'Platform web ini hanya mencatat formulir minat tanpa transaksi pembayaran. Warga yang mendaftar bersedia dihubungi tim Super Admin untuk proses pemasangan internet rumah berbayar sesuai paket pilihan di luar platform guna mendukung masjid menerima Free WiFi.'}
             </p>
           </div>
         </div>

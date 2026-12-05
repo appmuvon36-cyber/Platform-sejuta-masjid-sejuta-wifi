@@ -46,7 +46,7 @@ export default function ProgramPage() {
                 Program Sejuta Masjid, Sejuta WiFi
               </h1>
               <p className="text-xs sm:text-sm text-[#5B6474] dark:text-slate-300 leading-relaxed">
-                Program kolaborasi gotong royong untuk menghadirkan fasilitas Free WiFi di masjid dan mendorong akses internet rumah tangga yang transparan dari ISP mitra resmi.
+                Program kolaborasi gotong royong: 25 warga sekitar mendukung masjid memperoleh Free WiFi 12 bulan dengan mendaftarkan minat berlangganan internet rumah berbayar (transaksi &amp; pemasangan dilakukan di luar platform).
               </p>
             </div>
             <div className="md:col-span-4 flex justify-center">
@@ -85,7 +85,7 @@ export default function ProgramPage() {
               <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-4 flex items-start gap-3 text-xs sm:text-sm text-amber-950 dark:text-amber-200">
                 <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
                 <div>
-                  <strong>Penegasan Penting:</strong> Pengisian formulir minat BUKAN penggalangan donasi uang, bukan pembelian paket, dan tidak otomatis menjamin ketersediaan jaringan atau aktivasi sebelum verifikasi ISP selesai.
+                  <strong>Penegasan Penting:</strong> Di dalam platform web ini tidak ada transaksi pembayaran dan bukan penggalangan donasi uang. Warga mengisi formulir minat untuk berlangganan internet rumah berbayar sesuai paket pilihan, lalu akan dihubungi Super Admin untuk proses pemasangan WiFi berbayar di luar platform. Fasilitas Free WiFi 12 bulan diberikan khusus untuk masjid.
                 </div>
               </div>
 
@@ -111,7 +111,7 @@ export default function ProgramPage() {
           {tab === 'cara' && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                { step: '1. Daftar Minat', desc: 'Warga mengisi formulir minat gratis dengan nomor WhatsApp aktif & titik lokasi Google Maps.', icon: Users },
+                { step: '1. Daftar Minat', desc: 'Warga mengisi formulir minat berlangganan internet rumah berbayar (tanpa transaksi di web) dengan nomor WhatsApp aktif & titik lokasi Google Maps.', icon: Users },
                 { step: '2. Target 25 Tercapai', desc: 'Platform memvalidasi cakupan & menugaskan ISP mitra resmi.', icon: CheckCircle2 },
                 { step: '3. Aktivasi WiFi', desc: 'Setelah bukti instalasi diverifikasi, WiFi masjid aktif 12 bulan.', icon: Wifi },
               ].map((item) => {
@@ -138,7 +138,7 @@ export default function ProgramPage() {
               <div className="rounded-2xl bg-[#F5F7FA] dark:bg-[#0F1F3A] p-4 border border-[#E2E8F0] dark:border-[#1E3A5F] space-y-1.5">
                 <p className="font-bold text-[#102F60] dark:text-white">Bagi Rumah Tangga</p>
                 <p className="text-[#5B6474] dark:text-slate-300">
-                  Menerima penawaran paket resmi dan harga transparan langsung dari ISP mitra berizin tanpa paksaan berlangganan.
+                  Dihubungi langsung oleh tim Super Admin &amp; mitra ISP untuk proses pemasangan WiFi rumah berbayar sesuai paket langganan yang dipilih di luar platform, sambil bergotong royong menghadirkan Free WiFi untuk masjid.
                 </p>
               </div>
             </div>

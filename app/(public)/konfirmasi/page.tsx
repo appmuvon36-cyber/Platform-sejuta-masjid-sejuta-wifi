@@ -29,7 +29,7 @@ function KonfirmasiContent() {
               Pendaftaran Berhasil!
             </h1>
             <p className="text-xs sm:text-sm text-[#5B6474] dark:text-slate-300 leading-relaxed">
-              Terima kasih, minat Anda sudah kami terima dan masuk ke daftar kampanye masjid pilihan. Anda dapat memantau perkembangannya melalui kode pendaftaran di bawah ini.
+              Terima kasih, formulir minat Anda sudah kami terima dan tercatat untuk mendukung masjid pilihan mendapatkan Free WiFi. Tim Super Admin akan menghubungi Anda melalui WhatsApp untuk memproses pemasangan WiFi rumah berbayar sesuai paket pilihan di luar platform. Pantau perkembangannya melalui kode pendaftaran di bawah ini.
             </p>
           </div>
 

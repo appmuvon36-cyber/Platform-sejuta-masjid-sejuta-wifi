@@ -15,7 +15,7 @@ export default function MosqueCampaignsPage() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
 
-  const promoCopy = `Assalamu'alaikum warga sekitar ${mosque.name}!\n\nMari berpartisipasi dalam program Sejuta Masjid, Sejuta WiFi. Dengan mendaftarkan minat pemasangan internet rumah (gratis, bukan kontrak & bukan donasi), kita membantu masjid mendapatkan fasilitas Free WiFi 12 bulan.\n\nCapaian saat ini: ${campaign.validInterestsCount}/${campaign.targetValidInterests} rumah tangga terverifikasi.`;
+  const promoCopy = `Assalamu'alaikum warga sekitar ${mosque.name}!\n\nMari berpartisipasi dalam gotong royong Sejuta Masjid, Sejuta WiFi. Dengan mengisi formulir minat berlangganan internet rumah berbayar (tanpa transaksi di web; proses pemasangan WiFi berbayar dilakukan di luar platform setelah dihubungi Super Admin), kita membantu masjid mendapatkan fasilitas Free WiFi 12 bulan.\n\nCapaian saat ini: ${campaign.validInterestsCount}/${campaign.targetValidInterests} rumah tangga terverifikasi.`;
 
   const handleCopyPromo = () => {
     if (typeof window !== 'undefined' && navigator.clipboard) {

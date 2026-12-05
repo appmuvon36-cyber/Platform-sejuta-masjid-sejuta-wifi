@@ -97,7 +97,7 @@ export default function HomePage() {
               </h1>
 
               <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
-                Program gotong royong digital: ajak minimal 25 rumah tangga di sekitar masjid menyatakan minat pemasangan internet rumah untuk membuka peluang fasilitas Free WiFi masjid 12 bulan.
+                Program gotong royong digital: 25 rumah tangga di sekitar masjid mendaftarkan minat berlangganan internet rumah berbayar (diproses di luar platform) untuk membantu masjid mendapatkan fasilitas Free WiFi 12 bulan.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -128,7 +128,7 @@ export default function HomePage() {
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 to-transparent p-4">
                   <p className="text-xs font-bold text-emerald-300">Transparansi Program</p>
                   <p className="text-xs text-slate-200 mt-0.5">
-                    Formulir minat gratis — bukan donasi uang & bukan kontrak berlangganan.
+                    Tanpa transaksi di web — cukup isi formulir minat; pemasangan WiFi rumah berbayar diproses di luar platform.
                   </p>
                 </div>
               </div>
@@ -163,7 +163,7 @@ export default function HomePage() {
             {[
               { href: '/direktori', label: 'Direktori Masjid', desc: 'Cari masjid terdaftar', icon: Building2, tone: 'text-[#15803D] bg-emerald-50 dark:bg-emerald-950/60' },
               { href: '/kampanye', label: 'Kampanye Program', desc: 'Pantau target 25 minat', icon: Send, tone: 'text-[#1769C2] bg-sky-50 dark:bg-sky-950/60' },
-              { href: '/daftar-minat', label: 'Daftar Internet Rumah', desc: 'Isi formulir gratis', icon: FileCheck2, tone: 'text-amber-700 bg-amber-50 dark:bg-amber-950/60' },
+              { href: '/daftar-minat', label: 'Daftar Internet Rumah', desc: 'Isi formulir minat berlangganan', icon: FileCheck2, tone: 'text-amber-700 bg-amber-50 dark:bg-amber-950/60' },
               { href: '/berita', label: 'Berita & Edukasi', desc: 'Kabar & panduan resmi', icon: Newspaper, tone: 'text-[#102F60] bg-slate-100 dark:bg-slate-800 dark:text-sky-300' },
             ].map((item) => {
               const Icon = item.icon;
@@ -241,7 +241,7 @@ export default function HomePage() {
           <div className="flex items-start gap-3">
             <ShieldCheck className="w-5 h-5 text-[#1769C2] shrink-0 mt-0.5" />
             <div className="text-xs sm:text-sm text-[#172033] dark:text-slate-200">
-              <strong>Prinsip Transparansi Program:</strong> Platform ini bukan penghimpun donasi uang dan bukan ISP. Pengisian minat gratis tanpa kewajiban pembelian, dan WiFi masjid aktif setelah verifikasi bukti instalasi ISP resmi.
+              <strong>Prinsip Transparansi Program:</strong> Platform web ini bukan penghimpun donasi dan tidak memproses transaksi pembayaran. Warga mengisi formulir minat untuk berlangganan WiFi rumah berbayar sesuai paket pilihan guna mendukung masjidnya menerima Free WiFi; selanjutnya Super Admin akan menghubungi pendaftar untuk pemasangan di luar platform.
             </div>
           </div>
           <Link href="/program" className="text-xs font-bold text-[#102F60] dark:text-[#56B8E8] whitespace-nowrap hover:underline">
@@ -279,20 +279,25 @@ export default function HomePage() {
         {/* Latest News & PWA Install Banner */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <section className="lg:col-span-8 rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-5 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base sm:text-lg font-extrabold text-[#102F60] dark:text-white">
-                Berita & Kegiatan Terbaru
+                Artikel &amp; Kegiatan Terbaru
               </h2>
-              <Link href="/berita" className="text-xs font-bold text-[#1769C2] hover:underline">
-                Semua Berita →
-              </Link>
+              <div className="flex items-center gap-3">
+                <Link href="/artikel" className="text-xs font-bold text-[#15803D] dark:text-emerald-400 hover:underline">
+                  Semua 20 Artikel →
+                </Link>
+                <Link href="/berita" className="text-xs font-bold text-[#1769C2] hover:underline">
+                  Berita →
+                </Link>
+              </div>
             </div>
 
             <div className="space-y-3">
               {news.map((item) => (
                 <Link
                   key={item.id}
-                  href={`/berita?article=${item.id}`}
+                  href={`/berita/${item.id}`}
                   className="flex items-start gap-3.5 p-2.5 rounded-xl hover:bg-[#F5F7FA] dark:hover:bg-[#0F1F3A] transition"
                 >
                   <img
@@ -311,6 +316,13 @@ export default function HomePage() {
                   </div>
                 </Link>
               ))}
+              <Link
+                href="/artikel"
+                className="flex items-center justify-between p-3 rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 text-xs font-bold text-[#15803D] dark:text-emerald-300 hover:bg-emerald-100/70 transition"
+              >
+                <span>Baca 20 Artikel: Manfaat WiFi Masjid, Ramadhan &amp; Tadarusan</span>
+                <span>Buka Halaman Artikel →</span>
+              </Link>
             </div>
           </section>
 

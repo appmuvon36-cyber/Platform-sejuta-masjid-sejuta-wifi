@@ -7,8 +7,8 @@ import Link from 'next/link';
 export default function CaraKerjaPage() {
   const steps = [
     {
-      num: '1. Daftar Minat',
-      desc: 'Rumah tangga di sekitar masjid mengisi formulir minat gratis dengan nomor WhatsApp aktif, menandai titik lokasi rumah di Google Maps, dan menyetujui pemberitahuan privasi.',
+      num: '1. Daftar Minat Berlangganan',
+      desc: 'Rumah tangga di sekitar masjid mengisi formulir minat berlangganan internet rumah berbayar (tanpa transaksi di dalam platform web) dengan nomor WhatsApp aktif dan titik lokasi rumah di Google Maps.',
       icon: Users,
     },
     {
@@ -17,13 +17,13 @@ export default function CaraKerjaPage() {
       icon: CheckCircle2,
     },
     {
-      num: '3. Verifikasi & Penugasan ISP',
-      desc: 'Platform memvalidasi kesiapan area bersama ISP mitra berizin resmi. Warga menerima penawaran paket & harga resmi sebelum memutuskan berlangganan.',
+      num: '3. Dihubungi Super Admin & Pemasangan Berbayar',
+      desc: 'Tim Super Admin dan mitra menghubungi setiap warga pendaftar untuk memproses pemasangan WiFi rumah berbayar sesuai paket langganan yang dipilih di luar platform.',
       icon: ShieldCheck,
     },
     {
-      num: '4. Aktivasi WiFi Masjid 12 Bulan',
-      desc: 'Setelah kontrak/pendanaan, instalasi masjid, dan bukti aktivasi diverifikasi platform, fasilitas Free WiFi masjid aktif selama 12 bulan.',
+      num: '4. Aktivasi Free WiFi Masjid 12 Bulan',
+      desc: 'Melalui gotong royong 25 rumah tangga yang berlangganan internet rumah berbayar, masjid setempat memperoleh fasilitas Free WiFi selama 12 bulan setelah instalasi dan verifikasi aktivasi selesai.',
       icon: Wifi,
     },
   ];
@@ -72,7 +72,7 @@ export default function CaraKerjaPage() {
             href="/daftar-minat"
             className="flex-1 min-h-[44px] px-5 rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-sm font-bold inline-flex items-center justify-center gap-2"
           >
-            Isi Formulir Minat Gratis
+            Isi Formulir Minat Berlangganan
             <ArrowRight className="w-4 h-4" />
           </Link>
           <Link

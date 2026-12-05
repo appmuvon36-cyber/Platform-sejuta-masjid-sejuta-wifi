@@ -33,7 +33,7 @@ export default function KampanyePage() {
 
   const handleCopyInvite = (mosque: Mosque, camp: Campaign) => {
     const remaining = Math.max(0, camp.targetValidInterests - camp.validInterestsCount);
-    const msg = `Assalamu'alaikum warga sekitar ${mosque.name}!\n\nYuk ikut program Sejuta Masjid, Sejuta WiFi. Saat ini terkumpul ${camp.validInterestsCount}/${camp.targetValidInterests} minat rumah tangga (${remaining > 0 ? `kurang ${remaining} rumah tangga lagi` : 'target tercapai'}). Pengisian formulir minat gratis, bukan donasi dan bukan kontrak pembelian.`;
+    const msg = `Assalamu'alaikum warga sekitar ${mosque.name}!\n\nYuk ikut gotong royong program Sejuta Masjid, Sejuta WiFi agar ${mosque.name} memperoleh Free WiFi. Saat ini terkumpul ${camp.validInterestsCount}/${camp.targetValidInterests} minat rumah tangga (${remaining > 0 ? `kurang ${remaining} rumah tangga lagi` : 'target tercapai'}). Di web ini cukup isi formulir minat (tanpa transaksi); selanjutnya tim kami akan menghubungi Anda untuk pemasangan WiFi rumah berbayar sesuai paket pilihan di luar platform.`;
     if (typeof window !== 'undefined' && navigator.clipboard) {
       void navigator.clipboard.writeText(msg);
       setCopied(true);
@@ -186,7 +186,7 @@ export default function KampanyePage() {
             />
 
             <p className="text-xs text-[#5B6474] dark:text-slate-300 leading-relaxed">
-              Bagikan pesan ajakan resmi ke tetangga atau grup jamaah agar warga di sekitar {inviteModal.mosque.name} dapat mengisi formulir minat pemasangan internet rumah secara gratis.
+              Bagikan pesan ajakan resmi ke tetangga atau grup jamaah agar warga di sekitar {inviteModal.mosque.name} dapat mengisi formulir minat berlangganan internet rumah berbayar (diproses di luar platform) untuk mendukung masjid mendapatkan Free WiFi.
             </p>
 
             <button
