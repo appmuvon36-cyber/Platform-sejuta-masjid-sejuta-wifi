@@ -522,9 +522,14 @@ async def list_provider_candidates(
              order by metric.period_end desc, metric.verified_at desc, metric.id
              limit 1
           ) sla on true
-          left join partner.isp_conflict_disclosures coi
-            on coi.isp_partner_id = p.id
-           and coi.campaign_id = context.id
+          left join lateral (
+            select disclosure.status, disclosure.valid_until
+              from partner.isp_conflict_disclosures disclosure
+             where disclosure.isp_partner_id = p.id
+               and disclosure.campaign_id = context.id
+             order by disclosure.created_at desc, disclosure.id desc
+             limit 1
+          ) coi on true
          cross join lateral (
             select dispatch.count_active_mosque_installation_jobs(p.id) as count
           ) active_jobs
