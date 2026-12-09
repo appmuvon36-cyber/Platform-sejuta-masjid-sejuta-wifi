@@ -1,5 +1,6 @@
 'use client';
 
+import { DOCUMENT_REVIEW, DOCUMENT_SCAN, PARTNER_DOCUMENT_TYPE } from '@/lib/api/ispLabels';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import {
@@ -194,10 +195,10 @@ export default function AdminIspPage() {
                   <div key={document.id} className="rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] p-3 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-xs font-bold truncate">{document.document_type.replaceAll('_', ' ')}</p>
+                        <p className="text-xs font-bold truncate">{PARTNER_DOCUMENT_TYPE[document.document_type] ?? document.document_type}</p>
                         <p className="text-[11px] text-[#5B6474] dark:text-slate-400 truncate">{document.original_filename}</p>
                       </div>
-                      <span className="text-[10px] font-bold">{document.scan_status} / {document.review_status}</span>
+                      <span className="text-[10px] font-bold">{DOCUMENT_SCAN[document.scan_status] ?? document.scan_status} / {DOCUMENT_REVIEW[document.review_status] ?? document.review_status}</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button type="button" onClick={() => void downloadDocument(document.id)} className="min-h-[34px] px-2.5 rounded-lg border border-[#E2E8F0] dark:border-[#1E3A5F] text-[11px] font-bold inline-flex items-center gap-1.5"><Download className="w-3.5 h-3.5" /> Buka Dokumen</button>

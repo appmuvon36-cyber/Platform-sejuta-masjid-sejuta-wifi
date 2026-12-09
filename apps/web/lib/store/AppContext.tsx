@@ -5,9 +5,6 @@ import { derivePortalSessions } from '@/lib/auth/sessions';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   SEED_CAMPAIGNS,
-  SEED_ISP_JOBS,
-  SEED_ISP_PARTNERS,
-  SEED_ISP_SETTLEMENTS,
   SEED_MOSQUES,
 } from '@/lib/data/seed';
 import {
@@ -21,11 +18,6 @@ import type {
   CampaignStatus,
   GeoIspComparisonRow,
   GeoRegionMetric,
-  IspDocument,
-  IspJob,
-  IspPartner,
-  IspSettlement,
-  IspTeamMember,
   Mosque,
   PlatformNationalProgram,
   PlatformSystemConfig,
@@ -82,19 +74,12 @@ interface AppContextValue {
   };
 
   // ISP Partner Management state & actions
-  ispPartners: IspPartner[];
   ispSession: {
     loggedIn: boolean;
     ispId: string;
     operatorName: string;
     operatorRole: string;
   };
-  ispJobs: IspJob[];
-  ispSettlements: IspSettlement[];
-  updateIspPartnerProfile: (ispId: string, updates: Partial<IspPartner>) => void;
-  updateIspDocument: (ispId: string, docId: string, updates: Partial<IspDocument>) => void;
-  addIspTeamMember: (ispId: string, member: Omit<IspTeamMember, 'id'>) => void;
-  toggleIspTeamActive: (ispId: string, memberId: string) => void;
 
   toastMessage: string | null;
   showToast: (msg: string) => void;
@@ -138,10 +123,6 @@ export function AppProvider({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
 
-
-  const [ispPartners, setIspPartners] = useState<IspPartner[]>(SEED_ISP_PARTNERS);
-  const [ispJobs, setIspJobs] = useState<IspJob[]>(SEED_ISP_JOBS);
-  const [ispSettlements] = useState<IspSettlement[]>(SEED_ISP_SETTLEMENTS);
 
   // 2. Geo & Network state
   const [geoRegions] = useState<GeoRegionMetric[]>(SEED_GEO_REGIONS);
@@ -239,63 +220,6 @@ export function AppProvider({
 
 
 
-  // --- ISP Partner Management Handlers ---
-
-
-  const updateIspPartnerProfile = useCallback(
-    (ispId: string, updates: Partial<IspPartner>) => {
-      setIspPartners((prev) => prev.map((p) => (p.id === ispId ? { ...p, ...updates } : p)));
-      showToast('Profil perusahaan ISP berhasil diperbarui.');
-    },
-    [showToast]
-  );
-
-  const updateIspDocument = useCallback(
-    (ispId: string, docId: string, updates: Partial<IspDocument>) => {
-      setIspPartners((prev) =>
-        prev.map((p) =>
-          p.id === ispId
-            ? {
-                ...p,
-                documents: p.documents.map((d) => (d.id === docId ? { ...d, ...updates } : d)),
-              }
-            : p
-        )
-      );
-      showToast('Dokumen legalitas ISP berhasil diperbarui.');
-    },
-    [showToast]
-  );
-
-  const addIspTeamMember = useCallback(
-    (ispId: string, member: Omit<IspTeamMember, 'id'>) => {
-      setIspPartners((prev) =>
-        prev.map((p) =>
-          p.id === ispId
-            ? { ...p, teamMembers: [{ ...member, id: `it-${Date.now()}` }, ...p.teamMembers] }
-            : p
-        )
-      );
-      showToast('Anggota tim operator ISP ditambahkan.');
-    },
-    [showToast]
-  );
-
-  const toggleIspTeamActive = useCallback((ispId: string, memberId: string) => {
-    setIspPartners((prev) =>
-      prev.map((p) =>
-        p.id === ispId
-          ? {
-              ...p,
-              teamMembers: p.teamMembers.map((m) =>
-                m.id === memberId ? { ...m, active: !m.active } : m
-              ),
-            }
-          : p
-      )
-    );
-  }, []);
-
   // --- 2. Geo & Network Handlers ---
 
 
@@ -335,14 +259,7 @@ export function AppProvider({
         toggleFavoriteMosque,
         mosqueSession,
         campaignSession,
-        ispPartners,
         ispSession,
-        ispJobs,
-        ispSettlements,
-        updateIspPartnerProfile,
-        updateIspDocument,
-        addIspTeamMember,
-        toggleIspTeamActive,
         sponsorSession,
         geoSession,
         geoRegions,

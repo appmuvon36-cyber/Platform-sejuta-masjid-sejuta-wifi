@@ -3,6 +3,7 @@
 import { PortalGuard } from '@/components/auth/PortalGuard';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useNotifications } from '@/lib/notifications/NotificationsContext';
+import { useMyPartner } from '@/components/isp/useMyPartner';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
@@ -15,7 +16,6 @@ import {
   Globe,
   Home,
   LogOut,
-  Map,
   Menu,
   Moon,
   Settings,
@@ -42,12 +42,13 @@ function IspShellContent({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, ispPartners, ispSession } = useApp();
+  const { theme, toggleTheme, ispSession } = useApp();
   const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
-  const activeIsp = ispPartners.find((p) => p.id === ispSession.ispId) || ispPartners[0];
+  const { partner } = useMyPartner();
+  const partnerName = partner?.organization_name ?? '';
   const { unread: unreadCount } = useNotifications();
 
   const bottomNav = [
@@ -62,11 +63,10 @@ function IspShellContent({
     { href: '/partner/dashboard', label: 'Beranda ISP', sub: 'Ringkasan penugasan & SLA', icon: Home },
     { href: '/partner/jobs', label: 'Penugasan Kampanye', sub: 'Masjid yang ditugaskan platform', icon: ClipboardList },
     { href: '/partner/installations', label: 'Progres Instalasi', sub: 'Workflow 6 tahap & bukti kerja', icon: Wrench },
-    { href: '/partner/coverage', label: 'Cakupan & Peta Layanan', sub: 'Wilayah FTTH/FWA & paket', icon: Map },
-    { href: '/partner/reports', label: 'Laporan & Kinerja', sub: 'SLA & rincian komisi', icon: BarChart3 },
+    { href: '/partner/reports', label: 'Laporan & Kinerja', sub: 'Rekap penugasan & instalasi', icon: BarChart3 },
     { href: '/partner/notifications', label: 'Notifikasi', sub: 'Penugasan & pembaruan dokumen', icon: Bell },
-    { href: '/partner/profile', label: 'Profil & Dokumen Legal', sub: 'NIB, izin operasional & paket', icon: Building2 },
-    { href: '/partner/account', label: 'Akun & Pengaturan', sub: 'Tim, akses & preferensi', icon: Settings },
+    { href: '/partner/profile', label: 'Profil & Dokumen Legal', sub: 'Status verifikasi & dokumen', icon: Building2 },
+    { href: '/partner/account', label: 'Akun & Pengaturan', sub: 'Profil akun & tampilan', icon: Settings },
   ];
 
   return (
@@ -141,12 +141,10 @@ function IspShellContent({
             <p className="text-[11px] font-semibold text-[#56B8E8] uppercase tracking-wider">
               ISP Partner Portal
             </p>
-            <p className="font-bold text-sm truncate">{activeIsp.companyName}</p>
+            <p className="font-bold text-sm truncate">{partnerName}</p>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              {activeIsp.verificationStatus === 'APPROVED'
-                ? 'Mitra ISP Terverifikasi'
-                : 'Menunggu Verifikasi'}
+              {partner?.application_status === 'approved' ? 'Mitra ISP Terverifikasi' : 'Menunggu Verifikasi'}
             </span>
           </div>
 
@@ -211,7 +209,7 @@ function IspShellContent({
             <div>
               <div className="p-5 border-b border-white/15 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-bold text-sm truncate">{activeIsp.companyName}</p>
+                  <p className="font-bold text-sm truncate">{partnerName}</p>
                   <p className="text-xs text-emerald-300 truncate">
                     {ispSession.operatorName} • {ispSession.operatorRole}
                   </p>

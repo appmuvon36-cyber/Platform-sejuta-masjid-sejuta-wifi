@@ -1,5 +1,6 @@
 'use client';
 
+import { JOB_STATUS } from '@/lib/api/ispLabels';
 import { IspShell } from '@/components/isp/IspShell';
 import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import {
@@ -14,18 +15,6 @@ import { AlertCircle, CalendarClock, CheckCircle2, Clock, Loader2, MapPin, PlayC
 import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 
-const STATUS: Record<IspJobView['status'], string> = {
-  assigned: 'Menunggu respons',
-  accepted: 'Diterima',
-  declined: 'Ditolak',
-  scheduled: 'Terjadwal',
-  in_progress: 'Dalam pengerjaan',
-  completion_submitted: 'Menunggu verifikasi',
-  returned: 'Perlu perbaikan',
-  verified: 'Terverifikasi',
-  cancelled: 'Dibatalkan',
-  expired: 'Kedaluwarsa',
-};
 
 export default function IspJobDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -94,7 +83,7 @@ export default function IspJobDetailPage({ params }: { params: Promise<{ id: str
                   <h1 className="text-lg font-extrabold text-[#102F60] dark:text-white">{job.mosque_name}</h1>
                   <p className="text-[11px] text-[#5B6474] dark:text-slate-400">ID pekerjaan {job.id}</p>
                 </div>
-                <span className="text-xs font-bold text-[#1769C2] dark:text-[#56B8E8]">{STATUS[job.status]}</span>
+                <span className="text-xs font-bold text-[#1769C2] dark:text-[#56B8E8]">{JOB_STATUS[job.status]}</span>
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] p-3">

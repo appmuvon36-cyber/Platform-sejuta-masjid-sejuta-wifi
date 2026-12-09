@@ -1,5 +1,6 @@
 'use client';
 
+import { JOB_STATUS } from '@/lib/api/ispLabels';
 import { IspShell } from '@/components/isp/IspShell';
 import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { listMyIspJobs, type IspJobView } from '@sejuta/api-client';
@@ -7,18 +8,6 @@ import { CalendarClock, ChevronRight, RefreshCw, Router } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
-const LABEL: Record<IspJobView['status'], string> = {
-  assigned: 'Menunggu respons',
-  accepted: 'Diterima',
-  declined: 'Ditolak',
-  scheduled: 'Terjadwal',
-  in_progress: 'Dalam pengerjaan',
-  completion_submitted: 'Menunggu verifikasi',
-  returned: 'Perlu perbaikan',
-  verified: 'Terverifikasi',
-  cancelled: 'Dibatalkan',
-  expired: 'Kedaluwarsa',
-};
 
 export default function IspJobsPage() {
   const [jobs, setJobs] = useState<IspJobView[] | null>(null);
@@ -84,7 +73,7 @@ export default function IspJobsPage() {
                   <p className="text-sm font-extrabold text-[#102F60] dark:text-white truncate">{job.mosque_name}</p>
                   <p className="text-[11px] text-[#5B6474] dark:text-slate-400">ID pekerjaan {job.id}</p>
                 </div>
-                <span className="text-[10px] font-bold text-[#1769C2] dark:text-[#56B8E8]">{LABEL[job.status]}</span>
+                <span className="text-[10px] font-bold text-[#1769C2] dark:text-[#56B8E8]">{JOB_STATUS[job.status]}</span>
               </div>
               <div className="flex items-center justify-between text-xs text-[#5B6474] dark:text-slate-300">
                 <span className="inline-flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> {job.scheduled_at ? new Date(job.scheduled_at).toLocaleString('id-ID') : 'Belum dijadwalkan'}</span>

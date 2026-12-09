@@ -1,20 +1,11 @@
 'use client';
 
+import { PARTNER_APPLICATION_STATUS } from '@/lib/api/ispLabels';
 import { listMyIspApplications, type PartnerApplicationReceipt } from '@sejuta/api-client';
 import { AlertCircle, CheckCircle2, Clock, Hourglass, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-const STATUS_LABEL: Record<PartnerApplicationReceipt['application_status'], string> = {
-  draft: 'Draft',
-  submitted: 'Terkirim',
-  under_review: 'Sedang Ditinjau',
-  changes_required: 'Memerlukan Perbaikan',
-  approved: 'Disetujui',
-  rejected: 'Ditolak',
-  suspended: 'Ditangguhkan',
-  terminated: 'Diakhiri',
-};
 
 export default function IspVerificationPage() {
   const [application, setApplication] = useState<PartnerApplicationReceipt | null>(null);
@@ -56,7 +47,7 @@ export default function IspVerificationPage() {
             <>
               <p className="text-sm font-bold text-[#102F60] dark:text-white">{application.organization_name}</p>
               <p className="text-xs text-[#5B6474] dark:text-slate-300">
-                Status: <strong>{STATUS_LABEL[application.application_status]}</strong>
+                Status: <strong>{PARTNER_APPLICATION_STATUS[application.application_status]}</strong>
               </p>
             </>
           ) : (
