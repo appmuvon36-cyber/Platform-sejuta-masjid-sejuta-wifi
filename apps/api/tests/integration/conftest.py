@@ -185,11 +185,6 @@ class World:
             ).fetchone()
             assert campaign
             conn.execute(
-                "insert into campaign.campaign_eligibility_areas (campaign_id, province_code,"
-                " city_code, district_code) values (%s, '32', '32.73', '32.73.01')",
-                (campaign[0],),
-            )
-            conn.execute(
                 "update campaign.campaigns set status = 'under_review' where id = %s",
                 (campaign[0],),
             )

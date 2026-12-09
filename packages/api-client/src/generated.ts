@@ -209,7 +209,6 @@ export interface AdminCampaignView {
   status: "draft" | "under_review" | "changes_required" | "approved" | "rejected" | "published" | "collecting" | "paused" | "target_reached" | "isp_validation" | "customer_confirmation" | "installation" | "activation_pending" | "active" | "renewal_review" | "renewed" | "expired" | "cancelled";
   target_interest_count: number;
   valid_interest_count: number;
-  area_count: number;
   submitted_at: string | null;
   approved_at: string | null;
   published_at: string | null;
@@ -425,13 +424,6 @@ export interface ApplicationView {
   created_at: string;
 }
 
-export interface AreaCodes {
-  province_code: string;
-  city_code?: string | null;
-  district_code?: string | null;
-  village_code?: string | null;
-}
-
 export interface AreaItem {
   code: string;
   name: string;
@@ -552,7 +544,6 @@ export interface CampaignCreateRequest {
   summary: string;
   description?: string | null;
   collection_deadline?: string | null;
-  eligibility_areas: Array<AreaCodes>;
 }
 
 export interface CampaignDecision {
@@ -579,7 +570,6 @@ export interface CampaignDetailView {
   created_at: string;
   version: number;
   editable: boolean;
-  eligibility_areas: Array<AreaView>;
   events: Array<CampaignEventView>;
 }
 
@@ -588,6 +578,13 @@ export interface CampaignEventView {
   to_status: string;
   reason_code: string | null;
   occurred_at: string;
+}
+
+export interface CampaignPhoto {
+  id: string;
+  title: string;
+  caption: string | null;
+  image_url: string;
 }
 
 export interface CampaignProgress {
@@ -612,6 +609,7 @@ export interface CampaignSummary {
   mosque_name: string;
   region: RegionRef | null;
   area: AreaView;
+  cover_image_url: string | null;
 }
 
 export interface CampaignUpdateRequest {
@@ -667,10 +665,6 @@ export interface DocumentReview {
 export interface DownloadLink {
   url: string;
   expires_at: string;
-}
-
-export interface EligibilityAreasRequest {
-  areas: Array<AreaCodes>;
 }
 
 export interface EnrollRequest {
@@ -1527,7 +1521,9 @@ export interface PublicCampaignDetail {
   mosque_name: string;
   region: RegionRef | null;
   area: AreaView;
-  eligibility_areas: Array<AreaView>;
+  cover_image_url: string | null;
+  description: string | null;
+  photos: Array<CampaignPhoto>;
 }
 
 export interface PublicSponsorView {

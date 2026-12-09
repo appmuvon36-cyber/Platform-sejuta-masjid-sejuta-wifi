@@ -16,7 +16,6 @@ from app.modules.mosque.schemas import (
     CampaignCreateRequest,
     CampaignDetailView,
     CampaignUpdateRequest,
-    EligibilityAreasRequest,
     MosqueCampaignView,
     MosqueMembershipView,
     MosqueProfile,
@@ -148,19 +147,6 @@ async def update_campaign(
     actor: ActorDep,
 ) -> Envelope[CampaignDetailView]:
     return envelope(await service.update_campaign(services, request, actor, campaign_id, body))
-
-
-@router.put("/campaigns/{campaign_id}/eligibility-areas")
-async def replace_eligibility(
-    campaign_id: uuid.UUID,
-    body: EligibilityAreasRequest,
-    request: Request,
-    services: ServicesDep,
-    actor: ActorDep,
-) -> Envelope[CampaignDetailView]:
-    return envelope(
-        await service.replace_eligibility(services, request, actor, campaign_id, body.areas)
-    )
 
 
 @router.post("/campaigns/{campaign_id}/submit-review")

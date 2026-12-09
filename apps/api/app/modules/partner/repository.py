@@ -440,16 +440,9 @@ async def list_provider_candidates(
         ),
         campaign_scope as (
             select a.province_code, a.city_code, a.district_code, a.village_code
-              from campaign.campaign_eligibility_areas a
-              join campaign_context c on c.id = a.campaign_id
-            union all
-            select a.province_code, a.city_code, a.district_code, a.village_code
               from campaign_context c
               join mosque.mosques m on m.id = c.mosque_id
               join app.addresses a on a.id = m.address_id
-             where not exists (
-                 select 1 from campaign.campaign_eligibility_areas ea where ea.campaign_id = c.id
-             )
         )
         select distinct
                p.id as partner_id,

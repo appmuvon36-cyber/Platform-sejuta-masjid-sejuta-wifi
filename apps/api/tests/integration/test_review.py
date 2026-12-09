@@ -144,7 +144,6 @@ async def test_mosque_verification_region_and_campaign_review(
         json={
             "title": "Internet Rumah Sarimanah",
             "summary": "Kumpulkan minat warga sekitar masjid.",
-            "eligibility_areas": [{"province_code": "32", "city_code": "32.73"}],
         },
     )
     assert campaign.status_code == 201, campaign.text

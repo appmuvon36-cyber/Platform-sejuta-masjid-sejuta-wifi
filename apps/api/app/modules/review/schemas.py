@@ -167,7 +167,6 @@ class AdminCampaignView(BaseModel):
     status: CampaignStatus
     target_interest_count: int
     valid_interest_count: int
-    area_count: int
     submitted_at: datetime | None
     approved_at: datetime | None
     published_at: datetime | None

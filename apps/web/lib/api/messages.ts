@@ -23,8 +23,6 @@ export function apiErrorMessage(error: unknown, fallback = 'Terjadi kesalahan. S
       return 'Nomor telepon ini sudah terdaftar pada kampanye tersebut. Satu rumah tangga hanya dihitung satu kali per kampanye.';
     case 'CAMPAIGN_NOT_ACCEPTING_INTEREST':
       return 'Kampanye ini sedang tidak menerima pendaftaran minat.';
-    case 'LOCATION_NOT_ELIGIBLE':
-      return 'Alamat Anda berada di luar wilayah kampanye ini. Pilih kampanye lain di wilayah Anda.';
     case 'LOCATION_PIN_REQUIRED':
       return 'Titik lokasi rumah di peta wajib ditentukan.';
     case 'REGION_CODE_INVALID':

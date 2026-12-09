@@ -16,11 +16,10 @@ set session_replication_role = replica;
 update campaign.campaigns
    set status = 'collecting', approved_at = now(), published_at = now()
  where id = tests.id('campaign_default_target');
-insert into campaign.campaign_eligibility_areas (campaign_id, province_code, city_code, district_code)
-values (tests.id('campaign_default_target'), '32', '32.01', '32.01.01');
 set session_replication_role = origin;
 
-create function tests.submit_package(p_ref text, p_package text) returns uuid language sql as $$
+create function tests.submit_package(p_ref text, p_package text, p_district text default '32.01.01',
+                                     p_village text default '32.01.01.2001') returns uuid language sql as $$
   select interest_form_id from household.submit_interest_with_package(
     p_campaign_id => tests.id('campaign_default_target'),
     p_public_reference_sha256 => encode(sha256(convert_to(p_ref, 'UTF8')), 'hex'),
@@ -30,7 +29,7 @@ create function tests.submit_package(p_ref text, p_package text) returns uuid la
     p_phone_ciphertext => '\x02'::bytea,
     p_phone_hmac => encode(sha256(convert_to('phone-pkg-' || p_ref, 'UTF8')), 'hex'),
     p_preferred_contact_channel => 'whatsapp',
-    p_province_code => '32', p_city_code => '32.01', p_district_code => '32.01.01', p_village_code => '32.01.01.2001',
+    p_province_code => '32', p_city_code => '32.01', p_district_code => p_district, p_village_code => p_village,
     p_postal_code => '16111',
     p_address_line_ciphertext => '\x03'::bytea,
     p_coordinates_ciphertext => '\x04'::bytea, p_location_precision => 'exact',
@@ -41,7 +40,7 @@ create function tests.submit_package(p_ref text, p_package text) returns uuid la
     p_terms_acknowledged => true,
     p_program_package_code => p_package)
 $$;
-grant execute on function tests.submit_package(text, text) to api_runtime;
+grant execute on function tests.submit_package(text, text, text, text) to api_runtime;
 
 update household.program_packages set active = false where package_code = 'HOME-400';
 select tests.login(null);
@@ -51,6 +50,8 @@ select tests.fails($$select tests.submit_package('pkg-unknown', 'HOME-999')$$, '
 select tests.fails($$select tests.submit_package('pkg-retired', 'HOME-400')$$, 'PACKAGE_NOT_AVAILABLE',
                    'a retired package is refused');
 select tests.put('pkg_form', tests.submit_package('pkg-ok', 'HOME-250'));
+select tests.ok(tests.submit_package('pkg-far', 'HOME-100', '32.01.02', '32.01.02.2001') is not null,
+                'a household outside the mosque district can support the campaign');
 select tests.fails($$update household.interest_forms set program_package_id = null where id = tests.id('pkg_form')$$,
                    'permission denied', 'the runtime role cannot change the chosen package directly');
 reset role;

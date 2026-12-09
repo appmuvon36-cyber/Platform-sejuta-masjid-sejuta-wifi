@@ -209,8 +209,6 @@ with x as (
           tests.id('u_mosque_a'))
   returning id)
 select tests.put('campaign', id) from x;
-insert into campaign.campaign_eligibility_areas (campaign_id, province_code, city_code, district_code)
-values (tests.id('campaign'), '32', '32.01', '32.01.01');
 update campaign.campaigns set status = 'under_review' where id = tests.id('campaign');
 select tests.fails($$update campaign.campaigns set status = 'approved' where id = tests.id('campaign')$$,
                    'FORBIDDEN', 'mosque admin cannot approve own campaign');
@@ -317,8 +315,6 @@ select tests.fails($$select tests.submit('ref-4', 'hh-4', '32.01.01', '32.01.01.
 select tests.fails($$select tests.submit('ref-11', 'hh-11', '32.01.01', '32.01.01.2001',
                                          tests.consents('{"provider_contact_if_assigned": true}'))$$,
                    'unknown consent purpose', 'retired ISP sharing purpose is no longer accepted');
-select tests.fails($$select tests.submit('ref-5', 'hh-5', '32.01.02', '32.01.02.2001', tests.consents())$$,
-                   'LOCATION_NOT_ELIGIBLE', 'address outside eligibility area is rejected');
 select tests.fails($$select tests.submit('ref-6', 'hh-6', '32.01.01', '32.01.01.2001', tests.consents('{"marketing": true}'))$$,
                    'unknown consent purpose', 'unknown consent purposes are rejected');
 select tests.fails($$select tests.submit('ref-7', 'hh-7', '32.01.01', '32.01.01.9999', tests.consents())$$,

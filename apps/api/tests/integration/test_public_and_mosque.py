@@ -110,8 +110,10 @@ async def test_public_catalogue_exposes_only_public_records(
 
     campaign = await api.get(f"/api/v1/public/campaigns/{fixture['campaign_id']}")
     body = campaign.json()["data"]
-    assert body["eligibility_areas"][0]["district_name"] == "SUKASARI"
-    assert set(body) >= {"progress", "accepting_interest", "mosque_name"}
+    assert set(body) >= {"progress", "accepting_interest", "mosque_name", "description"}
+    assert "eligibility_areas" not in body  # any household in Indonesia may support
+    assert body["photos"] == []
+    assert body["cover_image_url"] is None
 
     wildcard = await api.get("/api/v1/public/mosques", params={"q": "%%"})
     assert wildcard.json()["data"] == []  # LIKE wildcards are matched literally
@@ -154,10 +156,6 @@ async def test_interest_submission_is_encrypted_deduplicated_and_receipted(
     )
     assert missing_consent.status_code == 422
     assert missing_consent.json()["error"]["code"] == "CONSENT_REQUIRED"
-
-    outside = await api.post(path, json=_interest(version, phone="081200000002", area=CIWIDEY))
-    assert outside.status_code == 422
-    assert outside.json()["error"]["code"] == "LOCATION_NOT_ELIGIBLE"
 
     not_digits = await api.post(path, json=_interest(version, phone="+62 812-3456"))
     assert not_digits.status_code == 422
@@ -220,6 +218,12 @@ async def test_interest_submission_is_encrypted_deduplicated_and_receipted(
     # The server-validated interest counts toward the public aggregate.
     progress = await api.get(f"/api/v1/public/campaigns/{fixture['campaign_slug']}")
     assert progress.json()["data"]["progress"]["valid_interest_count"] == 1
+
+    # A household far from the mosque (another district) may support it too.
+    far = await api.post(path, json=_interest(version, phone="081200000002", area=CIWIDEY))
+    assert far.status_code == 201, far.text
+    progress = await api.get(f"/api/v1/public/campaigns/{fixture['campaign_slug']}")
+    assert progress.json()["data"]["progress"]["valid_interest_count"] == 2
 
 
 async def test_account_signup_does_not_reveal_existing_accounts(
@@ -352,14 +356,13 @@ async def test_mosque_registration_profile_board_and_campaign_request(
         json={
             "title": "Internet Rumah Sarijadi",
             "summary": "Kumpulkan 20 minat warga sekitar masjid.",
-            "eligibility_areas": [{"province_code": "32", "city_code": "32.73"}],
         },
     )
     assert campaign.status_code == 201, campaign.text
     detail = campaign.json()["data"]
     assert detail["status"] == "draft"
     assert detail["target_interest_count"] == 20
-    assert detail["eligibility_areas"][0]["city_name"] == "KOTA BANDUNG"
+    assert "eligibility_areas" not in detail
 
     early = await api.post(f"/api/v1/campaigns/{detail['id']}/submit-review", headers=_csrf(api))
     assert early.status_code == 409

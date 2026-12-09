@@ -75,9 +75,17 @@ select v.campaign_id, v.campaign_slug, v.title, v.summary, v.status, v.target_in
        v.mosque_id, v.mosque_slug, v.mosque_name, v.region_code, v.region_name, v.province_code,
        p.name as province_name, v.city_code, ct.name as city_name, null::text as district_code,
        null::text as district_name, null::text as village_code,
-       null::text as village_name from analytics.v_campaign_progress_public v
+       null::text as village_name, cover.cover_path
+  from analytics.v_campaign_progress_public v
   left join app.provinces p on p.code = v.province_code
   left join app.cities ct on ct.code = v.city_code
+  left join lateral (
+    select md.storage_object_path as cover_path
+      from content.gallery_items g join content.media md on md.id = g.media_id
+     where g.mosque_id = v.mosque_id and g.status = 'published'
+     order by g.created_at desc, g.id desc
+     limit 1
+  ) cover on true
  where (%(q)s::text is null or v.title ilike %(q)s escape '\\'
         or v.mosque_name ilike %(q)s escape '\\')
    and (%(mosque)s::uuid is null or v.mosque_id = %(mosque)s::uuid)
@@ -98,22 +106,27 @@ select v.campaign_id, v.campaign_slug, v.title, v.summary, v.status, v.target_in
        v.mosque_id, v.mosque_slug, v.mosque_name, v.region_code, v.region_name, v.province_code,
        p.name as province_name, v.city_code, ct.name as city_name, null::text as district_code,
        null::text as district_name, null::text as village_code,
-       null::text as village_name from analytics.v_campaign_progress_public v
+       null::text as village_name, cover.cover_path, v.description
+  from analytics.v_campaign_progress_public v
   left join app.provinces p on p.code = v.province_code
   left join app.cities ct on ct.code = v.city_code
+  left join lateral (
+    select md.storage_object_path as cover_path
+      from content.gallery_items g join content.media md on md.id = g.media_id
+     where g.mosque_id = v.mosque_id and g.status = 'published'
+     order by g.created_at desc, g.id desc
+     limit 1
+  ) cover on true
  where v.campaign_id = %(id)s::uuid or v.campaign_slug = %(slug)s
 """
 
-_ELIGIBILITY = """
-select a.province_code, p.name as province_name, a.city_code, ct.name as city_name,
-       a.district_code, d.name as district_name, a.village_code,
-       vl.name as village_name from campaign.campaign_eligibility_areas a
-  left join app.provinces p on p.code = a.province_code
-  left join app.cities ct on ct.code = a.city_code
-  left join app.districts d on d.code = a.district_code
-  left join app.villages vl on vl.code = a.village_code
- where a.campaign_id = %s order by a.province_code, a.city_code nulls first,
-        a.district_code nulls first, a.village_code nulls first limit 200
+_CAMPAIGN_PHOTOS = """
+select g.id, g.title, g.caption, md.storage_object_path as image_path
+  from content.gallery_items g
+  join content.media md on md.id = g.media_id
+ where g.mosque_id = %s and g.status = 'published'
+ order by g.created_at desc, g.id desc
+ limit 12
 """
 
 _PLATFORM_STATS = """
@@ -216,8 +229,9 @@ async def get_campaign(conn: AsyncConnection[Row], ref: str) -> Row | None:
     return await cursor.fetchone()
 
 
-async def eligibility_areas(conn: AsyncConnection[Row], campaign_id: uuid.UUID) -> list[Row]:
-    cursor = await conn.execute(_ELIGIBILITY, (campaign_id,))
+async def campaign_photos(conn: AsyncConnection[Row], mosque_id: uuid.UUID) -> list[Row]:
+    """The mosque's latest published gallery photos, shown on its campaign page."""
+    cursor = await conn.execute(_CAMPAIGN_PHOTOS, (mosque_id,))
     return list(await cursor.fetchall())
 
 

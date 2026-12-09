@@ -7,6 +7,7 @@ import { CONNECTIVITY_NEEDS, CONTACT_CHANNELS } from '@/lib/api/householdLabels'
 import type { LatLngPoint } from '@/lib/maps/geo';
 import { areaLabel, formatRupiah } from '@/lib/api/labels';
 import { apiErrorMessage } from '@/lib/api/messages';
+import { useDebounced } from '@/lib/api/useDebounced';
 import { useResource } from '@/lib/api/useResource';
 import { RECEIPT_STORAGE_KEY } from '@/lib/api/receipt';
 import {
@@ -64,18 +65,14 @@ function DaftarMinatFormContent() {
   const notice = useResource((signal) => getCurrentPrivacyNotice(signal), []);
   const packages = useResource((signal) => listProgramPackages(signal), []);
   const selectedPackage = packages.data?.find((p) => p.code === packageCode);
+  // Any household in Indonesia may support any open campaign: the list is
+  // searched by mosque or campaign name, never filtered by the home address.
+  const [campaignSearch, setCampaignSearch] = useState('');
+  const searchTerm = useDebounced(campaignSearch.trim());
   const campaigns = useResource(
     (signal) =>
-      listPublicCampaigns(
-        {
-          acceptingOnly: true,
-          provinceCode: area.province_code || undefined,
-          cityCode: area.city_code || undefined,
-          limit: 100,
-        },
-        signal,
-      ),
-    [area.province_code, area.city_code],
+      listPublicCampaigns({ acceptingOnly: true, q: searchTerm.length >= 2 ? searchTerm : undefined, limit: 100 }, signal),
+    [searchTerm.length >= 2 ? searchTerm : ''],
   );
   // A link from a mosque page names the mosque: pick its open campaign.
   const mosqueFromLink = useResource(
@@ -184,7 +181,7 @@ function DaftarMinatFormContent() {
             Daftar Minat Internet Rumah
           </h1>
           <p className="text-xs sm:text-sm text-[#5B6474] dark:text-slate-300">
-            Sampaikan minat berlangganan internet rumah berbayar di sekitar masjid pilihan Anda. Tidak ada transaksi di platform web ini—setelah mendaftar, Anda akan dihubungi Team Official Sejuta Masjid Sejuta Wifi untuk proses pemasangan WiFi berbayar di luar platform guna mendukung masjid menerima Free WiFi.
+            Sampaikan minat berlangganan internet rumah berbayar untuk mendukung masjid pilihan Anda, dari mana pun Anda tinggal di Indonesia. Tidak ada transaksi di platform web ini—setelah mendaftar, Anda akan dihubungi Team Official Sejuta Masjid Sejuta Wifi untuk proses pemasangan WiFi berbayar di luar platform guna mendukung masjid menerima Free WiFi.
           </p>
         </div>
 
@@ -232,6 +229,15 @@ function DaftarMinatFormContent() {
             <label htmlFor="campaign-select" className={LABEL_CLASS}>
               Kampanye Masjid yang Didukung *
             </label>
+            <input
+              type="search"
+              aria-label="Cari kampanye masjid"
+              maxLength={80}
+              value={campaignSearch}
+              onChange={(e) => setCampaignSearch(e.target.value)}
+              placeholder="Cari nama masjid, kampanye, atau kota..."
+              className={`${INPUT_CLASS} mb-2`}
+            />
             <select
               id="campaign-select"
               value={selectedRef && campaign.data ? campaign.data.id : selectedRef}
@@ -243,7 +249,7 @@ function DaftarMinatFormContent() {
               className={`${SELECT_CLASS} truncate`}
             >
               <option value="">
-                {campaigns.loading ? 'Memuat kampanye...' : campaignOptions.length ? 'Pilih kampanye masjid' : 'Belum ada kampanye terbuka di wilayah ini'}
+                {campaigns.loading ? 'Memuat kampanye...' : campaignOptions.length ? 'Pilih kampanye masjid' : 'Belum ada kampanye terbuka yang cocok'}
               </option>
               {campaign.data && !selectedInList && (
                 <option value={campaign.data.id}>
@@ -261,11 +267,24 @@ function DaftarMinatFormContent() {
             )}
             {campaign.data && (
               <div className="mt-2 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] border border-[#E2E8F0] dark:border-[#1E3A5F] p-3 text-[11px] text-[#5B6474] dark:text-slate-300 space-y-1">
+                {campaign.data.photos.length > 0 && (
+                  <div className="flex gap-1.5 overflow-x-auto pb-1">
+                    {campaign.data.photos.map((photo) => (
+                      // eslint-disable-next-line @next/next/no-img-element -- Storage images are served as-is
+                      <img
+                        key={photo.id}
+                        src={photo.image_url}
+                        alt={photo.title}
+                        loading="lazy"
+                        className="w-24 h-16 shrink-0 rounded-lg object-cover border border-[#E2E8F0] dark:border-[#1E3A5F]"
+                      />
+                    ))}
+                  </div>
+                )}
                 <p className="font-bold text-[#102F60] dark:text-white text-xs">{campaign.data.title}</p>
-                <p>
-                  Wilayah yang dapat mendaftar:{' '}
-                  {campaign.data.eligibility_areas.map((a) => areaLabel(a, 'village')).join(' • ') || '-'}
-                </p>
+                <p>{campaign.data.summary}</p>
+                {campaign.data.description && <p className="whitespace-pre-line">{campaign.data.description}</p>}
+                <p>Dukungan terbuka untuk warga di seluruh Indonesia.</p>
                 {!campaign.data.accepting_interest && (
                   <p className="font-bold text-red-700 dark:text-red-300">Kampanye ini sedang tidak menerima pendaftaran.</p>
                 )}

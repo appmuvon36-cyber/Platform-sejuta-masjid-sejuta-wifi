@@ -1,6 +1,7 @@
 'use client';
 
-import { AreaCascadeSelect, EMPTY_AREA, type AreaSelection } from '@/components/forms/AreaCascadeSelect';
+import { CampaignPublicCard } from '@/components/campaign/CampaignPublicCard';
+import { MosquePhotoManager } from '@/components/campaign/MosquePhotoManager';
 import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { areaLabel, campaignBadgeStatus, campaignStatusLabel, formatDate } from '@/lib/api/labels';
 import { apiErrorMessage } from '@/lib/api/messages';
@@ -11,47 +12,19 @@ import {
   createCampaign,
   getCampaign,
   listMosqueCampaigns,
-  replaceEligibilityAreas,
+  listMosqueGallery,
   submitCampaignReview,
   updateCampaign,
-  type AreaCodes,
-  type AreaView,
   type CampaignDetailView,
   type MosqueProfile,
 } from '@sejuta/api-client';
 import { CampaignProgress } from '@sejuta/ui/CampaignProgress';
 import { CampaignStatusBadge } from '@sejuta/ui/StatusBadge';
-import { AlertCircle, ChevronRight, Copy, Plus, Send, Trash2, X, XCircle } from 'lucide-react';
+import { AlertCircle, ChevronRight, Copy, Globe2, Plus, Send, X, XCircle } from 'lucide-react';
 import { useState } from 'react';
 
 const INPUT_CLASS =
   'w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3 text-sm';
-
-interface ChosenArea {
-  codes: AreaCodes;
-  label: string;
-}
-
-function toCodes(area: AreaSelection): AreaCodes {
-  return {
-    province_code: area.province_code,
-    city_code: area.city_code || null,
-    district_code: area.district_code || null,
-    village_code: area.village_code || null,
-  };
-}
-
-function fromView(area: AreaView): ChosenArea {
-  return {
-    codes: {
-      province_code: area.province_code ?? '',
-      city_code: area.city_code,
-      district_code: area.district_code,
-      village_code: area.village_code,
-    },
-    label: areaLabel(area, 'village'),
-  };
-}
 
 function ErrorBox({ message }: { message: string }) {
   return (
@@ -62,69 +35,12 @@ function ErrorBox({ message }: { message: string }) {
   );
 }
 
-/** Choose one or more administrative areas whose households may register interest. */
-function EligibilityEditor({ value, onChange }: { value: ChosenArea[]; onChange: (next: ChosenArea[]) => void }) {
-  const [draft, setDraft] = useState<AreaSelection>(EMPTY_AREA);
-  const [draftLabel, setDraftLabel] = useState('');
-
-  const add = () => {
-    if (!draft.province_code) return;
-    const key = JSON.stringify(toCodes(draft));
-    if (value.some((a) => JSON.stringify(a.codes) === key)) return;
-    onChange([...value, { codes: toCodes(draft), label: draftLabel }]);
-    setDraft(EMPTY_AREA);
-    setDraftLabel('');
-  };
-
+/** Households anywhere in Indonesia may support any campaign (owner decision 2026-12-09). */
+function NationwideSupportNote() {
   return (
-    <div className="space-y-2.5">
-      <p className="text-xs font-bold text-[#102F60] dark:text-white">Wilayah Warga yang Dapat Mendaftar *</p>
-      {value.length > 0 && (
-        <ul className="space-y-1.5">
-          {value.map((area) => (
-            <li
-              key={JSON.stringify(area.codes)}
-              className="flex items-center justify-between gap-2 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] border border-[#E2E8F0] dark:border-[#1E3A5F] px-3 py-2 text-xs"
-            >
-              <span className="min-w-0">{area.label}</span>
-              <button
-                type="button"
-                onClick={() => onChange(value.filter((a) => a !== area))}
-                aria-label={`Hapus wilayah ${area.label}`}
-                className="min-w-[32px] min-h-[32px] rounded-lg flex items-center justify-center text-[#B91C1C] hover:bg-red-50 dark:hover:bg-red-950/30 shrink-0"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="rounded-xl border border-dashed border-[#E2E8F0] dark:border-[#1E3A5F] p-3 space-y-2">
-        <AreaCascadeSelect
-          value={draft}
-          idPrefix="eligibility"
-          onChange={(next, names) => {
-            setDraft(next);
-            setDraftLabel(
-              [names.village_code && `Kel. ${names.village_code}`, names.district_code && `Kec. ${names.district_code}`, names.city_code, names.province_code]
-                .filter(Boolean)
-                .join(', '),
-            );
-          }}
-        />
-        <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
-          Pilih sampai tingkat yang diinginkan: seluruh kecamatan, satu kelurahan, dan seterusnya.
-        </p>
-        <button
-          type="button"
-          onClick={add}
-          disabled={!draft.province_code}
-          className="min-h-[40px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold text-[#102F60] dark:text-white disabled:opacity-50 inline-flex items-center gap-1.5"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          Tambahkan Wilayah
-        </button>
-      </div>
+    <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3 text-[11px] text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
+      <Globe2 className="w-4 h-4 shrink-0 mt-0.5" />
+      <span>Dukungan terbuka untuk warga di seluruh Indonesia. Siapa pun dapat mengisi formulir minat untuk membantu masjid ini mendapatkan Free WiFi.</span>
     </div>
   );
 }
@@ -151,17 +67,13 @@ function CampaignForm({
   const [summary, setSummary] = useState(campaign?.summary ?? '');
   const [description, setDescription] = useState(campaign?.description ?? '');
   const [deadline, setDeadline] = useState(toLocalInput(campaign?.collection_deadline ?? null));
-  const [areas, setAreas] = useState<ChosenArea[]>(campaign ? campaign.eligibility_areas.map(fromView) : []);
+  const photos = useResource((signal) => listMosqueGallery(mosque.id, signal), [mosque.id]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (areas.length === 0) {
-      setError('Tambahkan minimal satu wilayah warga yang dapat mendaftar.');
-      return;
-    }
     const collectionDeadline = deadline ? new Date(deadline).toISOString() : null;
     setBusy(true);
     try {
@@ -174,16 +86,12 @@ function CampaignForm({
           description: description.trim() || null,
           collection_deadline: collectionDeadline,
         });
-        const before = JSON.stringify(campaign.eligibility_areas.map((a) => fromView(a).codes));
-        const after = JSON.stringify(areas.map((a) => a.codes));
-        if (before !== after) saved = await replaceEligibilityAreas(campaign.id, areas.map((a) => a.codes));
       } else {
         saved = await createCampaign(mosque.id, {
           title: title.trim(),
           summary: summary.trim(),
           description: description.trim() || null,
           collection_deadline: collectionDeadline,
-          eligibility_areas: areas.map((a) => a.codes),
         });
       }
       onSaved(saved);
@@ -214,7 +122,7 @@ function CampaignForm({
         </div>
         <div>
           <label htmlFor="campaign-summary" className="block text-xs font-bold mb-1">
-            Ringkasan (tampil publik) *
+            Ringkasan * <span className="font-normal text-[#5B6474] dark:text-slate-400">(tampil di kartu kampanye)</span>
           </label>
           <textarea
             id="campaign-summary"
@@ -229,7 +137,7 @@ function CampaignForm({
         </div>
         <div>
           <label htmlFor="campaign-description" className="block text-xs font-bold mb-1">
-            Deskripsi
+            Deskripsi <span className="font-normal text-[#5B6474] dark:text-slate-400">(tampil di halaman kampanye)</span>
           </label>
           <textarea
             id="campaign-description"
@@ -242,11 +150,29 @@ function CampaignForm({
         </div>
         <div>
           <label htmlFor="campaign-deadline" className="block text-xs font-bold mb-1">
-            Batas Pengumpulan Minat
+            Batas Pengumpulan Minat <span className="font-normal text-[#5B6474] dark:text-slate-400">(opsional)</span>
           </label>
           <input id="campaign-deadline" type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={INPUT_CLASS} />
         </div>
-        <EligibilityEditor value={areas} onChange={setAreas} />
+        <MosquePhotoManager mosque={mosque} photos={photos} canManage={mosque.can_manage} />
+        <NationwideSupportNote />
+        <div className="space-y-2">
+          <p className="text-xs font-bold text-[#102F60] dark:text-white">Pratinjau Tampilan Publik</p>
+          <CampaignPublicCard
+            coverUrl={photos.data?.find((p) => p.status !== 'hidden')?.image_url ?? null}
+            mosqueName={mosque.name}
+            areaText={areaLabel(mosque.address?.area, 'city')}
+            title={title.trim() || 'Judul kampanye'}
+            summary={summary.trim() || 'Ringkasan kampanye tampil di sini.'}
+            status="published"
+            validCount={campaign?.valid_interest_count ?? 0}
+            target={campaign?.target_interest_count ?? 20}
+            deadline={deadline ? new Date(deadline).toISOString() : null}
+          />
+          <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
+            Kampanye tampil di publik setelah ditinjau dan diterbitkan oleh Team Official Sejuta Masjid Sejuta Wifi.
+          </p>
+        </div>
         <button type="submit" disabled={busy} className="w-full min-h-[44px] rounded-xl bg-[#15803D] hover:bg-emerald-800 disabled:opacity-60 text-white text-sm font-bold">
           {busy ? 'Menyimpan...' : campaign ? 'Simpan Perubahan' : 'Simpan sebagai Draf'}
         </button>
@@ -268,6 +194,7 @@ function CampaignDetail({
 }) {
   const { showToast } = useApp();
   const detail = useResource((signal) => getCampaign(campaignId, signal), [campaignId]);
+  const photos = useResource((signal) => listMosqueGallery(mosque.id, signal), [mosque.id]);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -293,7 +220,7 @@ function CampaignDetail({
   const copyInvite = () => {
     if (!campaign || !navigator.clipboard) return;
     const link = `${window.location.origin}/daftar-minat?campaign=${campaign.id}`;
-    const text = `Assalamu'alaikum warga sekitar ${mosque.name}!\n\nMari berpartisipasi dalam gotong royong Sejuta Masjid, Sejuta WiFi. Isi formulir minat berlangganan internet rumah (tanpa transaksi di web) untuk membantu masjid mendapatkan fasilitas Free WiFi.\n\nCapaian saat ini: ${campaign.valid_interest_count}/${campaign.target_interest_count} minat rumah tangga valid.\n\n${link}`;
+    const text = `Assalamu'alaikum sahabat ${mosque.name}!\n\nMari berpartisipasi dalam gotong royong Sejuta Masjid, Sejuta WiFi. Isi formulir minat berlangganan internet rumah (tanpa transaksi di web) untuk membantu masjid mendapatkan fasilitas Free WiFi.\n\nCapaian saat ini: ${campaign.valid_interest_count}/${campaign.target_interest_count} minat rumah tangga valid.\n\n${link}`;
     void navigator.clipboard.writeText(text);
     showToast('Teks ajakan kampanye disalin untuk dibagikan ke grup jamaah.');
   };
@@ -320,14 +247,8 @@ function CampaignDetail({
             <p className="text-xs text-[#5B6474] dark:text-slate-300">{campaign.summary}</p>
             {campaign.description && <p className="text-xs text-[#5B6474] dark:text-slate-300 whitespace-pre-line">{campaign.description}</p>}
             <CampaignProgress validCount={campaign.valid_interest_count} target={campaign.target_interest_count} />
-            <div className="text-xs space-y-1">
-              <p className="font-bold text-[#102F60] dark:text-white">Wilayah warga yang dapat mendaftar</p>
-              <ul className="list-disc pl-5 text-[#5B6474] dark:text-slate-300">
-                {campaign.eligibility_areas.map((a) => (
-                  <li key={JSON.stringify(a)}>{areaLabel(a, 'village')}</li>
-                ))}
-              </ul>
-            </div>
+            <NationwideSupportNote />
+            <MosquePhotoManager mosque={mosque} photos={photos} canManage={mosque.can_manage} />
             <div className="text-xs space-y-1">
               <p className="font-bold text-[#102F60] dark:text-white">Riwayat Status</p>
               <ul className="space-y-1 text-[#5B6474] dark:text-slate-300">

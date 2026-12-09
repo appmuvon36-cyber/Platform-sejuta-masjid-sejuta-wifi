@@ -1,14 +1,14 @@
 'use client';
 
 import { ApiErrorPanel, EmptyPanel, LoadingPanel, LoadMoreButton } from '@/components/portal/ApiStates';
+import { CampaignPublicCard } from '@/components/campaign/CampaignPublicCard';
 import { PublicShell } from '@/components/portal/PublicShell';
-import { areaLabel, campaignBadgeStatus } from '@/lib/api/labels';
+import { areaLabel } from '@/lib/api/labels';
 import { useDebounced } from '@/lib/api/useDebounced';
 import { usePagedList } from '@/lib/api/usePagedList';
 import { useApp } from '@/lib/store/AppContext';
 import { listPublicCampaigns, type CampaignSummary } from '@sejuta/api-client';
 import { CampaignProgress } from '@sejuta/ui/CampaignProgress';
-import { CampaignStatusBadge } from '@sejuta/ui/StatusBadge';
 import { ArrowRight, Check, Copy, Search, Share2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -31,7 +31,7 @@ export default function KampanyePage() {
     const valid = camp.progress.valid_interest_count;
     const remaining = Math.max(0, target - valid);
     const link = `${window.location.origin}/daftar-minat?campaign=${camp.id}`;
-    const msg = `Assalamu'alaikum warga sekitar ${camp.mosque_name}!\n\nYuk ikut gotong royong program Sejuta Masjid, Sejuta WiFi agar ${camp.mosque_name} memperoleh Free WiFi. Saat ini terkumpul ${valid}/${target} minat rumah tangga (${remaining > 0 ? `kurang ${remaining} rumah tangga lagi` : 'target tercapai'}). Di web ini cukup isi formulir minat (tanpa transaksi); selanjutnya tim kami akan menghubungi Anda untuk pemasangan WiFi rumah berbayar di luar platform.\n\n${link}`;
+    const msg = `Assalamu'alaikum sahabat ${camp.mosque_name}!\n\nYuk ikut gotong royong program Sejuta Masjid, Sejuta WiFi agar ${camp.mosque_name} memperoleh Free WiFi. Saat ini terkumpul ${valid}/${target} minat rumah tangga (${remaining > 0 ? `kurang ${remaining} rumah tangga lagi` : 'target tercapai'}). Di web ini cukup isi formulir minat (tanpa transaksi); selanjutnya tim kami akan menghubungi Anda untuk pemasangan WiFi rumah berbayar di luar platform.\n\n${link}`;
     if (navigator.clipboard) {
       void navigator.clipboard.writeText(msg);
       setCopied(true);
@@ -100,20 +100,18 @@ export default function KampanyePage() {
               const valid = camp.progress.valid_interest_count;
               const remaining = Math.max(0, target - valid);
               return (
-                <div
+                <CampaignPublicCard
                   key={camp.id}
-                  className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 sm:p-5 space-y-4 shadow-xs"
+                  coverUrl={camp.cover_image_url}
+                  mosqueName={camp.mosque_name}
+                  areaText={areaLabel(camp.area)}
+                  title={camp.title}
+                  summary={camp.summary}
+                  status={camp.status}
+                  validCount={valid}
+                  target={target}
+                  deadline={camp.collection_deadline}
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-2.5">
-                    <div className="min-w-0 flex-1">
-                      <h2 className="font-bold text-sm sm:text-base text-[#102F60] dark:text-white truncate">{camp.mosque_name}</h2>
-                      <p className="text-xs text-[#5B6474] dark:text-slate-300 truncate">{areaLabel(camp.area)}</p>
-                      <p className="text-xs font-semibold text-[#172033] dark:text-slate-200 mt-1">{camp.title}</p>
-                    </div>
-                    <CampaignStatusBadge status={campaignBadgeStatus(camp.status)} />
-                  </div>
-
-                  <CampaignProgress validCount={valid} target={target} showClarification={false} />
 
                   {remaining > 0 && camp.accepting_interest && (
                     <p className="text-xs rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-2 text-amber-900 dark:text-amber-200">
@@ -149,7 +147,7 @@ export default function KampanyePage() {
                       Detail
                     </Link>
                   </div>
-                </div>
+                </CampaignPublicCard>
               );
             })}
           </div>
@@ -182,7 +180,7 @@ export default function KampanyePage() {
             />
 
             <p className="text-xs text-[#5B6474] dark:text-slate-300 leading-relaxed">
-              Bagikan pesan ajakan resmi ke tetangga atau grup jamaah agar warga di sekitar {inviteModal.mosque_name} dapat mengisi formulir minat berlangganan internet rumah berbayar (diproses di luar platform) untuk mendukung masjid mendapatkan Free WiFi.
+              Bagikan pesan ajakan resmi ke tetangga atau grup jamaah agar warga di mana pun di Indonesia dapat mengisi formulir minat berlangganan internet rumah berbayar (diproses di luar platform) untuk mendukung masjid mendapatkan Free WiFi.
             </p>
 
             <button

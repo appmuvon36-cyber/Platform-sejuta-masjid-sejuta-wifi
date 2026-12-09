@@ -80,8 +80,6 @@ select m.id, m.organization_id, o.legal_name as organization_legal_name,
 _CAMPAIGN = """
 select c.id, c.mosque_id, m.name as mosque_name, r.name as region_name, c.title, c.summary,
        c.status, c.target_interest_count, c.public_progress_count as valid_interest_count,
-       (select count(*) from campaign.campaign_eligibility_areas ea where ea.campaign_id = c.id)
-         as area_count,
        c.submitted_at, c.approved_at, c.published_at, c.collection_deadline, c.created_at
   from campaign.campaigns c
   join mosque.mosques m on m.id = c.mosque_id

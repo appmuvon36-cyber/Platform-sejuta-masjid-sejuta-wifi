@@ -28,8 +28,8 @@ const SELECT_CLASS =
 /**
  * Province → city → district → village selects fed by the official
  * Kemendagri codes (GET /public/geography/*). Changing a level clears the
- * levels below it. `depth` stops the cascade early (eligibility areas may be
- * a whole city or district).
+ * levels below it. `depth` stops the cascade early (filters may stop at a
+ * city or district).
  */
 export function AreaCascadeSelect({
   value,

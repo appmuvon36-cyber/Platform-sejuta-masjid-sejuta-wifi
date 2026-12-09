@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.core.types import AddressInput, AreaCodes, AreaView, GeoPoint, StrictModel
+from app.core.types import AddressInput, AreaView, GeoPoint, StrictModel
 
 MosqueType = Literal[
     "masjid_negara",
@@ -122,7 +122,6 @@ class BoardMemberView(BaseModel):
 CampaignTitle = Annotated[str, Field(min_length=5, max_length=160)]
 CampaignSummaryText = Annotated[str, Field(min_length=10, max_length=500)]
 CampaignDescription = Annotated[str, Field(max_length=10_000)]
-EligibilityAreas = Annotated[list[AreaCodes], Field(min_length=1, max_length=50)]
 
 
 class CampaignCreateRequest(StrictModel):
@@ -130,7 +129,6 @@ class CampaignCreateRequest(StrictModel):
     summary: CampaignSummaryText
     description: CampaignDescription | None = None
     collection_deadline: datetime | None = None
-    eligibility_areas: EligibilityAreas
 
 
 class CampaignUpdateRequest(StrictModel):
@@ -139,10 +137,6 @@ class CampaignUpdateRequest(StrictModel):
     summary: CampaignSummaryText | None = None
     description: CampaignDescription | None = None
     collection_deadline: datetime | None = None
-
-
-class EligibilityAreasRequest(StrictModel):
-    areas: EligibilityAreas
 
 
 class CampaignEventView(BaseModel):
@@ -174,5 +168,4 @@ class MosqueCampaignView(BaseModel):
 
 
 class CampaignDetailView(MosqueCampaignView):
-    eligibility_areas: list[AreaView]
     events: list[CampaignEventView]

@@ -352,11 +352,9 @@ async def campaign_detail(conn: AsyncConnection[Row], campaign_id: uuid.UUID) ->
     row = await repo.get_campaign(conn, campaign_id)
     if row is None:
         raise NotFound()
-    areas = await repo.list_areas(conn, campaign_id)
     events = await repo.list_events(conn, campaign_id)
     return CampaignDetailView(
         **_campaign(row).model_dump(),
-        eligibility_areas=[AreaView(**{n: a[n] for n in AreaView.model_fields}) for a in areas],
         events=[CampaignEventView(**e) for e in events],
     )
 
@@ -408,7 +406,6 @@ async def create_campaign(
                     "deadline": body.collection_deadline,
                 },
             )
-            await repo.replace_areas(conn, campaign_id, body.eligibility_areas)
             await insert_event(
                 conn,
                 _audit(
@@ -472,29 +469,6 @@ async def update_campaign(
                 raise Conflict("The campaign was changed by someone else.", code="VERSION_CONFLICT")
             await insert_event(
                 conn, _audit(request, services, actor, "campaign.update", "campaign", campaign_id)
-            )
-            return await campaign_detail(conn, campaign_id)
-
-
-async def replace_eligibility(
-    services: Services, request: Request, actor: Actor, campaign_id: uuid.UUID, areas: list[Any]
-) -> CampaignDetailView:
-    with domain_errors():
-        async with services.db.transaction(actor.token.claims) as conn:
-            campaign, mosque = await _load_campaign_scope(conn, campaign_id)
-            await _require_editable(services, request, actor, campaign, mosque)
-            await repo.replace_areas(conn, campaign_id, areas)
-            await insert_event(
-                conn,
-                _audit(
-                    request,
-                    services,
-                    actor,
-                    "campaign.eligibility.update",
-                    "campaign",
-                    campaign_id,
-                    {"areas": len(areas)},
-                ),
             )
             return await campaign_detail(conn, campaign_id)
 

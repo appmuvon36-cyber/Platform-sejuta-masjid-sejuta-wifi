@@ -1,6 +1,5 @@
 import { apiRequest } from './http';
 import type {
-  AreaCodes,
   BoardMemberInput,
   BoardMemberUpdate,
   BoardMemberView,
@@ -73,13 +72,6 @@ export function getCampaign(campaignId: string, signal?: AbortSignal): Promise<C
 
 export function updateCampaign(campaignId: string, body: CampaignUpdateRequest): Promise<CampaignDetailView> {
   return apiRequest<CampaignDetailView>(`/campaigns/${id(campaignId)}`, { method: 'PATCH', body });
-}
-
-export function replaceEligibilityAreas(campaignId: string, areas: AreaCodes[]): Promise<CampaignDetailView> {
-  return apiRequest<CampaignDetailView>(`/campaigns/${id(campaignId)}/eligibility-areas`, {
-    method: 'PUT',
-    body: { areas },
-  });
 }
 
 export function submitCampaignReview(campaignId: string): Promise<CampaignDetailView> {

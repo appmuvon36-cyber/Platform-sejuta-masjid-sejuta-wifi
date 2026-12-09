@@ -26,6 +26,8 @@ from app.core.pagination import (
     next_cursor,
 )
 from app.core.rate_limit import PUBLIC_SEARCH_PER_IP
+from app.core.services import Services
+from app.core.storage import PUBLIC_MEDIA_BUCKET
 from app.core.types import CITY_CODE, PROVINCE_CODE, RESOURCE_REF, AreaView, GeoPoint
 from app.modules.identity.dependencies import ServicesDep
 from app.modules.public_catalog import repository as repo
@@ -116,10 +118,19 @@ class CampaignSummary(BaseModel):
     mosque_name: str
     region: RegionRef | None
     area: AreaView
+    cover_image_url: str | None
+
+
+class CampaignPhoto(BaseModel):
+    id: uuid.UUID
+    title: str
+    caption: str | None
+    image_url: str
 
 
 class PublicCampaignDetail(CampaignSummary):
-    eligibility_areas: list[AreaView]
+    description: str | None
+    photos: list[CampaignPhoto]
 
 
 MosqueDetail.model_rebuild()
@@ -177,7 +188,11 @@ def _mosque_summary(row: dict[str, Any]) -> MosqueSummary:
     )
 
 
-def _campaign_summary(row: dict[str, Any]) -> CampaignSummary:
+def _media_url(services: Services, path: str | None) -> str | None:
+    return services.storage.public_url(PUBLIC_MEDIA_BUCKET, path) if path else None
+
+
+def _campaign_summary(services: Services, row: dict[str, Any]) -> CampaignSummary:
     return CampaignSummary(
         id=row["campaign_id"],
         slug=row["campaign_slug"],
@@ -194,6 +209,7 @@ def _campaign_summary(row: dict[str, Any]) -> CampaignSummary:
         mosque_name=row["mosque_name"],
         region=_region(row),
         area=_area(row),
+        cover_image_url=_media_url(services, row["cover_path"]),
     )
 
 
@@ -278,7 +294,7 @@ async def mosque_detail(
             address_line=row["address_line"],
             location=_location(row),
             board=[BoardMember(**b) for b in board],
-            campaigns=[_campaign_summary(c) for c in campaigns[:20]],
+            campaigns=[_campaign_summary(services, c) for c in campaigns[:20]],
         )
     )
 
@@ -314,7 +330,7 @@ async def list_campaigns(
     async with services.db.transaction() as conn:
         rows = await repo.search_campaigns(conn, query)
     return envelope(
-        [_campaign_summary(r) for r in rows[:limit]],
+        [_campaign_summary(services, r) for r in rows[:limit]],
         Pagination(
             limit=limit, next_cursor=next_cursor(rows, limit, ("published_at", "campaign_id"))
         ),
@@ -330,8 +346,20 @@ async def campaign_detail(
         row = await repo.get_campaign(conn, campaign_ref)
         if row is None:
             raise NotFound()
-        areas = await repo.eligibility_areas(conn, row["campaign_id"])
-    summary = _campaign_summary(row)
+        photos = await repo.campaign_photos(conn, row["mosque_id"])
+    summary = _campaign_summary(services, row)
     return envelope(
-        PublicCampaignDetail(**summary.model_dump(), eligibility_areas=[_area(a) for a in areas])
+        PublicCampaignDetail(
+            **summary.model_dump(),
+            description=row["description"],
+            photos=[
+                CampaignPhoto(
+                    id=p["id"],
+                    title=p["title"],
+                    caption=p["caption"],
+                    image_url=services.storage.public_url(PUBLIC_MEDIA_BUCKET, p["image_path"]),
+                )
+                for p in photos
+            ],
+        )
     )

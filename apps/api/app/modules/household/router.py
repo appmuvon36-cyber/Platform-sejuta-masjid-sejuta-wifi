@@ -5,8 +5,9 @@
   reach the database; the phone is also HMAC'd for duplicate detection.
 * The submission is one call to ``household.submit_interest_with_package``
   (the chosen program package, then ``household.submit_interest``) which validates
-  campaign state, notice version, consents and the eligibility area, and
-  records consent, history, outbox and audit atomically.
+  campaign state, notice version and consents, and records
+  consent, history, outbox and audit atomically. Households anywhere in
+  Indonesia may support any open campaign (no area restriction, 2026-12-09).
 * A household gets an opaque reference; only its SHA-256 is stored.
 * Product decision (2026-12-05, ADR 0002): no OTP. Phone numbers are digits
   only and not verified; duplicates are blocked per campaign by the keyed

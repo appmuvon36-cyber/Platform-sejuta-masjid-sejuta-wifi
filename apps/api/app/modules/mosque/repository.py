@@ -13,7 +13,7 @@ from typing import Any
 from psycopg import AsyncConnection
 
 from app.core.database import Row
-from app.core.types import AddressInput, AreaCodes
+from app.core.types import AddressInput
 
 _GET_MOSQUE = """
 select m.id, m.organization_id, o.status as organization_status, m.region_id,
@@ -181,24 +181,6 @@ update campaign.campaigns set status = %(status)s
  where id = %(id)s and status = any(%(from)s)
 returning id
 """
-_DELETE_AREAS = "delete from campaign.campaign_eligibility_areas where campaign_id = %s"
-_INSERT_AREA = """
-insert into campaign.campaign_eligibility_areas (campaign_id, province_code, city_code,
-                                                 district_code, village_code)
-values (%s, %s, %s, %s, %s)
-"""
-_LIST_AREAS = """
-select a.province_code, p.name as province_name, a.city_code, ct.name as city_name,
-       a.district_code, d.name as district_name, a.village_code, vl.name as village_name
-  from campaign.campaign_eligibility_areas a
-  left join app.provinces p on p.code = a.province_code
-  left join app.cities ct on ct.code = a.city_code
-  left join app.districts d on d.code = a.district_code
-  left join app.villages vl on vl.code = a.village_code
- where a.campaign_id = %s
- order by a.province_code, a.city_code nulls first, a.district_code nulls first,
-          a.village_code nulls first
-"""
 _LIST_EVENTS = """
 select from_status, to_status, reason_code, occurred_at
   from campaign.campaign_events
@@ -344,20 +326,6 @@ async def set_campaign_status(
         conn, _SET_CAMPAIGN_STATUS, {"id": campaign_id, "status": status, "from": from_statuses}
     )
     return row is not None
-
-
-async def replace_areas(
-    conn: AsyncConnection[Row], campaign_id: uuid.UUID, areas: list[AreaCodes]
-) -> None:
-    await conn.execute(_DELETE_AREAS, (campaign_id,))
-    unique = {(a.province_code, a.city_code, a.district_code, a.village_code): a for a in areas}
-    for province, city, district, village in unique:
-        await conn.execute(_INSERT_AREA, (campaign_id, province, city, district, village))
-
-
-async def list_areas(conn: AsyncConnection[Row], campaign_id: uuid.UUID) -> list[Row]:
-    cursor = await conn.execute(_LIST_AREAS, (campaign_id,))
-    return list(await cursor.fetchall())
 
 
 async def list_events(conn: AsyncConnection[Row], campaign_id: uuid.UUID) -> list[Row]:

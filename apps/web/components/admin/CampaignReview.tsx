@@ -12,7 +12,7 @@ import {
   secondaryButton,
   successButton,
 } from '@/components/portal/Controls';
-import { areaLabel, campaignStatusLabel, formatDate, formatDateTime } from '@/lib/api/labels';
+import { campaignStatusLabel, formatDate, formatDateTime } from '@/lib/api/labels';
 import { campaignTone } from '@/lib/api/reviewLabels';
 import { useAction } from '@/lib/api/useAction';
 import { useDebounced } from '@/lib/api/useDebounced';
@@ -158,7 +158,7 @@ export function CampaignReview({ caps }: { caps: Set<string> }) {
                     <div className="h-full bg-[#15803D]" style={{ width: `${pct}%` }} />
                   </div>
                   <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
-                    {c.valid_interest_count}/{c.target_interest_count} minat valid · {c.area_count} area
+                    {c.valid_interest_count}/{c.target_interest_count} minat valid
                     {c.submitted_at ? ` · diajukan ${formatDate(c.submitted_at)}` : ''}
                   </p>
                 </div>
@@ -233,16 +233,8 @@ function CampaignDetail({ campaignId, caps, onChanged }: { campaignId: string; c
       </div>
 
       <section className="space-y-1.5">
-        <h3 className="text-sm font-extrabold text-[#102F60] dark:text-white">Area Kelayakan</h3>
-        {c.eligibility_areas.length === 0 ? (
-          <p className="text-[#B45309]">Belum ada area. Kampanye tidak dapat diterbitkan tanpa area kelayakan.</p>
-        ) : (
-          <ul className="list-disc pl-5 space-y-0.5">
-            {c.eligibility_areas.map((a) => (
-              <li key={[a.province_code, a.city_code, a.district_code, a.village_code].join('-')}>{areaLabel(a, 'village')}</li>
-            ))}
-          </ul>
-        )}
+        <h3 className="text-sm font-extrabold text-[#102F60] dark:text-white">Dukungan Warga</h3>
+        <p className="text-[#5B6474] dark:text-slate-300">Terbuka untuk warga di seluruh Indonesia, tanpa batas wilayah.</p>
       </section>
 
       {options.length > 0 && (

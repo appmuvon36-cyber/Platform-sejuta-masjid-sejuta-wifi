@@ -266,7 +266,7 @@ export default function MosqueDetailPage() {
               </button>
             </div>
             <p className="text-xs text-[#5B6474] dark:text-slate-300 leading-relaxed">
-              Ajak warga di sekitar {mosque.name} berpartisipasi agar target minat rumah tangga segera tercapai.
+              Ajak warga dari mana pun di Indonesia mendukung {mosque.name} agar target minat rumah tangga segera tercapai.
             </p>
             <button
               type="button"
