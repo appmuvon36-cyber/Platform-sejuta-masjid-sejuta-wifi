@@ -131,7 +131,7 @@ async def test_interest_submission_is_encrypted_deduplicated_and_receipted(
     # platform team, so platform processing is the only required purpose (ADR 0003).
     notice = (await api.get("/api/v1/privacy/notices/current")).json()["data"]
     version = notice["version"]
-    assert version == "2.0"
+    assert version == "2.1"
     required = [p["purpose_code"] for p in notice["purposes"] if p["required"]]
     assert required == ["platform_processing"]
     assert "provider_contact_if_assigned" not in {p["purpose_code"] for p in notice["purposes"]}

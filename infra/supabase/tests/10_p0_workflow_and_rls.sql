@@ -247,10 +247,13 @@ select tests.ok((select array_agg(purpose_code order by purpose_code) from priva
                             where purpose_code = 'provider_contact_if_assigned' and not active),
                 'purposes: platform processing required, updates optional, ISP sharing retired');
 select tests.ok(exists (select 1 from privacy.consent_notices where notice_code = 'household_interest_privacy'
-                        and version = '2.0' and effective_at <= now() and retired_at is null)
-                and exists (select 1 from privacy.consent_notices where notice_code = 'household_interest_privacy'
-                            and version = '1.0' and retired_at is not null),
-                'privacy notice 2.0 is published and 1.0 is retired');
+                        and version = '2.1' and effective_at <= now() and retired_at is null
+                        and content_snapshot not like '%Google%' and content_snapshot like '%OpenStreetMap%')
+                and (select count(*) from privacy.consent_notices where notice_code = 'household_interest_privacy'
+                     and version in ('1.0', '2.0') and retired_at is not null) = 2
+                and (select count(*) from privacy.consent_notices where notice_code = 'household_interest_privacy'
+                     and retired_at is null) = 1,
+                'privacy notice 2.1 (OpenStreetMap) is the only live version; 1.0 and 2.0 are retired');
 select tests.login(tests.id('privacy'));
 set role api_runtime;
 insert into privacy.processing_purposes (purpose_code, name, description, lawful_basis, required_for_interest)

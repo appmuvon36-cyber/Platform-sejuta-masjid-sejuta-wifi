@@ -35,5 +35,7 @@ peta dan pencarian lokasi tanpa Google Maps API, memakai komponen open source.
 - Tidak ada biaya atau kunci peta yang harus dikelola; peta langsung berfungsi di produksi.
 - Nominatim publik berkapasitas terbatas. Bila trafik pencarian tumbuh, isi `GEOCODER_SEARCH_URL` dengan
   instance Nominatim sendiri atau penyedia berbayar yang kompatibel.
-- Teks pemberitahuan privasi aktif masih menyebut "peta Google Maps"; perlu versi pemberitahuan baru (migrasi
-  terpisah, ikut tinjauan hukum yang masih tertunda).
+- Pemberitahuan privasi 2.1 (migrasi `20261209130000_privacy_notice_2_1.sql`) menggantikan 2.0: penyedia peta
+  OpenStreetMap/OpenFreeMap, pencarian lewat server Platform ke Nominatim, paket berbayar wajib dipilih, dan
+  kesediaan dihubungi untuk pemasangan berbayar di luar Platform (selaras dengan pernyataan saat kirim formulir).
+  2.0 dipensiunkan; persetujuan lama tetap tercatat pada versi 2.0. Teks masih menunggu tinjauan hukum.
