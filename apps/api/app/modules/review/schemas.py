@@ -118,6 +118,24 @@ class AdminRegionView(BaseModel):
     areas: list[RegionAreaView]
 
 
+class GeoRegionMetrics(BaseModel):
+    """Aggregate, non-PII readiness figures for one published region."""
+
+    id: uuid.UUID
+    code: str
+    name: str
+    area_count: int
+    mosques_total: int
+    mosques_verified: int
+    mosques_without_campaign: int
+    campaigns_collecting: int
+    campaigns_in_progress: int
+    campaigns_active: int
+    target_interests: int
+    collected_interests: int
+    valid_interests: int
+
+
 class RegionCreate(_Input):
     code: Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{1,62}$")]
     name: Annotated[str, StringConstraints(min_length=2, max_length=120)]

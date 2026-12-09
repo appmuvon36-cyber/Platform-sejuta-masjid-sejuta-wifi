@@ -210,17 +210,15 @@ environment, test yang dijalankan beserta hasilnya, celah dan risiko.
 
 ## 9. Inventaris mock yang harus dihapus (per Desember 2026)
 
-Lokasi di `apps/web`. Hapus bagian yang relevan setiap kali portal disambungkan ke
-API nyata; perbarui daftar ini di PR yang sama.
+Status 9 Desember 2026: seluruh portal (publik, masjid, kampanye, ISP, sponsor,
+finance, geo, support, admin) membaca API nyata. `lib/data/seed.ts`,
+`lib/data/portalsSeed.ts`, `lib/data/articles.ts`, kode referensi `Math.random()`,
+angka grafik karangan, `SAMPLE_EVIDENCE_URLS`/`INITIAL_DOCS`, dan remotePattern
+`picsum.photos` sudah dihapus. `lib/store/AppContext.tsx` kini hanya memegang
+preferensi perangkat (tema, favorit masjid di localStorage, status kuota Maps,
+toast) dan view sesi yang diturunkan dari `GET /auth/me`.
 
-- `lib/data/seed.ts`, `lib/data/portalsSeed.ts`, `lib/data/articles.ts`.
-- `lib/store/AppContext.tsx` (state global in-memory dan semua login palsu).
-- Kode referensi `Math.random()` (SMW-, TKT-, #TK-).
-- Angka grafik karangan: `mosque/reports`, `isp/reports`, `finance/reports`,
-  `admin/reports`, `campaign/monitoring`, `admin/operations`, `admin/dashboard`.
-- `partner/installations/[id]` (SAMPLE_EVIDENCE_URLS, fallback `ispJobs[0]`),
-  `partner/register` INITIAL_DOCS, FAQ/edukasi/panduan hardcoded.
-- `next.config.ts` remotePattern `picsum.photos`.
+Bila menemukan sisa data statis/mock baru, hapus di PR yang sama dan catat di sini.
 
 ## 9.1 Secure ISP document scanning
 

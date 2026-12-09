@@ -213,3 +213,32 @@ async def test_mosque_verification_region_and_campaign_review(
         "campaign.published",
         "campaign.paused",
     } <= actions
+
+    # Geo readiness: aggregate counts per published region, no household data.
+    geo = await api.get("/api/v1/admin/geo/regions")
+    assert geo.status_code == 200, geo.text
+    [metrics] = [r for r in geo.json()["data"] if r["id"] == region_id]
+    assert metrics["area_count"] >= 1
+    assert metrics["mosques_total"] == 1
+    assert metrics["mosques_verified"] == 1
+    assert metrics["campaigns_collecting"] == 1
+    assert metrics["campaigns_active"] == 0
+    assert metrics["mosques_without_campaign"] == 0
+    assert metrics["valid_interests"] == 0
+    assert set(metrics) == {
+        "id",
+        "code",
+        "name",
+        "area_count",
+        "mosques_total",
+        "mosques_verified",
+        "mosques_without_campaign",
+        "campaigns_collecting",
+        "campaigns_in_progress",
+        "campaigns_active",
+        "target_interests",
+        "collected_interests",
+        "valid_interests",
+    }
+    await actors.use("outsider")
+    assert (await api.get("/api/v1/admin/geo/regions")).status_code == 403
