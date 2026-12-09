@@ -5,9 +5,9 @@ from __future__ import annotations
 import re
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.core.types import AddressInput, StrictModel
 
@@ -69,3 +69,89 @@ class PrivacyNoticeView(BaseModel):
     content: str
     effective_at: datetime
     purposes: list[ProcessingPurposeView]
+
+
+# --- platform-team master data (ADR 0003, migration 0022) ---------------------
+
+InterestState = Literal[
+    "submitted", "valid", "invalid", "withdrawn", "contacted", "converted", "closed"
+]
+OperatorTarget = Literal["contacted", "invalid", "withdrawn", "converted", "closed"]
+ReasonCode = Annotated[str, Field(pattern=r"^[A-Z][A-Z_]{2,63}$")]
+
+
+class HouseholdInterestRow(BaseModel):
+    id: uuid.UUID
+    household_id: uuid.UUID
+    campaign_id: uuid.UUID
+    campaign_title: str | None
+    mosque_name: str | None
+    status: InterestState
+    capture_channel: Literal["web", "pwa", "assisted"]
+    connectivity_need: str | None
+    preferred_contact_channel: ContactChannel | None
+    household_name: str | None
+    phone: str | None
+    province_name: str | None
+    city_name: str | None
+    district_name: str | None
+    village_name: str | None
+    anonymized: bool
+    submitted_at: datetime
+    updated_at: datetime
+
+
+class InterestEventView(BaseModel):
+    from_status: str | None
+    to_status: str
+    reason_code: str | None
+    occurred_at: datetime
+
+
+class HouseholdInterestDetail(HouseholdInterestRow):
+    province_code: str
+    city_code: str | None
+    district_code: str | None
+    village_code: str | None
+    postal_code: str | None
+    address_line: str | None
+    latitude: float | None
+    longitude: float | None
+    invalid_reason_code: str | None
+    events: list[InterestEventView]
+
+
+class AssistedInterestCreate(InterestSubmission):
+    campaign_id: uuid.UUID
+
+
+class AssistedInterestCreated(BaseModel):
+    public_reference: str
+    interest: HouseholdInterestDetail
+
+
+class HouseholdContactUpdate(StrictModel):
+    household_name: Annotated[str, Field(min_length=2, max_length=120)] | None = None
+    phone: Annotated[str, Field(pattern=PHONE_DIGITS)] | None = None
+    preferred_contact_channel: ContactChannel | None = None
+    address: AddressInput | None = None
+
+
+class InterestStatusChange(StrictModel):
+    to_status: OperatorTarget
+    reason_code: ReasonCode | None = None
+
+    @model_validator(mode="after")
+    def _reason_for_invalid(self) -> Self:
+        if self.to_status == "invalid" and self.reason_code is None:
+            raise ValueError("A reason code is required to mark an interest invalid.")
+        return self
+
+
+class BulkInterestStatusChange(InterestStatusChange):
+    interest_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=100)]
+
+
+class BulkStatusResult(BaseModel):
+    updated: list[uuid.UUID]
+    skipped: list[uuid.UUID]

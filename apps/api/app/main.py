@@ -39,6 +39,7 @@ from app.modules.documents.router import router as documents_router
 from app.modules.finance.router import router as finance_router
 from app.modules.geography.router import router as geography_router
 from app.modules.health.router import router as health_router
+from app.modules.household.admin import router as household_admin_router
 from app.modules.household.router import router as household_router
 from app.modules.identity.dependencies import global_rate_limit
 from app.modules.identity.router import admin_router as identity_admin_router
@@ -198,6 +199,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     v1.include_router(geography_router)
     v1.include_router(public_catalog_router)
     v1.include_router(household_router)
+    v1.include_router(household_admin_router)
     v1.include_router(mosque_router)
     v1.include_router(documents_router)
     v1.include_router(mosque_gallery_router)

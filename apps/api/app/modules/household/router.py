@@ -16,12 +16,14 @@
 from __future__ import annotations
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Path, Request, status
+from psycopg import AsyncConnection
 from psycopg.types.json import Jsonb
 
 from app.core import csrf
+from app.core.database import Row
 from app.core.db_errors import domain_errors
 from app.core.envelope import Envelope, envelope
 from app.core.errors import NotFound, ServiceUnavailable
@@ -31,6 +33,8 @@ from app.core.rate_limit import (
     INTEREST_SUBMIT_PER_PHONE,
     RECEIPT_LOOKUP_PER_IP,
 )
+from app.core.rows import found
+from app.core.services import Services
 from app.modules.household.schemas import (
     PUBLIC_REFERENCE,
     InterestReceipt,
@@ -89,7 +93,7 @@ select interest_form_id, status from household.submit_interest(
   p_connectivity_need => %(need)s,
   p_notice_id => %(notice_id)s,
   p_consents => %(consents)s,
-  p_capture_channel => 'web',
+  p_capture_channel => %(capture)s,
   p_terms_acknowledged => %(terms)s
 )
 """
@@ -98,6 +102,59 @@ select r.status, r.submitted_at, r.campaign_slug, v.title, v.mosque_name
   from household.interest_receipt(%s) r
   left join analytics.v_campaign_progress_public v on v.campaign_slug = r.campaign_slug
 """
+
+
+def submission_params(
+    services: Services,
+    campaign_id: uuid.UUID,
+    body: InterestSubmission,
+    phone: str,
+    capture_channel: str,
+) -> tuple[str, dict[str, Any]]:
+    """Encrypt the submission and build the ``household.submit_interest`` parameters."""
+    pii = services.pii
+    reference = new_public_reference()
+    address = body.address
+    return reference, {
+        "campaign_id": campaign_id,
+        "reference_sha256": reference_digest(reference),
+        "dedup": pii.digest("interest", f"{campaign_id}:{phone}"),
+        "key_version": pii.key_version,
+        "name_ct": pii.encrypt(body.household_name, purpose="household_name"),
+        "phone_ct": pii.encrypt(body.phone, purpose="phone"),
+        "phone_hmac": pii.digest("phone", phone),
+        "channel": body.preferred_contact_channel,
+        "province": address.province_code,
+        "city": address.city_code,
+        "district": address.district_code,
+        "village": address.village_code,
+        "postal": address.postal_code,
+        "address_ct": pii.encrypt(address.address_line, purpose="address_line"),
+        # The house pin is PII too: stored encrypted, opened only by the platform team.
+        "pin_ct": pii.encrypt(f"{address.latitude},{address.longitude}", purpose="coordinates"),
+        "need": body.connectivity_need,
+        "consents": Jsonb(body.consents),
+        "terms": body.campaign_terms_acknowledged,
+        "capture": capture_channel,
+    }
+
+
+async def run_submission(
+    conn: AsyncConnection[Row], params: dict[str, Any], notice_version: str
+) -> Row:
+    """Resolve the notice version and call ``household.submit_interest``."""
+    cursor = await conn.execute(
+        _NOTICE_BY_VERSION, (INTEREST_NOTICE_CODE, notice_version, NOTICE_LOCALE)
+    )
+    notice = await cursor.fetchone()
+    if notice is None:
+        cursor = await conn.execute(_CURRENT_NOTICE, (INTEREST_NOTICE_CODE, NOTICE_LOCALE))
+        if await cursor.fetchone() is None:
+            raise ServiceUnavailable(
+                "Interest submissions are not open yet.", code="PRIVACY_CONFIGURATION_MISSING"
+            )
+    cursor = await conn.execute(_SUBMIT, {**params, "notice_id": notice["id"] if notice else None})
+    return found(await cursor.fetchone())
 
 
 @router.get("/privacy/notices/current")
@@ -151,50 +208,14 @@ async def submit_interest(
     await services.limiter.hit(INTEREST_SUBMIT_PER_IP, services.client_ip(request))
     await services.limiter.hit(INTEREST_SUBMIT_PER_PHONE, phone_hmac)
 
-    reference = new_public_reference()
-    address = body.address
-    params = {
-        "campaign_id": campaign_id,
-        "reference_sha256": reference_digest(reference),
-        "dedup": pii.digest("interest", f"{campaign_id}:{phone}"),
-        "key_version": pii.key_version,
-        "name_ct": pii.encrypt(body.household_name, purpose="household_name"),
-        "phone_ct": pii.encrypt(body.phone, purpose="phone"),
-        "phone_hmac": phone_hmac,
-        "channel": body.preferred_contact_channel,
-        "province": address.province_code,
-        "city": address.city_code,
-        "district": address.district_code,
-        "village": address.village_code,
-        "postal": address.postal_code,
-        "address_ct": pii.encrypt(address.address_line, purpose="address_line"),
-        # The house pin is PII too: stored encrypted, opened only for an assigned ISP job.
-        "pin_ct": pii.encrypt(f"{address.latitude},{address.longitude}", purpose="coordinates"),
-        "need": body.connectivity_need,
-        "consents": Jsonb(body.consents),
-        "terms": body.campaign_terms_acknowledged,
-    }
+    reference, params = submission_params(services, campaign_id, body, phone, "web")
     with domain_errors():
         async with services.db.transaction() as conn:
-            cursor = await conn.execute(
-                _NOTICE_BY_VERSION,
-                (INTEREST_NOTICE_CODE, body.privacy_notice_version, NOTICE_LOCALE),
-            )
-            notice = await cursor.fetchone()
-            if notice is None:
-                cursor = await conn.execute(_CURRENT_NOTICE, (INTEREST_NOTICE_CODE, NOTICE_LOCALE))
-                if await cursor.fetchone() is None:
-                    raise ServiceUnavailable(
-                        "Interest submissions are not open yet.",
-                        code="PRIVACY_CONFIGURATION_MISSING",
-                    )
-            params["notice_id"] = notice["id"] if notice else None
-            cursor = await conn.execute(_SUBMIT, params)
-            result = await cursor.fetchone()
+            result = await run_submission(conn, params, body.privacy_notice_version)
     return envelope(
         InterestReceipt(
             public_reference=reference,
-            status=result["status"] if result else "submitted",
+            status=result["status"],
             message=RECEIPT_MESSAGE,
         )
     )

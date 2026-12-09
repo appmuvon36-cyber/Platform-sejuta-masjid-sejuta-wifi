@@ -470,6 +470,23 @@ export interface ArticleView {
   updated_at: string;
 }
 
+export interface AssistedInterestCreate {
+  household_name: string;
+  phone: string;
+  address: AddressInput;
+  connectivity_need: "home_internet" | "work_from_home" | "education" | "small_business";
+  preferred_contact_channel: "whatsapp" | "sms" | "phone_call";
+  privacy_notice_version: string;
+  consents: Record<string, unknown>;
+  campaign_terms_acknowledged: boolean;
+  campaign_id: string;
+}
+
+export interface AssistedInterestCreated {
+  public_reference: string;
+  interest: HouseholdInterestDetail;
+}
+
 export interface AuditEventView {
   id: string;
   occurred_at: string;
@@ -514,6 +531,17 @@ export interface BoardMemberView {
   status: string;
   valid_from: string;
   valid_until: string | null;
+}
+
+export interface BulkInterestStatusChange {
+  to_status: "contacted" | "invalid" | "withdrawn" | "converted" | "closed";
+  reason_code?: string | null;
+  interest_ids: Array<string>;
+}
+
+export interface BulkStatusResult {
+  updated: Array<string>;
+  skipped: Array<string>;
 }
 
 export interface CampaignCreateRequest {
@@ -743,6 +771,65 @@ export interface HideRequest {
   reason: string;
 }
 
+export interface HouseholdContactUpdate {
+  household_name?: string | null;
+  phone?: string | null;
+  preferred_contact_channel?: "whatsapp" | "sms" | "phone_call" | null;
+  address?: AddressInput | null;
+}
+
+export interface HouseholdInterestDetail {
+  id: string;
+  household_id: string;
+  campaign_id: string;
+  campaign_title: string | null;
+  mosque_name: string | null;
+  status: "submitted" | "valid" | "invalid" | "withdrawn" | "contacted" | "converted" | "closed";
+  capture_channel: "web" | "pwa" | "assisted";
+  connectivity_need: string | null;
+  preferred_contact_channel: "whatsapp" | "sms" | "phone_call" | null;
+  household_name: string | null;
+  phone: string | null;
+  province_name: string | null;
+  city_name: string | null;
+  district_name: string | null;
+  village_name: string | null;
+  anonymized: boolean;
+  submitted_at: string;
+  updated_at: string;
+  province_code: string;
+  city_code: string | null;
+  district_code: string | null;
+  village_code: string | null;
+  postal_code: string | null;
+  address_line: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  invalid_reason_code: string | null;
+  events: Array<InterestEventView>;
+}
+
+export interface HouseholdInterestRow {
+  id: string;
+  household_id: string;
+  campaign_id: string;
+  campaign_title: string | null;
+  mosque_name: string | null;
+  status: "submitted" | "valid" | "invalid" | "withdrawn" | "contacted" | "converted" | "closed";
+  capture_channel: "web" | "pwa" | "assisted";
+  connectivity_need: string | null;
+  preferred_contact_channel: "whatsapp" | "sms" | "phone_call" | null;
+  household_name: string | null;
+  phone: string | null;
+  province_name: string | null;
+  city_name: string | null;
+  district_name: string | null;
+  village_name: string | null;
+  anonymized: boolean;
+  submitted_at: string;
+  updated_at: string;
+}
+
 export interface ImpactMetrics {
   allocation_count: number;
   allocated_amount: string;
@@ -775,6 +862,13 @@ export interface ImpactReportView {
   created_at: string;
 }
 
+export interface InterestEventView {
+  from_status: string | null;
+  to_status: string;
+  reason_code: string | null;
+  occurred_at: string;
+}
+
 export interface InterestReceipt {
   public_reference: string;
   status: string;
@@ -787,6 +881,11 @@ export interface InterestStatus {
   campaign_slug: string;
   campaign_title: string | null;
   mosque_name: string | null;
+}
+
+export interface InterestStatusChange {
+  to_status: "contacted" | "invalid" | "withdrawn" | "converted" | "closed";
+  reason_code?: string | null;
 }
 
 export interface InterestSubmission {

@@ -3,6 +3,7 @@
 import { AreaCascadeSelect, EMPTY_AREA, type AreaSelection } from '@/components/forms/AreaCascadeSelect';
 import { GoogleMapsLocationPicker, type LatLngPoint } from '@/components/maps/GoogleMapsLocationPicker';
 import { PublicShell } from '@/components/portal/PublicShell';
+import { CONNECTIVITY_NEEDS, CONTACT_CHANNELS, INDONESIA_CENTER } from '@/lib/api/householdLabels';
 import { areaLabel } from '@/lib/api/labels';
 import { apiErrorMessage } from '@/lib/api/messages';
 import { useResource } from '@/lib/api/useResource';
@@ -20,27 +21,11 @@ import { AlertCircle, Info, ShieldCheck } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 
-/** Geographic centre of Indonesia, used only until a campaign's mosque location is known. */
-const INDONESIA_CENTER: LatLngPoint = { lat: -2.548926, lng: 118.014863 };
-
 const INPUT_CLASS =
   'w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3.5 text-sm';
 const SELECT_CLASS =
   'w-full max-w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3 text-xs font-semibold';
 const LABEL_CLASS = 'block text-xs font-bold text-[#102F60] dark:text-white mb-1.5';
-
-const CONNECTIVITY_NEEDS: { value: InterestSubmission['connectivity_need']; label: string }[] = [
-  { value: 'home_internet', label: 'Internet rumah keluarga' },
-  { value: 'education', label: 'Belajar / sekolah daring' },
-  { value: 'work_from_home', label: 'Bekerja dari rumah' },
-  { value: 'small_business', label: 'Usaha kecil di rumah' },
-];
-
-const CONTACT_CHANNELS: { value: InterestSubmission['preferred_contact_channel']; label: string }[] = [
-  { value: 'whatsapp', label: 'WhatsApp' },
-  { value: 'phone_call', label: 'Telepon' },
-  { value: 'sms', label: 'SMS' },
-];
 
 function DaftarMinatFormContent() {
   const router = useRouter();

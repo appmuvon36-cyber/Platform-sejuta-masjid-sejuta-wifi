@@ -15,6 +15,7 @@ import {
   FolderKanban,
   Handshake,
   Home,
+  HousePlus,
   Network,
   Send,
   ShieldAlert,
@@ -37,6 +38,7 @@ export default function AdminDashboardPage() {
     { href: '/admin/users', label: 'Pengguna & Akses', icon: Users },
     { href: '/admin/organizations', label: 'Organisasi', icon: Building2 },
     { href: '/admin/isp', label: 'Verifikasi Mitra ISP', icon: Network },
+    { href: '/admin/minat-warga', label: 'Master Data Minat Warga', icon: HousePlus },
     { href: '/admin/programs', label: 'Program Nasional', icon: FolderKanban },
     { href: '/admin/allocations', label: 'Orkestrasi ISP', icon: Network },
     { href: '/admin/campaigns', label: 'Kampanye & Aktivasi', icon: Send },
@@ -64,7 +66,7 @@ export default function AdminDashboardPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             { label: 'Masjid Terverifikasi', value: value(stats.data?.verified_mosques), icon: Building2, href: '/admin/organizations' },
-            { label: 'Minat Warga Valid', value: value(stats.data?.valid_interests), icon: Home, href: '/admin/campaigns' },
+            { label: 'Minat Warga Valid', value: value(stats.data?.valid_interests), icon: Home, href: '/admin/minat-warga' },
             { label: 'Kampanye Terbuka', value: value(stats.data?.open_campaigns), icon: Send, href: '/admin/campaigns' },
             { label: 'WiFi Aktif', value: value(stats.data?.active_services), icon: Wifi, href: '/admin/allocations' },
           ].map((kpi) => {
