@@ -1,9 +1,11 @@
 import { apiRequest } from './http';
 import type {
   AccountCreated,
+  AccountCreateRequest,
   ChallengeView,
   EnrollView,
   MeView,
+  ProfileUpdate,
   SessionEstablished,
   StepUpState,
 } from './generated';
@@ -71,6 +73,11 @@ export function enrollTotpFactor(friendlyName: string): Promise<EnrollView> {
   });
 }
 
-export function createAccount(input: { email: string; password: string }): Promise<AccountCreated> {
+export function createAccount(input: AccountCreateRequest): Promise<AccountCreated> {
   return apiRequest<AccountCreated>('/auth/accounts', { method: 'POST', body: input });
+}
+
+/** The signed-in user changes their own display name. */
+export function updateMyProfile(body: ProfileUpdate): Promise<MeView> {
+  return apiRequest<MeView>('/auth/me/profile', { method: 'PATCH', body });
 }

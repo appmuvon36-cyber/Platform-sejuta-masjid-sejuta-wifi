@@ -10,8 +10,10 @@ export interface AccountCreate {
 }
 
 export interface AccountCreateRequest {
+  display_name: string;
   email: string;
   password: string;
+  password_confirmation: string;
 }
 
 export interface AccountCreated {
@@ -1433,6 +1435,10 @@ export interface ProcessingPurposeView {
   description: string;
   lawful_basis: string;
   required: boolean;
+}
+
+export interface ProfileUpdate {
+  display_name: string;
 }
 
 export interface ProgramPackageView {

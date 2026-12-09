@@ -6,13 +6,15 @@ import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { Badge } from '@/components/portal/Controls';
 import { OPEN_JOB, PARTNER_APPLICATION_STATUS } from '@/lib/api/ispLabels';
 import { useResource } from '@/lib/api/useResource';
+import { useIspMember } from '@/lib/auth/usePortalMember';
 import { listMyIspJobs } from '@sejuta/api-client';
 import { BarChart3, ChevronRight, ClipboardList, ShieldCheck, Wrench } from 'lucide-react';
 import Link from 'next/link';
 
 export default function IspDashboardPage() {
   const { partner } = useMyPartner();
-  const jobs = useResource((signal) => listMyIspJobs(signal), []);
+  const member = useIspMember();
+  const jobs = useResource((signal) => listMyIspJobs(signal), [], member);
   const all = jobs.data ?? [];
   const waiting = all.filter((j) => j.status === 'assigned').length;
   const open = all.filter((j) => OPEN_JOB.includes(j.status)).length;

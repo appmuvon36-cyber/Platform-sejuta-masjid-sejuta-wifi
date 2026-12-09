@@ -9,6 +9,9 @@ import {
   type PartnerApplicationReceipt,
   type PartnerDocumentType,
 } from '@sejuta/api-client';
+import { AccountStep } from '@/components/auth/AccountStep';
+import { apiErrorMessage } from '@/lib/api/messages';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { AlertCircle, ArrowLeft, Building2, CheckCircle2, FileText, Loader2, UploadCloud } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -24,8 +27,12 @@ const REQUIRED_DOCUMENTS: Array<{
   { type: 'telecom_license', title: 'Izin Penyelenggaraan Telekomunikasi', description: 'Izin sesuai layanan ISP' },
 ];
 
+/** A required legal document was not chosen; its message is shown as is. */
+class MissingDocument extends Error {}
+
 export default function IspRegisterPage() {
   const router = useRouter();
+  const { status } = useAuth();
   const [application, setApplication] = useState<PartnerApplicationReceipt | null>(null);
   const [legalName, setLegalName] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -39,6 +46,7 @@ export default function IspRegisterPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (status !== 'authenticated') return;
     const controller = new AbortController();
     listMyIspApplications(controller.signal)
       .then((items) => {
@@ -56,14 +64,14 @@ export default function IspRegisterPage() {
       })
       .catch((cause) => {
         if (!controller.signal.aborted) {
-          setError(cause instanceof Error ? cause.message : 'Tidak dapat memuat aplikasi ISP.');
+          setError(apiErrorMessage(cause));
         }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [router]);
+  }, [router, status]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -91,14 +99,14 @@ export default function IspRegisterPage() {
           await uploadIspPartnerDocument(current.id, document.type, file);
         }
         if (!alreadyUploaded && !file) {
-          throw new Error(`Dokumen ${document.title} belum dipilih.`);
+          throw new MissingDocument(`Dokumen ${document.title} belum dipilih.`);
         }
       }
 
       await submitMyIspApplicationForReview(current.id);
       router.push('/partner/verification');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Pengiriman aplikasi gagal. Silakan coba kembali.');
+      setError(cause instanceof MissingDocument ? cause.message : apiErrorMessage(cause));
     } finally {
       setSubmitting(false);
     }
@@ -123,7 +131,23 @@ export default function IspRegisterPage() {
             </div>
           </div>
 
-          {loading ? (
+          {status === 'anonymous' ? (
+            <>
+              <p className="text-xs text-[#5B6474] dark:text-slate-300">
+                Buat akun atau masuk terlebih dahulu. Aplikasi kemitraan dikaitkan dengan akun Anda agar statusnya dapat dipantau.
+              </p>
+              <AccountStep
+                redirectTo="/partner/register"
+                emailLabel="Email Penanggung Jawab *"
+                createLabel="Buat Akun Mitra ISP"
+                continueHint="melanjutkan pendaftaran mitra"
+              />
+            </>
+          ) : status === 'unavailable' ? (
+            <div role="alert" className="rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 p-3 text-xs text-red-700 dark:text-red-300">
+              Layanan sedang tidak dapat dihubungi. Coba lagi sebentar lagi.
+            </div>
+          ) : loading ? (
             <div className="flex items-center gap-2 py-6 text-sm text-[#5B6474]"><Loader2 className="w-4 h-4 animate-spin" /> Memuat aplikasi Anda…</div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">

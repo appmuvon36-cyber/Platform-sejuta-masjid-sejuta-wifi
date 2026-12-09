@@ -1,5 +1,6 @@
 'use client';
 
+import { ProfileNameForm } from '@/components/auth/ProfileNameForm';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { Badge } from '@/components/portal/Controls';
 import { roleLabel } from '@/lib/auth/portals';
@@ -45,6 +46,10 @@ export default function AdminSettingsPage() {
               ))}
             </div>
           </div>
+        </section>
+
+        <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 shadow-xs">
+          <ProfileNameForm />
         </section>
 
         <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F] overflow-hidden shadow-xs">

@@ -1,5 +1,6 @@
 'use client';
 
+import { ContentBoundary } from '@/components/portal/ContentBoundary';
 import { useNotifications } from '@/lib/notifications/NotificationsContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
@@ -155,7 +156,7 @@ export function PublicShell({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full min-w-0 max-w-[1200px] mx-auto px-3 sm:px-4 py-4 sm:py-5">{children}</main>
+      <main className="flex-1 w-full min-w-0 max-w-[1200px] mx-auto px-3 sm:px-4 py-4 sm:py-5"><ContentBoundary>{children}</ContentBoundary></main>
 
       {/* Desktop Footer */}
       <footer className="hidden md:block border-t border-[#E2E8F0] dark:border-[#1E3A5F] bg-white dark:bg-[#0F1F3A] mt-10">

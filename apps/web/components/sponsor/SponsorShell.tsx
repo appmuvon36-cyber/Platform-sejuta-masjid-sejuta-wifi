@@ -1,5 +1,6 @@
 'use client';
 
+import { ContentBoundary } from '@/components/portal/ContentBoundary';
 import { PortalGuard } from '@/components/auth/PortalGuard';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useNotifications } from '@/lib/notifications/NotificationsContext';
@@ -45,7 +46,7 @@ function SponsorShellContent({
   const pathname = usePathname();
   const router = useRouter();
   const { theme, toggleTheme, sponsorSession } = useApp();
-  const organization = useResource((signal) => getSponsorOrganization(signal), []);
+  const organization = useResource((signal) => getSponsorOrganization(signal), [], sponsorSession.loggedIn);
   const sponsorName = organization.data?.display_name ?? '';
   const verified = organization.data?.verification_status === 'verified';
   const { logout } = useAuth();
@@ -173,7 +174,7 @@ function SponsorShellContent({
           </nav>
         </aside>
 
-        <main className="flex-1 min-w-0">{children}</main>
+        <main className="flex-1 min-w-0"><ContentBoundary>{children}</ContentBoundary></main>
       </div>
 
       <nav

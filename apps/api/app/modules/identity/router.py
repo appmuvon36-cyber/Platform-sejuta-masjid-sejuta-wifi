@@ -27,6 +27,7 @@ from app.modules.identity.schemas import (
     EnrollRequest,
     EnrollView,
     MeView,
+    ProfileUpdate,
     RoleView,
     SessionCreateRequest,
     SessionEstablished,
@@ -84,6 +85,14 @@ async def select_organization_context(
 async def me(request: Request, services: ServicesDep, actor: ActorDep) -> Envelope[MeView]:
     token, _ = extract_token(request)
     return envelope(await service.build_me(services, actor, token))
+
+
+@router.patch("/me/profile")
+async def update_profile(
+    body: ProfileUpdate, request: Request, services: ServicesDep, actor: ActorDep
+) -> Envelope[MeView]:
+    token, _ = extract_token(request)
+    return envelope(await service.update_profile(services, request, actor, token, body))
 
 
 @router.get("/sessions")

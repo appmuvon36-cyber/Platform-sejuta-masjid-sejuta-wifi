@@ -113,14 +113,23 @@ class SupabaseAuthClient:
         )
         return _tokens(body)
 
-    async def sign_up(self, email: str, password: str) -> None:
+    async def sign_up(self, email: str, password: str, display_name: str) -> None:
         """Create an account; Supabase sends the confirmation email itself.
 
         An already registered address is reported exactly like a new one, so
         the endpoint cannot be used to discover who has an account.
         """
         try:
-            await self._call("POST", "/signup", json={"email": email, "password": password})
+            await self._call(
+                "POST",
+                "/signup",
+                json={
+                    "email": email,
+                    "password": password,
+                    # Copied to the platform profile at first sign-in.
+                    "data": {"display_name": display_name},
+                },
+            )
         except _SignUpExists:
             return
 

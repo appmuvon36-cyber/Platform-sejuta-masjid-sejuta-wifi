@@ -1,5 +1,6 @@
 'use client';
 
+import { ContentBoundary } from '@/components/portal/ContentBoundary';
 import { PortalGuard } from '@/components/auth/PortalGuard';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useNotifications } from '@/lib/notifications/NotificationsContext';
@@ -178,7 +179,7 @@ function AdminShellContent({
           </nav>
         </aside>
 
-        <main className="flex-1 min-w-0">{children}</main>
+        <main className="flex-1 min-w-0"><ContentBoundary>{children}</ContentBoundary></main>
       </div>
 
       <nav

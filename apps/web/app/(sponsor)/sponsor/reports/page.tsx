@@ -6,6 +6,7 @@ import { ImpactMetricsGrid } from '@/components/sponsor/ImpactMetricsGrid';
 import { SponsorShell } from '@/components/sponsor/SponsorShell';
 import { formatDate } from '@/lib/api/labels';
 import { useResource } from '@/lib/api/useResource';
+import { useSponsorMember } from '@/lib/auth/usePortalMember';
 import { listSponsorImpactReports, type ImpactReportView } from '@sejuta/api-client';
 import { ModalCard } from '@sejuta/ui/ModalCard';
 import { ChevronRight, FileBarChart2, Globe, Printer } from 'lucide-react';
@@ -13,7 +14,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 export default function SponsorReportsPage() {
-  const reports = useResource((signal) => listSponsorImpactReports(signal), []);
+  const member = useSponsorMember();
+  const reports = useResource((signal) => listSponsorImpactReports(signal), [], member);
   const [open, setOpen] = useState<ImpactReportView | null>(null);
 
   return (

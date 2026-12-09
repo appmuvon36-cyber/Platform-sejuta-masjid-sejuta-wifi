@@ -6,6 +6,7 @@ import { SponsorShell } from '@/components/sponsor/SponsorShell';
 import { ORGANIZATION_KIND, SPONSOR_VERIFICATION } from '@/lib/api/sponsorLabels';
 import { useAction } from '@/lib/api/useAction';
 import { useResource } from '@/lib/api/useResource';
+import { useSponsorMember } from '@/lib/auth/usePortalMember';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
 import { getSponsorOrganization, updateSponsorOrganization, type OwnSponsorView } from '@sejuta/api-client';
@@ -28,7 +29,8 @@ export default function SponsorAccountPage() {
   const router = useRouter();
   const { theme, toggleTheme, showToast } = useApp();
   const { logout, me } = useAuth();
-  const organization = useResource((signal) => getSponsorOrganization(signal), []);
+  const member = useSponsorMember();
+  const organization = useResource((signal) => getSponsorOrganization(signal), [], member);
   const [modalKey, setModalKey] = useState<'PROFIL' | 'KEAMANAN' | 'TENTANG' | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const org = organization.data;

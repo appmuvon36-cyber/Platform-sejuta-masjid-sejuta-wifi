@@ -6,12 +6,14 @@ import { ImpactMetricsGrid } from '@/components/sponsor/ImpactMetricsGrid';
 import { SponsorShell } from '@/components/sponsor/SponsorShell';
 import { formatDate, formatRupiah } from '@/lib/api/labels';
 import { useResource } from '@/lib/api/useResource';
+import { useSponsorMember } from '@/lib/auth/usePortalMember';
 import { getSponsorSummary, listSponsorImpactReports } from '@sejuta/api-client';
 import { ShieldCheck } from 'lucide-react';
 
 export default function SponsorImpactPage() {
-  const summary = useResource((signal) => getSponsorSummary(signal), []);
-  const reports = useResource((signal) => listSponsorImpactReports(signal), []);
+  const member = useSponsorMember();
+  const summary = useResource((signal) => getSponsorSummary(signal), [], member);
+  const reports = useResource((signal) => listSponsorImpactReports(signal), [], member);
   const latest = reports.data?.[0];
 
   return (

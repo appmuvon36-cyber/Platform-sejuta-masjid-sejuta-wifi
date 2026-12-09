@@ -12,8 +12,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <AuthProvider>
       <NotificationsProvider>
         <AppProvider>
-          <SystemIndicators />
-          {children}
+          <StepUpProvider>
+            <SystemIndicators />
+            {children}
+          </StepUpProvider>
         </AppProvider>
       </NotificationsProvider>
     </AuthProvider>

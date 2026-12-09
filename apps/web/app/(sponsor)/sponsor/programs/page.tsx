@@ -6,6 +6,7 @@ import { SponsorShell } from '@/components/sponsor/SponsorShell';
 import { formatDate, formatRupiah } from '@/lib/api/labels';
 import { AGREEMENT_STATUS, PAYMENT_STATUS, PROGRAM_TYPE } from '@/lib/api/sponsorLabels';
 import { useResource } from '@/lib/api/useResource';
+import { useSponsorMember } from '@/lib/auth/usePortalMember';
 import { listSponsorAgreements } from '@sejuta/api-client';
 import { ChevronRight, MessageSquarePlus } from 'lucide-react';
 import Link from 'next/link';
@@ -15,7 +16,8 @@ type TabKey = 'ALL' | 'ACTIVE' | 'ENDED';
 
 export default function SponsorProgramsPage() {
   const [tab, setTab] = useState<TabKey>('ALL');
-  const agreements = useResource((signal) => listSponsorAgreements(signal), []);
+  const member = useSponsorMember();
+  const agreements = useResource((signal) => listSponsorAgreements(signal), [], member);
   const items = agreements.data ?? [];
   const ended = (status: string) => status === 'completed' || status === 'terminated';
   const filtered = items.filter((a) => (tab === 'ACTIVE' ? !ended(a.status) : tab === 'ENDED' ? ended(a.status) : true));

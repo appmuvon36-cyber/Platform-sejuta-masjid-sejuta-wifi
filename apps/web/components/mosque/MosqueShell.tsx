@@ -1,5 +1,6 @@
 'use client';
 
+import { ContentBoundary } from '@/components/portal/ContentBoundary';
 import { PortalGuard } from '@/components/auth/PortalGuard';
 import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { useMosqueWorkspace } from '@/components/mosque/MosqueWorkspace';
@@ -182,7 +183,7 @@ function MosqueShellContent({
           ) : workspace.loading ? (
             <LoadingPanel label="Memuat data masjid..." />
           ) : (
-            children
+            <ContentBoundary>{children}</ContentBoundary>
           )}
         </main>
       </div>

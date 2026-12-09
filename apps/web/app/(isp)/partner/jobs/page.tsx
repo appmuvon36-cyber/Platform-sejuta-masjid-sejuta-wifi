@@ -3,60 +3,26 @@
 import { JOB_STATUS } from '@/lib/api/ispLabels';
 import { IspShell } from '@/components/isp/IspShell';
 import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
-import { listMyIspJobs, type IspJobView } from '@sejuta/api-client';
+import { useResource } from '@/lib/api/useResource';
+import { useIspMember } from '@/lib/auth/usePortalMember';
+import { listMyIspJobs } from '@sejuta/api-client';
 import { CalendarClock, ChevronRight, RefreshCw, Router } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
-
 
 export default function IspJobsPage() {
-  const [jobs, setJobs] = useState<IspJobView[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  const refresh = useCallback(async () => {
-    try {
-      const rows = await listMyIspJobs();
-      setJobs(rows);
-      setError(null);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause : new Error('Daftar pekerjaan tidak dapat dimuat.'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    listMyIspJobs()
-      .then((rows) => {
-        if (!active) return;
-        setJobs(rows);
-        setError(null);
-      })
-      .catch((cause) => {
-        if (active) {
-          setError(cause instanceof Error ? cause : new Error('Daftar pekerjaan tidak dapat dimuat.'));
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const member = useIspMember();
+  const { data: jobs, error, loading, reload } = useResource((signal) => listMyIspJobs(signal), [], member);
 
   return (
     <IspShell title="Penugasan Instalasi" showBack backHref="/partner/dashboard">
       <div className="max-w-2xl mx-auto space-y-4">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-[#5B6474] dark:text-slate-300">Pekerjaan masjid yang secara aktif ditugaskan kepada organisasi ISP Anda.</p>
-          <button type="button" onClick={() => void refresh()} disabled={loading} className="min-h-[40px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold inline-flex items-center gap-2">
+          <button type="button" onClick={reload} disabled={loading} className="min-h-[40px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold inline-flex items-center gap-2">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Perbarui
           </button>
         </div>
-        {error ? <ApiErrorPanel error={error} onRetry={() => void refresh()} /> : null}
+        {error ? <ApiErrorPanel error={error} onRetry={reload} /> : null}
         {loading && !jobs ? <LoadingPanel label="Memuat penugasan ISP..." /> : null}
         {jobs && jobs.length === 0 ? (
           <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-6 text-center space-y-2">

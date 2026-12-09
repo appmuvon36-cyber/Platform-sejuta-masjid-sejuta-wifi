@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
 
 from app.core.url_safety import is_safe_redirect_path
 
@@ -32,12 +32,21 @@ class SessionCreateRequest(BaseModel):
         return value
 
 
+DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+
+
 class AccountCreateRequest(BaseModel):
     # Passwords are passed through untouched (no stripping).
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    display_name: DisplayName
     email: Annotated[EmailStr, Field(max_length=254)]
     password: Annotated[str, Field(min_length=10, max_length=128)]
+    password_confirmation: Annotated[str, Field(min_length=10, max_length=128)]
+
+
+class ProfileUpdate(_Strict):
+    display_name: DisplayName
 
 
 class AccountCreated(BaseModel):

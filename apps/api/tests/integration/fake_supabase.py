@@ -37,6 +37,7 @@ class FakeSupabaseAuth:
     sessions: dict[uuid.UUID, _Session] = field(default_factory=dict)
     logouts: list[uuid.UUID] = field(default_factory=list)
     signups: list[str] = field(default_factory=list)
+    signup_metadata: dict[str, dict[str, object]] = field(default_factory=dict)
 
     def add_user(self, email: str, password: str, user_id: uuid.UUID) -> None:
         self.users[email] = (password, user_id)
@@ -51,7 +52,10 @@ class FakeSupabaseAuth:
             session.session_id,
             aal=session.aal,
             amr=amr,
-            extra={"email": session.email},
+            extra={
+                "email": session.email,
+                "user_metadata": self.signup_metadata.get(session.email, {}),
+            },
         )
         refresh = secrets.token_urlsafe(16)
         self.refresh_tokens[refresh] = session
@@ -83,6 +87,7 @@ class FakeSupabaseAuth:
             if body.get("email") in self.users:
                 return httpx.Response(422, json={"error_code": "user_already_exists"})
             self.signups.append(body["email"])
+            self.signup_metadata[body["email"]] = dict(body.get("data") or {})
             return httpx.Response(200, json={"id": str(uuid.uuid4()), "email": body["email"]})
         if path == "/token" and request.url.params.get("grant_type") == "refresh_token":
             found = self.refresh_tokens.pop(body.get("refresh_token", ""), None)

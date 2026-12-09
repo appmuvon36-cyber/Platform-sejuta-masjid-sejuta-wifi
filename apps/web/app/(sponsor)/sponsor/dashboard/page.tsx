@@ -13,8 +13,8 @@ import Link from 'next/link';
 
 export default function SponsorDashboardPage() {
   const { sponsorSession } = useApp();
-  const summary = useResource((signal) => getSponsorSummary(signal), []);
-  const agreements = useResource((signal) => listSponsorAgreements(signal), []);
+  const summary = useResource((signal) => getSponsorSummary(signal), [], sponsorSession.loggedIn);
+  const agreements = useResource((signal) => listSponsorAgreements(signal), [], sponsorSession.loggedIn);
 
   const data = summary.data;
   const committed = Number(data?.committed_amount ?? 0);

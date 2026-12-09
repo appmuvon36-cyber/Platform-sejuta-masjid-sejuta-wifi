@@ -6,11 +6,13 @@ import { Stat, cardClass, secondaryButton } from '@/components/portal/Controls';
 import { formatDate } from '@/lib/api/labels';
 import { JOB_STATUS } from '@/lib/api/ispLabels';
 import { useResource } from '@/lib/api/useResource';
+import { useIspMember } from '@/lib/auth/usePortalMember';
 import { listMyIspJobs } from '@sejuta/api-client';
 import { Printer } from 'lucide-react';
 
 export default function IspReportsPage() {
-  const jobs = useResource((signal) => listMyIspJobs(signal), []);
+  const member = useIspMember();
+  const jobs = useResource((signal) => listMyIspJobs(signal), [], member);
   const all = jobs.data ?? [];
   const count = (status: string) => all.filter((j) => j.status === status).length;
   const onTime = all.filter((j) => j.completed_at && j.due_at && j.completed_at <= j.due_at).length;

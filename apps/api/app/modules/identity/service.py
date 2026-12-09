@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import contextlib
 import uuid
+from collections.abc import Mapping
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from fastapi import Request, Response
 
 from app.core import csrf
-from app.core.errors import AppError, Forbidden, Unauthenticated
+from app.core.errors import AppError, Forbidden, Unauthenticated, ValidationFailed
 from app.core.rate_limit import (
     ACCOUNT_CREATE_PER_IP,
     MFA_CHALLENGE_PER_ACTOR,
@@ -46,6 +49,7 @@ from app.modules.identity.schemas import (
     MembershipView,
     MeView,
     MfaStatus,
+    ProfileUpdate,
     RoleAssignmentView,
     SessionCreateRequest,
     SessionEstablished,
@@ -182,6 +186,15 @@ async def _establish(
 ) -> SessionEstablished:
     actor = await resolve_actor(request, services, tokens.access_token, via_cookie=True)
     async with services.db.transaction(actor.token.claims) as conn:
+        if actor.display_name is None:
+            name = _registered_name(actor.token.claims)
+            if name is not None:
+                await conn.execute(
+                    "update app.profiles set display_name = %s"
+                    " where id = %s and display_name is null",
+                    (name, actor.profile_id),
+                )
+                actor = replace(actor, display_name=name)
         await insert_event(
             conn,
             _entry(
@@ -203,12 +216,29 @@ async def _establish(
     )
 
 
+def _registered_name(claims: Mapping[str, Any]) -> str | None:
+    """The name given at registration (Supabase user metadata), if usable."""
+    metadata = claims.get("user_metadata")
+    raw = metadata.get("display_name") if isinstance(metadata, dict) else None
+    if not isinstance(raw, str):
+        return None
+    name = " ".join(raw.split())
+    return name if 2 <= len(name) <= 120 else None
+
+
 async def create_account(
     services: Services, request: Request, body: AccountCreateRequest
 ) -> AccountCreated:
     csrf.verify_origin(request.headers.get("origin"), services.settings.cors_allowed_origins)
+    if body.password_confirmation != body.password:
+        raise ValidationFailed(
+            "The password confirmation does not match.",
+            details=[{"field": "password_confirmation", "reason": "PASSWORD_MISMATCH"}],
+        )
     await services.limiter.hit(ACCOUNT_CREATE_PER_IP, services.client_ip(request))
-    await services.supabase_auth.sign_up(str(body.email).lower(), body.password)
+    await services.supabase_auth.sign_up(
+        str(body.email).lower(), body.password, " ".join(body.display_name.split())
+    )
     await record_audit(
         services,
         AuditEntry(
@@ -508,3 +538,31 @@ async def enroll_totp(
         secret=enrollment.secret,
         uri=enrollment.uri,
     )
+
+
+async def update_profile(
+    services: Services,
+    request: Request,
+    actor: Actor,
+    access_token: str | None,
+    body: ProfileUpdate,
+) -> MeView:
+    """The signed-in user changes their own display name (audited)."""
+    name = " ".join(body.display_name.split())
+    async with services.db.transaction(actor.token.claims) as conn:
+        await conn.execute(
+            "update app.profiles set display_name = %s where id = %s", (name, actor.profile_id)
+        )
+        await insert_event(
+            conn,
+            _entry(
+                services,
+                request,
+                action="identity.profile.update",
+                outcome="success",
+                actor_id=actor.profile_id,
+                resource_type="profile",
+                resource_id=actor.profile_id,
+            ),
+        )
+    return await build_me(services, replace(actor, display_name=name), access_token)

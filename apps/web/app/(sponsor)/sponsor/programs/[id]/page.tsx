@@ -13,6 +13,7 @@ import {
   SERVICE_STATUS,
 } from '@/lib/api/sponsorLabels';
 import { useResource } from '@/lib/api/useResource';
+import { useSponsorMember } from '@/lib/auth/usePortalMember';
 import { getSponsorAgreement } from '@sejuta/api-client';
 import { Building2, FileText, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
@@ -20,7 +21,8 @@ import { useParams } from 'next/navigation';
 
 export default function SponsorProgramDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const detail = useResource((signal) => getSponsorAgreement(id, signal), [id]);
+  const member = useSponsorMember();
+  const detail = useResource((signal) => getSponsorAgreement(id, signal), [id], member);
   const agreement = detail.data?.agreement;
 
   return (

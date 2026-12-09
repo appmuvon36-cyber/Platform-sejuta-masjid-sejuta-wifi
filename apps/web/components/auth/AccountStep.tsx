@@ -22,7 +22,7 @@ function ErrorBox({ message }: { message: string }) {
 
 /**
  * Create an account (Supabase email confirmation) or sign in to an existing
- * one, before an organization registration. Shared by the mosque and sponsor
+ * one, before an organization registration. Shared by the mosque, ISP and sponsor
  * registration flows.
  */
 export function AccountStep({
@@ -38,8 +38,10 @@ export function AccountStep({
 }) {
   const { login } = useAuth();
   const [mode, setMode] = useState<'create' | 'login'>('create');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -47,16 +49,26 @@ export function AccountStep({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (mode === 'create' && password !== confirmation) {
+      setError('Konfirmasi kata sandi tidak sama dengan kata sandi.');
+      return;
+    }
     setBusy(true);
     try {
       if (mode === 'create') {
-        await createAccount({ email: email.trim(), password });
+        await createAccount({
+          display_name: name.trim(),
+          email: email.trim(),
+          password,
+          password_confirmation: confirmation,
+        });
         setSent(true);
         setMode('login');
       } else {
         await login({ email: email.trim(), password, redirectTo });
       }
       setPassword('');
+      setConfirmation('');
     } catch (err) {
       setError(mode === 'create' ? apiErrorMessage(err) : authErrorMessage(err));
     } finally {
@@ -96,6 +108,24 @@ export function AccountStep({
       )}
       {error && <ErrorBox message={error} />}
 
+      {mode === 'create' && (
+        <div>
+          <label htmlFor="account-name" className={LABEL_CLASS}>
+            Nama Lengkap *
+          </label>
+          <input
+            id="account-name"
+            type="text"
+            required
+            autoComplete="name"
+            minLength={2}
+            maxLength={120}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className={INPUT_CLASS}
+          />
+        </div>
+      )}
       <div>
         <label htmlFor="account-email" className={LABEL_CLASS}>
           {emailLabel}
@@ -128,6 +158,28 @@ export function AccountStep({
         />
         {mode === 'create' && <p className="text-[11px] text-[#5B6474] mt-1">Minimal 10 karakter.</p>}
       </div>
+      {mode === 'create' && (
+        <div>
+          <label htmlFor="account-password-confirmation" className={LABEL_CLASS}>
+            Konfirmasi Kata Sandi *
+          </label>
+          <input
+            id="account-password-confirmation"
+            type="password"
+            required
+            minLength={10}
+            maxLength={128}
+            autoComplete="new-password"
+            value={confirmation}
+            onChange={(e) => setConfirmation(e.target.value)}
+            aria-invalid={confirmation.length > 0 && confirmation !== password}
+            className={INPUT_CLASS}
+          />
+          {confirmation.length > 0 && confirmation !== password && (
+            <p className="text-[11px] text-red-600 mt-1">Konfirmasi belum sama dengan kata sandi.</p>
+          )}
+        </div>
+      )}
       <button
         type="submit"
         disabled={busy}

@@ -6,15 +6,17 @@ import { SponsorShell } from '@/components/sponsor/SponsorShell';
 import { formatDate, formatRupiah } from '@/lib/api/labels';
 import { ALLOCATION_PURPOSE, ALLOCATION_STATUS, SERVICE_STATUS } from '@/lib/api/sponsorLabels';
 import { useResource } from '@/lib/api/useResource';
+import { useSponsorMember } from '@/lib/auth/usePortalMember';
 import { getSponsorAgreement, listSponsorAgreements } from '@sejuta/api-client';
 import { Building2 } from 'lucide-react';
 import { useState } from 'react';
 
 export default function SponsorMonitoringPage() {
-  const agreements = useResource((signal) => listSponsorAgreements(signal), []);
+  const member = useSponsorMember();
+  const agreements = useResource((signal) => listSponsorAgreements(signal), [], member);
   const [chosen, setChosen] = useState('');
   const selectedId = chosen || agreements.data?.[0]?.id || '';
-  const detail = useResource((signal) => getSponsorAgreement(selectedId, signal), [selectedId], selectedId !== '');
+  const detail = useResource((signal) => getSponsorAgreement(selectedId, signal), [selectedId], member && selectedId !== '');
   const allocations = detail.data?.allocations ?? [];
   const active = allocations.filter((a) => a.service_status === 'active' || a.service_status === 'renewed').length;
 

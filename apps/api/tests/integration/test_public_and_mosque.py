@@ -226,16 +226,57 @@ async def test_account_signup_does_not_reveal_existing_accounts(
     api: httpx.AsyncClient, world: World
 ) -> None:
     existing, _, _ = world.user()
+
+    def body(email: str, password: str, confirmation: str | None = None) -> dict[str, str]:
+        return {
+            "display_name": "  Siti   Aminah ",
+            "email": email,
+            "password": password,
+            "password_confirmation": confirmation or password,
+        }
+
     for email in (existing, "baru@example.org"):
-        response = await api.post(
-            "/api/v1/auth/accounts", json={"email": email, "password": "kata-sandi-kuat-1"}
-        )
+        response = await api.post("/api/v1/auth/accounts", json=body(email, "kata-sandi-kuat-1"))
         assert response.status_code == 202, response.text
         assert response.json()["data"]["status"] == "confirmation_pending"
-    weak = await api.post(
-        "/api/v1/auth/accounts", json={"email": "x@example.org", "password": "pendek-123"}
-    )
+    assert world.idp.signup_metadata["baru@example.org"] == {"display_name": "Siti Aminah"}
+    weak = await api.post("/api/v1/auth/accounts", json=body("x@example.org", "pendek-123"))
     assert weak.status_code == 422
+    mismatch = await api.post(
+        "/api/v1/auth/accounts",
+        json=body("y@example.org", "kata-sandi-kuat-1", "kata-sandi-kuat-2"),
+    )
+    assert mismatch.status_code == 422
+    assert mismatch.json()["error"]["details"][0]["field"] == "password_confirmation"
+    nameless = await api.post(
+        "/api/v1/auth/accounts",
+        json={
+            "email": "z@example.org",
+            "password": "kata-sandi-kuat-1",
+            "password_confirmation": "kata-sandi-kuat-1",
+        },
+    )
+    assert nameless.status_code == 422
+
+
+async def test_registered_name_reaches_the_profile_and_can_be_changed(
+    api: httpx.AsyncClient, world: World
+) -> None:
+    email, password, user_id = world.user()
+    world.execute("update app.profiles set display_name = null where id = %s", (user_id,))
+    world.idp.signup_metadata[email] = {"display_name": "Ahmad Fauzi"}
+    await _login(api, email, password)
+    me = (await api.get("/api/v1/auth/me")).json()["data"]
+    assert me["actor"]["display_name"] == "Ahmad Fauzi"
+    renamed = await api.patch(
+        "/api/v1/auth/me/profile", json={"display_name": "Ahmad F."}, headers=_csrf(api)
+    )
+    assert renamed.status_code == 200, renamed.text
+    assert renamed.json()["data"]["actor"]["display_name"] == "Ahmad F."
+    too_short = await api.patch(
+        "/api/v1/auth/me/profile", json={"display_name": "A"}, headers=_csrf(api)
+    )
+    assert too_short.status_code == 422
 
 
 async def test_mosque_registration_profile_board_and_campaign_request(
