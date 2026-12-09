@@ -10,7 +10,6 @@ import {
   ChevronRight,
   Globe,
   Info,
-  Lock,
   LogOut,
   Palette,
   User,
@@ -21,8 +20,8 @@ import React, { useState } from 'react';
 export default function SupportAccountPage() {
   const router = useRouter();
   const { supportSession, theme, toggleTheme, showToast } = useApp();
-  const { logout } = useAuth();
-  const [modalKey, setModalKey] = useState<'PROFIL' | 'SANDI' | 'TENTANG' | null>(null);
+  const { logout, me } = useAuth();
+  const [modalKey, setModalKey] = useState<'PROFIL' | 'TENTANG' | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
 
   return (
@@ -45,11 +44,10 @@ export default function SupportAccountPage() {
         <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
           {[
             { label: 'Profil Saya', icon: User, onClick: () => setModalKey('PROFIL') },
-            { label: 'Ganti Kata Sandi', icon: Lock, onClick: () => setModalKey('SANDI') },
             {
-              label: 'Preferensi Notifikasi',
+              label: 'Notifikasi',
               icon: Bell,
-              onClick: () => router.push('/support/settings'),
+              onClick: () => router.push('/support/notifications'),
             },
             {
               label: 'Bahasa',
@@ -100,11 +98,7 @@ export default function SupportAccountPage() {
         open={modalKey !== null}
         onClose={() => setModalKey(null)}
         title={
-          modalKey === 'PROFIL'
-            ? 'Profil Pengguna'
-            : modalKey === 'SANDI'
-            ? 'Ganti Kata Sandi'
-            : 'Tentang Notification & Support'
+          modalKey === 'PROFIL' ? 'Profil Pengguna' : 'Tentang Notification & Support'
         }
       >
         {modalKey === 'PROFIL' && (
@@ -113,28 +107,16 @@ export default function SupportAccountPage() {
               <strong>Nama:</strong> {supportSession.userName}
             </p>
             <p>
-              <strong>Unit / Organisasi:</strong> {supportSession.unitLabel}
+              <strong>Email:</strong> {me?.actor.email ?? '-'}
             </p>
-          </div>
-        )}
-        {modalKey === 'SANDI' && (
-          <div className="text-xs space-y-3">
-            <p>Kirim tautan pembaruan kata sandi ke email terdaftar akun pengurus Anda.</p>
-            <button
-              type="button"
-              onClick={() => {
-                showToast('Tautan pembaruan kata sandi terkirim.');
-                setModalKey(null);
-              }}
-              className="min-h-[42px] px-4 rounded-xl bg-[#15803D] text-white font-bold"
-            >
-              Kirim Tautan
-            </button>
+            <p>
+              <strong>Peran:</strong> {supportSession.unitLabel}
+            </p>
           </div>
         )}
         {modalKey === 'TENTANG' && (
           <p className="text-xs leading-relaxed">
-            Portal Notification &amp; Support — Sejuta Masjid, Sejuta WiFi (Versi 1.0.0). Pusat notifikasi real-time, pelacakan tiket, live chat, dan pemantauan status layanan platform.
+            Portal Notification &amp; Support — Sejuta Masjid, Sejuta WiFi (Versi 1.0.0). Pusat notifikasi, tiket bantuan, dan status layanan platform.
           </p>
         )}
       </ModalCard>

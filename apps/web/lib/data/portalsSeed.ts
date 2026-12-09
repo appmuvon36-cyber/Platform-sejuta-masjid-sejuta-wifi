@@ -2,12 +2,8 @@ import type {
   GeoIspComparisonRow,
   GeoRegionMetric,
   NotificationItem,
-  PlatformAnnouncement,
   PlatformNationalProgram,
   PlatformSystemConfig,
-  PortalSupportTicket,
-  SupportNotificationPrefs,
-  SystemServiceStatusItem,
 } from '@sejuta/schemas';
 
 // ============================================================================
@@ -136,145 +132,6 @@ export const SEED_GEO_ISP_COMPARISONS: GeoIspComparisonRow[] = [
     activeMosquesCount: 2,
   },
 ];
-
-// ============================================================================
-// 3. FINANCE MANAGEMENT SEED
-// ============================================================================
-// ============================================================================
-// 4. NOTIFICATION & SUPPORT SEED
-// ============================================================================
-export const SEED_SUPPORT_TICKETS: PortalSupportTicket[] = [
-  {
-    id: 'stkt-1',
-    ticketCode: '#TK-2026-0184',
-    category: 'Instalasi & Jaringan',
-    title: 'Kendala jadwal instalasi',
-    description:
-      'Mohon informasi ulang terkait jadwal instalasi WiFi di Masjid Al-Ikhlas.',
-    attachmentName: 'foto-lokasi.jpg (2,4 MB)',
-    status: 'Dalam Proses',
-    createdAt: '2 Des 2026, 10:20',
-    messages: [
-      {
-        id: 'msg-1',
-        sender: 'Tim Dukungan',
-        senderRole: 'SUPPORT_TEAM',
-        message:
-          'Terima kasih atas laporannya. Saat ini kami sedang berkoordinasi dengan tim ISP. Kami akan informasikan update-nya segera.',
-        timestamp: '2 Des 2026, 11:05',
-      },
-    ],
-  },
-  {
-    id: 'stkt-2',
-    ticketCode: '#TK-2026-0179',
-    category: 'Dokumen & Verifikasi',
-    title: 'Verifikasi dokumen masjid',
-    description:
-      'Kami sudah mengunggah SK DKM terbaru dan surat permohonan kesiapan ruang perangkat.',
-    status: 'Menunggu Respon',
-    createdAt: '1 Des 2026, 14:15',
-    messages: [],
-  },
-  {
-    id: 'stkt-3',
-    ticketCode: '#TK-2026-0168',
-    category: 'Akun & Akses',
-    title: 'Perubahan data pengurus',
-    description: 'Penambahan akses sekretaris DKM untuk pengelolaan galeri masjid.',
-    status: 'Selesai',
-    createdAt: '29 Nov 2026, 09:10',
-    messages: [
-      {
-        id: 'msg-2',
-        sender: 'Tim Dukungan',
-        senderRole: 'SUPPORT_TEAM',
-        message: 'Akses pengurus baru telah aktif dan email undangan telah terkirim.',
-        timestamp: '29 Nov 2026, 10:02',
-      },
-    ],
-  },
-];
-
-export const SEED_SYSTEM_SERVICES: SystemServiceStatusItem[] = [
-  {
-    id: 'svc-1',
-    serviceName: 'Platform & Aplikasi',
-    status: 'Operasional',
-    uptimeLabel: '99,98%',
-    note: 'Portal Web & PWA berjalan normal tanpa gangguan.',
-  },
-  {
-    id: 'svc-2',
-    serviceName: 'Pendaftaran Masjid',
-    status: 'Operasional',
-    uptimeLabel: '99,95%',
-    note: 'Pengajuan masjid dan verifikasi DKM aktif.',
-  },
-  {
-    id: 'svc-3',
-    serviceName: 'Pengajuan Kampanye',
-    status: 'Operasional',
-    uptimeLabel: '99,97%',
-    note: 'Formulir minat warga dan deduplikasi nomor WhatsApp berjalan normal.',
-  },
-  {
-    id: 'svc-4',
-    serviceName: 'Verifikasi Dokumen',
-    status: 'Operasional',
-    uptimeLabel: '99,91%',
-    note: 'Antrean verifikasi legalitas & SK DKM lancar.',
-  },
-  {
-    id: 'svc-5',
-    serviceName: 'Integrasi ISP',
-    status: 'Operasional',
-    uptimeLabel: '99,90%',
-    note: 'Sinkronisasi penugasan dan bukti instalasi aktif.',
-  },
-  {
-    id: 'svc-6',
-    serviceName: 'Notifikasi & Email',
-    status: 'Operasional',
-    uptimeLabel: '99,94%',
-    note: 'Pengiriman notifikasi in-app dan email tepat waktu.',
-  },
-];
-
-export const SEED_ANNOUNCEMENTS: PlatformAnnouncement[] = [
-  {
-    id: 'ann-1',
-    category: 'Program',
-    title: 'Pembukaan Gelombang Baru',
-    summary: 'Pendaftaran program WiFi Masjid gelombang 3 kini dibuka.',
-    body: 'Pengurus masjid di seluruh wilayah prioritas dapat melengkapi profil dan mengajukan kampanye target 25 rumah tangga untuk gelombang 3 hingga akhir kuartal.',
-    publishedAt: '2 Des 2026',
-  },
-  {
-    id: 'ann-2',
-    category: 'Sistem',
-    title: 'Jadwal Pemeliharaan Sistem',
-    summary: 'Pemeliharaan sistem pada 4 Des 2026, pukul 01.00 - 03.00 WIB.',
-    body: 'Peningkatan indeks basis data akan dilakukan pada jam sepi malam hari. Tidak ada perubahan pada data kampanye maupun status minat warga.',
-    publishedAt: '1 Des 2026',
-  },
-  {
-    id: 'ann-3',
-    category: 'Program',
-    title: 'Program CSR Baru',
-    summary: 'Dukungan perangkat untuk 50 masjid prioritas di Jawa Barat.',
-    body: 'Mitra CSR PT Nusantara Peduli mengalokasikan dukungan router dan access point untuk masjid terverifikasi yang telah mencapai target minat.',
-    publishedAt: '29 Nov 2026',
-  },
-];
-
-export const SEED_SUPPORT_PREFS: SupportNotificationPrefs = {
-  programAndCampaign: true,
-  ticketUpdates: true,
-  systemAnnouncements: true,
-  emailSummary: true,
-  pushNotifications: true,
-};
 
 // ============================================================================
 // 5. SUPER ADMIN CONTROL PLANE SEED

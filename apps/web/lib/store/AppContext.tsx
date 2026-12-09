@@ -14,15 +14,11 @@ import {
   SEED_NOTIFICATIONS,
 } from '@/lib/data/seed';
 import {
-  SEED_ANNOUNCEMENTS,
   SEED_EXTRA_NOTIFICATIONS,
   SEED_GEO_ISP_COMPARISONS,
   SEED_GEO_REGIONS,
   SEED_NATIONAL_PROGRAMS,
   SEED_PLATFORM_CONFIG,
-  SEED_SUPPORT_PREFS,
-  SEED_SUPPORT_TICKETS,
-  SEED_SYSTEM_SERVICES,
 } from '@/lib/data/portalsSeed';
 import type {
   Campaign,
@@ -39,16 +35,8 @@ import type {
   IspTeamMember,
   Mosque,
   NotificationItem,
-  NotificationScope,
-  PlatformAnnouncement,
   PlatformNationalProgram,
   PlatformSystemConfig,
-  PortalSupportMessage,
-  PortalSupportTicket,
-  SupportFeedbackEntry,
-  SupportNotificationPrefs,
-  SupportTicket,
-  SystemServiceStatusItem,
 } from '@sejuta/schemas';
 
 export type ThemeMode = 'light' | 'dark';
@@ -65,7 +53,6 @@ interface AppContextValue {
   campaigns: Campaign[];
   interests: HouseholdInterest[];
   notifications: NotificationItem[];
-  tickets: SupportTicket[];
 
   favoriteMosqueIds: string[];
   toggleFavoriteMosque: (mosqueId: string) => void;
@@ -84,9 +71,6 @@ interface AppContextValue {
     >
   ) => { interest: HouseholdInterest; duplicate: boolean };
 
-  markNotificationRead: (id: string) => void;
-  markAllNotificationsRead: (scope: NotificationScope) => void;
-  submitSupportTicket: (ticket: Omit<SupportTicket, 'id' | 'createdAt' | 'status'>) => SupportTicket;
 
   // 1. Sponsorship & CSR state & actions
   sponsorSession: { loggedIn: boolean; userName: string; roleLabel: string };
@@ -100,23 +84,6 @@ interface AppContextValue {
 
   // 4. Notification & Support state & actions
   supportSession: { loggedIn: boolean; userName: string; unitLabel: string };
-  supportTickets: PortalSupportTicket[];
-  supportLiveChat: PortalSupportMessage[];
-  systemServices: SystemServiceStatusItem[];
-  announcements: PlatformAnnouncement[];
-  supportPrefs: SupportNotificationPrefs;
-  supportFeedbacks: SupportFeedbackEntry[];
-  createPortalSupportTicket: (input: {
-    category: PortalSupportTicket['category'];
-    title: string;
-    description: string;
-    attachmentName?: string | null;
-  }) => PortalSupportTicket;
-  replyPortalSupportTicket: (ticketId: string, message: string) => void;
-  sendSupportLiveChat: (message: string) => void;
-  updateSupportPrefs: (updates: Partial<SupportNotificationPrefs>) => void;
-  submitPlatformFeedback: (input: { category: string; message: string; rating: number }) => SupportFeedbackEntry;
-
   // 5. Super Admin Control Plane state & actions
   adminSession: { loggedIn: boolean; adminName: string; email: string; mfaVerified: boolean };
   nationalPrograms: PlatformNationalProgram[];
@@ -216,7 +183,6 @@ export function AppProvider({
     ...SEED_NOTIFICATIONS,
     ...SEED_EXTRA_NOTIFICATIONS,
   ]);
-  const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [favoriteMosqueIds, setFavoriteMosqueIds] = useState<string[]>([
     'mosque-al-ikhlas',
     'mosque-agung-bogor',
@@ -236,30 +202,6 @@ export function AppProvider({
   const [geoIspComparisons] = useState<GeoIspComparisonRow[]>(SEED_GEO_ISP_COMPARISONS);
 
   // 3. Finance state
-
-  // 4. Notification & Support state
-  const [supportTickets, setSupportTickets] = useState<PortalSupportTicket[]>(SEED_SUPPORT_TICKETS);
-  const [supportLiveChat, setSupportLiveChat] = useState<PortalSupportMessage[]>([
-    {
-      id: 'lc-1',
-      sender: 'Ahmad Fauzi',
-      senderRole: 'USER',
-      message: "Assalamu'alaikum. Saya ingin menanyakan status instalasi WiFi di Masjid Al-Ikhlas.",
-      timestamp: '10:22',
-    },
-    {
-      id: 'lc-2',
-      sender: 'Tim Dukungan',
-      senderRole: 'SUPPORT_TEAM',
-      message:
-        "Wa'alaikumsalam, Kak. Terima kasih sudah menghubungi kami. Saat ini jadwal instalasi sedang dalam konfirmasi tim ISP. Kami perkirakan pada 5 Des 2026. Apakah ada hal lain yang bisa kami bantu?",
-      timestamp: '10:24',
-    },
-  ]);
-  const [systemServices] = useState<SystemServiceStatusItem[]>(SEED_SYSTEM_SERVICES);
-  const [announcements] = useState<PlatformAnnouncement[]>(SEED_ANNOUNCEMENTS);
-  const [supportPrefs, setSupportPrefs] = useState<SupportNotificationPrefs>(SEED_SUPPORT_PREFS);
-  const [supportFeedbacks, setSupportFeedbacks] = useState<SupportFeedbackEntry[]>([]);
 
   // 5. Super Admin Control Plane state
   const [nationalPrograms, setNationalPrograms] = useState<PlatformNationalProgram[]>(
@@ -433,29 +375,6 @@ export function AppProvider({
 
 
 
-
-  const markNotificationRead = useCallback((id: string) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-  }, []);
-
-  const markAllNotificationsRead = useCallback((scope: NotificationScope) => {
-    setNotifications((prev) => prev.map((n) => (n.scope === scope ? { ...n, read: true } : n)));
-  }, []);
-
-  const submitSupportTicket = useCallback(
-    (ticket: Omit<SupportTicket, 'id' | 'createdAt' | 'status'>) => {
-      const created: SupportTicket = {
-        ...ticket,
-        id: `TKT-${Math.floor(1000 + Math.random() * 9000)}`,
-        createdAt: new Date().toISOString(),
-        status: 'Diterima',
-      };
-      setTickets((prev) => [created, ...prev]);
-      showToast(`Pesan bantuan ${created.id} telah diterima tim platform.`);
-      return created;
-    },
-    [showToast]
-  );
 
   // --- Campaign Management Handlers ---
 
@@ -760,110 +679,6 @@ export function AppProvider({
   // --- 3. Finance Management Handlers ---
 
 
-  // --- 4. Notification & Support Handlers ---
-
-
-  const createPortalSupportTicket = useCallback(
-    (input: {
-      category: PortalSupportTicket['category'];
-      title: string;
-      description: string;
-      attachmentName?: string | null;
-    }) => {
-      const code = `#TK-2026-0${Math.floor(185 + Math.random() * 800)}`;
-      const created: PortalSupportTicket = {
-        id: `stkt-${Date.now()}`,
-        ticketCode: code,
-        category: input.category,
-        title: input.title,
-        description: input.description,
-        attachmentName: input.attachmentName,
-        status: 'Menunggu Respon',
-        createdAt: 'Baru saja',
-        messages: [],
-      };
-      setSupportTickets((prev) => [created, ...prev]);
-      showToast(`Tiket bantuan ${code} berhasil dikirim ke tim dukungan.`);
-      return created;
-    },
-    [showToast]
-  );
-
-  const replyPortalSupportTicket = useCallback(
-    (ticketId: string, message: string) => {
-      const now = new Date().toTimeString().slice(0, 5);
-      setSupportTickets((prev) =>
-        prev.map((t) =>
-          t.id === ticketId
-            ? {
-                ...t,
-                status: 'Dalam Proses',
-                messages: [
-                  ...t.messages,
-                  {
-                    id: `tmsg-${Date.now()}`,
-                    sender: supportSession.userName,
-                    senderRole: 'USER',
-                    message,
-                    timestamp: `Hari ini, ${now}`,
-                  },
-                ],
-              }
-            : t
-        )
-      );
-      showToast('Pesan balasan tiket terkirim.');
-    },
-    [supportSession.userName, showToast]
-  );
-
-  const sendSupportLiveChat = useCallback(
-    (message: string) => {
-      const now = new Date().toTimeString().slice(0, 5);
-      const userMsg: PortalSupportMessage = {
-        id: `lc-u-${Date.now()}`,
-        sender: supportSession.userName,
-        senderRole: 'USER',
-        message,
-        timestamp: now,
-      };
-      const autoAck: PortalSupportMessage = {
-        id: `lc-s-${Date.now() + 1}`,
-        sender: 'Tim Dukungan',
-        senderRole: 'SUPPORT_TEAM',
-        message:
-          'Pesan Anda telah diterima oleh Tim Dukungan Platform. Kami sedang memeriksa data terkait dan segera menghubungi Anda kembali.',
-        timestamp: now,
-      };
-      setSupportLiveChat((prev) => [...prev, userMsg, autoAck]);
-    },
-    [supportSession.userName]
-  );
-
-  const updateSupportPrefs = useCallback(
-    (updates: Partial<SupportNotificationPrefs>) => {
-      setSupportPrefs((prev) => ({ ...prev, ...updates }));
-      showToast('Preferensi notifikasi disimpan.');
-    },
-    [showToast]
-  );
-
-  const submitPlatformFeedback = useCallback(
-    (input: { category: string; message: string; rating: number }) => {
-      const entry: SupportFeedbackEntry = {
-        id: `fb-${Date.now()}`,
-        category: input.category,
-        message: input.message,
-        rating: input.rating,
-        createdAt: 'Baru saja',
-      };
-      setSupportFeedbacks((prev) => [entry, ...prev]);
-      showToast(`Terima kasih! Masukan (${input.category}, ${input.rating}/5) telah dicatat.`);
-      return entry;
-    },
-    [showToast]
-  );
-
   // --- 5. Super Admin Control Plane Handlers ---
 
   const createNationalProgram = useCallback(
@@ -895,14 +710,10 @@ export function AppProvider({
         campaigns,
         interests,
         notifications,
-        tickets,
         favoriteMosqueIds,
         toggleFavoriteMosque,
         mosqueSession,
         submitInterest,
-        markNotificationRead,
-        markAllNotificationsRead,
-        submitSupportTicket,
         campaignSession,
         campaignAudits,
         createCampaign,
@@ -923,17 +734,6 @@ export function AppProvider({
         geoIspComparisons,
         financeSession,
         supportSession,
-        supportTickets,
-        supportLiveChat,
-        systemServices,
-        announcements,
-        supportPrefs,
-        supportFeedbacks,
-        createPortalSupportTicket,
-        replyPortalSupportTicket,
-        sendSupportLiveChat,
-        updateSupportPrefs,
-        submitPlatformFeedback,
         adminSession,
         nationalPrograms,
         platformConfig,

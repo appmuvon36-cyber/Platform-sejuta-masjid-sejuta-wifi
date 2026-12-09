@@ -1,14 +1,16 @@
 'use client';
 
 import { SupportShell } from '@/components/support/SupportShell';
+import { useResource } from '@/lib/api/useResource';
+import { useNotifications } from '@/lib/notifications/NotificationsContext';
 import { useApp } from '@/lib/store/AppContext';
+import { listHelpArticles, listMyTickets } from '@sejuta/api-client';
 import {
   Activity,
   Bell,
   BookOpen,
   CheckCircle2,
   Megaphone,
-  MessageCircle,
   MessageSquarePlus,
   PlusCircle,
   Ticket,
@@ -17,11 +19,15 @@ import Link from 'next/link';
 import React from 'react';
 
 export default function SupportDashboardPage() {
-  const { supportSession, notifications, supportTickets, announcements } = useApp();
-
-  const unreadCount = notifications.filter((n) => n.scope === 'SUPPORT' && !n.read).length;
-  const activeTickets = supportTickets.filter((t) => t.status !== 'Selesai').length;
-  const doneTickets = supportTickets.filter((t) => t.status === 'Selesai').length;
+  const { supportSession } = useApp();
+  const { unread } = useNotifications();
+  const tickets = useResource((signal) => listMyTickets(signal), []);
+  const announcements = useResource((signal) => listHelpArticles({ kind: 'announcement' }, signal), []);
+  const count = (n: number | undefined) => (n === undefined ? '-' : n);
+  const closed = (status: string) => status === 'resolved' || status === 'closed';
+  const activeTickets = tickets.data?.filter((t) => !closed(t.status)).length;
+  const doneTickets = tickets.data?.filter((t) => closed(t.status)).length;
+  const latest = announcements.data?.[0];
 
   return (
     <SupportShell>
@@ -44,7 +50,7 @@ export default function SupportDashboardPage() {
               <Bell className="w-5 h-5" />
             </div>
             <p className="text-2xl font-extrabold text-[#102F60] dark:text-white tabular-nums">
-              {unreadCount + 10}
+              {unread}
             </p>
             <p className="text-xs font-bold text-[#5B6474] dark:text-slate-300">Notifikasi Baru</p>
           </Link>
@@ -57,7 +63,7 @@ export default function SupportDashboardPage() {
               <Ticket className="w-5 h-5" />
             </div>
             <p className="text-2xl font-extrabold text-[#102F60] dark:text-white tabular-nums">
-              {activeTickets + 1}
+              {count(activeTickets)}
             </p>
             <p className="text-xs font-bold text-[#5B6474] dark:text-slate-300">Tiket Aktif</p>
           </Link>
@@ -70,7 +76,7 @@ export default function SupportDashboardPage() {
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <p className="text-2xl font-extrabold text-[#102F60] dark:text-white tabular-nums">
-              {doneTickets + 4}
+              {count(doneTickets)}
             </p>
             <p className="text-xs font-bold text-[#5B6474] dark:text-slate-300">Tiket Selesai</p>
           </Link>
@@ -83,7 +89,7 @@ export default function SupportDashboardPage() {
               <Megaphone className="w-5 h-5" />
             </div>
             <p className="text-2xl font-extrabold text-[#102F60] dark:text-white tabular-nums">
-              {announcements.length - 1}
+              {count(announcements.data?.length)}
             </p>
             <p className="text-xs font-bold text-[#5B6474] dark:text-slate-300">Pengumuman</p>
           </Link>
@@ -94,7 +100,7 @@ export default function SupportDashboardPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
               { href: '/support/tickets/new', label: 'Buat Tiket', icon: PlusCircle },
-              { href: '/support/chat', label: 'Live Chat', icon: MessageCircle },
+              { href: '/support/help', label: 'Pusat Bantuan', icon: Bell },
               { href: '/support/faq', label: 'FAQ', icon: BookOpen },
               { href: '/support/status', label: 'Status Layanan', icon: Activity },
             ].map((item) => {
@@ -126,7 +132,7 @@ export default function SupportDashboardPage() {
             <div>
               <p className="text-sm font-extrabold text-[#102F60] dark:text-white">Pengumuman Program</p>
               <p className="text-xs text-[#5B6474] dark:text-slate-300">
-                Pembukaan gelombang 3 &amp; jadwal pemeliharaan sistem
+                {latest ? latest.title : 'Belum ada pengumuman terbit'}
               </p>
             </div>
           </Link>
