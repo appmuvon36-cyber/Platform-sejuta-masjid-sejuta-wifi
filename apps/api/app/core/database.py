@@ -61,14 +61,27 @@ class Database:
     async def close(self) -> None:
         await self._pool.close()
 
-    async def _activate_runtime_role(self, conn: AsyncConnection[Row]) -> None:
-        """Activate and verify the least-privilege role within the current transaction."""
-        await conn.execute("set local role api_runtime")
-        cursor = await conn.execute(
-            "select current_user as current_role, session_user as login_role, "
-            "(select rolbypassrls from pg_catalog.pg_roles "
-            " where rolname = current_user) as bypass_rls"
-        )
+    async def _activate_runtime_role(
+        self, conn: AsyncConnection[Row], claims: Mapping[str, Any] | None
+    ) -> None:
+        """Activate the least-privilege role, set the request context and verify the
+        identity within the current transaction.
+
+        The statements are pipelined so the whole setup costs one network round
+        trip; the API and the database are in different regions.
+        """
+        async with conn.pipeline():
+            await conn.execute("set local role api_runtime")
+            await conn.execute(
+                "select set_config('request.jwt.claims', %s, true),"
+                " set_config('request.id', %s, true)",
+                (json.dumps(dict(claims or {}), separators=(",", ":")), get_request_id()),
+            )
+            cursor = await conn.execute(
+                "select current_user as current_role, session_user as login_role, "
+                "(select rolbypassrls from pg_catalog.pg_roles "
+                " where rolname = current_user) as bypass_rls"
+            )
         identity = await cursor.fetchone()
         valid = bool(
             identity
@@ -93,12 +106,7 @@ class Database:
         try:
             async with self._pool.connection() as conn, conn.transaction():
                 # smsw_api is NOINHERIT; only the transaction receives api_runtime.
-                await self._activate_runtime_role(conn)
-                await conn.execute(
-                    "select set_config('request.jwt.claims', %s, true),"
-                    " set_config('request.id', %s, true)",
-                    (json.dumps(dict(claims or {}), separators=(",", ":")), get_request_id()),
-                )
+                await self._activate_runtime_role(conn, claims)
                 yield conn
         except PoolTimeout as exc:
             logger.error("database unavailable", extra={"error_type": type(exc).__name__})
