@@ -1,8 +1,10 @@
+import { MAP_TILE_ORIGIN } from '@/lib/maps/geo';
+
 /**
  * Content Security Policy for the web app (SECURITY.md, Arsitektur §10.4).
  *
  * Scripts run only with the per-request nonce ('strict-dynamic' lets those
- * trusted scripts load Google Maps); no inline event handlers, no eval in
+ * trusted scripts load their chunks); no inline event handlers, no eval in
  * production, no plugins, no framing. Styles allow inline attributes because
  * the animation library writes style attributes at runtime.
  */
@@ -15,17 +17,16 @@ export function buildContentSecurityPolicy(nonce: string, isDev: boolean): strin
       "'self'",
       'data:',
       'blob:',
-      'https://maps.gstatic.com',
-      'https://maps.googleapis.com',
+      // Google account profile photos (Firebase sign-in).
       'https://*.googleusercontent.com',
-      'https://*.ggpht.com',
       // Published images from the Supabase Storage public-media bucket.
       'https://*.supabase.co',
     ],
     'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
     'connect-src': [
       "'self'",
-      'https://maps.googleapis.com',
+      // Map style, vector tiles, sprites and glyphs (lib/maps/geo.ts MAP_TILE_ORIGIN).
+      MAP_TILE_ORIGIN,
       'https://*.googleapis.com',
       'https://*.firebaseapp.com',
       ...(isDev ? ['ws:'] : []),

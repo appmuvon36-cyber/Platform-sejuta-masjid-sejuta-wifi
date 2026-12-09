@@ -1,7 +1,8 @@
 'use client';
 
 import { AreaCascadeSelect, EMPTY_AREA, type AreaSelection } from '@/components/forms/AreaCascadeSelect';
-import { GoogleMapsLocationPicker, type LatLngPoint } from '@/components/maps/GoogleMapsLocationPicker';
+import { LocationPicker } from '@/components/maps/LocationPicker';
+import { osmPointUrl, type LatLngPoint } from '@/lib/maps/geo';
 import { ApiErrorPanel, EmptyPanel, LoadMoreButton, LoadingPanel } from '@/components/portal/ApiStates';
 import {
   Badge,
@@ -18,7 +19,6 @@ import {
   CAPTURE_CHANNEL,
   CONNECTIVITY_NEEDS,
   CONTACT_CHANNELS,
-  INDONESIA_CENTER,
   INTEREST_STATUS,
   INVALID_REASONS,
   whatsappUrl,
@@ -444,12 +444,12 @@ function InterestDetail({
           <Info label="Titik rumah">
             {d.latitude !== null && d.longitude !== null ? (
               <a
-                href={`https://www.google.com/maps/search/?api=1&query=${d.latitude},${d.longitude}`}
+                href={osmPointUrl({ lat: d.latitude, lng: d.longitude })}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[#1769C2] font-bold"
               >
-                Buka di Google Maps
+                Buka di OpenStreetMap
               </a>
             ) : (
               '-'
@@ -597,11 +597,10 @@ function AddressFields({ value, onChange, idPrefix }: { value: AddressDraft; onC
           />
         </Field>
       </div>
-      <GoogleMapsLocationPicker
-        label="Titik Lokasi Rumah di Google Maps"
+      <LocationPicker
+        label="Titik Lokasi Rumah di Peta"
         helperText="Ketuk peta atau geser pin ke titik rumah warga."
         value={value.point}
-        defaultCenter={value.point ?? INDONESIA_CENTER}
         onChange={(point) => onChange({ ...value, point })}
         required
       />

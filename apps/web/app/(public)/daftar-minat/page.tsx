@@ -1,9 +1,10 @@
 'use client';
 
 import { AreaCascadeSelect, EMPTY_AREA, type AreaSelection } from '@/components/forms/AreaCascadeSelect';
-import { GoogleMapsLocationPicker, type LatLngPoint } from '@/components/maps/GoogleMapsLocationPicker';
+import { LocationPicker } from '@/components/maps/LocationPicker';
 import { PublicShell } from '@/components/portal/PublicShell';
-import { CONNECTIVITY_NEEDS, CONTACT_CHANNELS, INDONESIA_CENTER } from '@/lib/api/householdLabels';
+import { CONNECTIVITY_NEEDS, CONTACT_CHANNELS } from '@/lib/api/householdLabels';
+import type { LatLngPoint } from '@/lib/maps/geo';
 import { areaLabel, formatRupiah } from '@/lib/api/labels';
 import { apiErrorMessage } from '@/lib/api/messages';
 import { useResource } from '@/lib/api/useResource';
@@ -120,7 +121,7 @@ function DaftarMinatFormContent() {
       return;
     }
     if (!homeLocation) {
-      setErrorMsg('Wajib menentukan titik lokasi rumah pada Google Maps.');
+      setErrorMsg('Wajib menentukan titik lokasi rumah pada peta.');
       return;
     }
     if (!selectedPackage) {
@@ -367,12 +368,12 @@ function DaftarMinatFormContent() {
           </div>
 
           <div className="pt-1">
-            <GoogleMapsLocationPicker
+            <LocationPicker
               key={campaign.data?.id ?? 'none'}
-              label="Titik Lokasi Rumah di Google Maps"
-              helperText="Wajib ketuk peta, geser pin, atau gunakan GPS saat ini untuk menandai titik akurat rumah yang ingin dipasang internet."
+              label="Titik Lokasi Rumah di Peta"
+              helperText="Wajib ketuk peta, geser pin, cari nama jalan, atau gunakan GPS saat ini untuk menandai titik akurat rumah yang ingin dipasang internet."
               value={homeLocation}
-              defaultCenter={mosqueLocation ?? INDONESIA_CENTER}
+              defaultCenter={mosqueLocation}
               referencePoint={mosqueLocation}
               referenceLabel={mosque.data?.name}
               onChange={setHomeLocation}

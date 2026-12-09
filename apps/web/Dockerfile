@@ -21,8 +21,7 @@ RUN bun install --frozen-lockfile
 COPY packages ./packages
 COPY apps/web ./apps/web
 ARG API_ORIGIN
-ARG NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
-ENV API_ORIGIN=$API_ORIGIN NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=$NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+ENV API_ORIGIN=$API_ORIGIN
 RUN bun run --filter @sejuta/web build
 
 FROM node:22-slim

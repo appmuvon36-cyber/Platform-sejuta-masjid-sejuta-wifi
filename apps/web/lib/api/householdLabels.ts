@@ -1,9 +1,5 @@
 import type { Tone } from '@/components/portal/Controls';
-import type { LatLngPoint } from '@/components/maps/GoogleMapsLocationPicker';
 import type { InterestSubmission } from '@sejuta/api-client';
-
-/** Geographic centre of Indonesia, used only until a better map centre is known. */
-export const INDONESIA_CENTER: LatLngPoint = { lat: -2.548926, lng: 118.014863 };
 
 export const CONNECTIVITY_NEEDS: { value: InterestSubmission['connectivity_need']; label: string }[] = [
   { value: 'home_internet', label: 'Internet rumah keluarga' },

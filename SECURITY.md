@@ -74,7 +74,7 @@ Diterapkan di Next.js (`apps/web`) dan FastAPI (`apps/api`):
 - `Content-Security-Policy` berbasis nonce: `default-src 'self'`; `script-src
   'self' 'nonce-…' 'strict-dynamic'`; `object-src 'none'`; `base-uri 'self'`;
   `frame-ancestors 'none'`; `form-action 'self'`; `connect-src` hanya origin API
-  dan provider yang disetujui (mis. Google Maps). Admin memakai CSP lebih ketat.
+  dan provider yang disetujui (mis. tile peta OpenFreeMap, ADR 0007). Admin memakai CSP lebih ketat.
 - `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`.
 - `X-Content-Type-Options: nosniff`, `Referrer-Policy:
   strict-origin-when-cross-origin`, `X-Frame-Options: DENY`,

@@ -23,9 +23,6 @@ interface AppContextValue {
   theme: ThemeMode;
   setTheme: (mode: ThemeMode) => void;
   toggleTheme: () => void;
-  mapsApiKey: string;
-  mapsQuotaExceeded: boolean;
-  setMapsQuotaExceeded: (val: boolean) => void;
 
   favoriteMosqueIds: string[];
   toggleFavoriteMosque: (mosqueId: string) => void;
@@ -72,13 +69,7 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-export function AppProvider({
-  children,
-  mapsApiKey,
-}: {
-  children: React.ReactNode;
-  mapsApiKey: string;
-}) {
+export function AppProvider({ children }: { children: React.ReactNode }) {
   const { me } = useAuth();
   const {
     mosqueSession,
@@ -97,7 +88,6 @@ export function AppProvider({
     }
     return 'light';
   });
-  const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState<boolean>(false);
 
   const [favoriteMosqueIds, setFavoriteMosqueIds] = useState<string[]>(savedFavorites);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -113,45 +103,6 @@ export function AppProvider({
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
 
-
-  // Case A Quota Exceeded & Maps Auth Error Guard
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const win = window as Window & { gm_authFailure?: () => void };
-    const previousAuthFailure = win.gm_authFailure;
-    win.gm_authFailure = () => {
-      setMapsQuotaExceeded(true);
-      if (typeof previousAuthFailure === 'function') previousAuthFailure();
-    };
-    const originalConsoleError = console.error;
-    console.error = (...args: unknown[]) => {
-      const joined = args.map((a) => String(a ?? '')).join(' ');
-      if (
-        joined.includes('OverQuotaMapError') ||
-        joined.includes('QuotaExceededError') ||
-        joined.includes('OVER_QUERY_LIMIT') ||
-        joined.includes('BillingNotEnabledMapError')
-      ) {
-        setMapsQuotaExceeded(true);
-      }
-      originalConsoleError.apply(console, args);
-    };
-    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      const reason = String(event.reason || '');
-      if (
-        reason.includes('OverQuotaMapError') ||
-        reason.includes('QuotaExceededError') ||
-        reason.includes('OVER_QUERY_LIMIT')
-      ) {
-        setMapsQuotaExceeded(true);
-      }
-    };
-    window.addEventListener('unhandledrejection', handleUnhandledRejection);
-    return () => {
-      console.error = originalConsoleError;
-      window.removeEventListener('unhandledrejection', handleUnhandledRejection);
-    };
-  }, []);
 
   const setTheme = useCallback((mode: ThemeMode) => {
     setThemeState(mode);
@@ -191,9 +142,6 @@ export function AppProvider({
         theme,
         setTheme,
         toggleTheme,
-        mapsApiKey,
-        mapsQuotaExceeded,
-        setMapsQuotaExceeded,
         favoriteMosqueIds,
         toggleFavoriteMosque,
         mosqueSession,

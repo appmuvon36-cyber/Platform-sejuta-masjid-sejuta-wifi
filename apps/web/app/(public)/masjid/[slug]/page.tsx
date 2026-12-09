@@ -5,6 +5,7 @@ import { PublicShell } from '@/components/portal/PublicShell';
 import { areaLabel, campaignBadgeStatus, formatDate, MOSQUE_TYPE_LABELS } from '@/lib/api/labels';
 import { useResource } from '@/lib/api/useResource';
 import { PublicGallery } from '@/components/content/PublicGallery';
+import { osmDirectionsUrl } from '@/lib/maps/geo';
 import { useApp } from '@/lib/store/AppContext';
 import { getPublicMosque } from '@sejuta/api-client';
 import { CampaignProgress } from '@sejuta/ui/CampaignProgress';
@@ -38,7 +39,7 @@ export default function MosqueDetailPage() {
   const isFav = favoriteMosqueIds.includes(mosque.id);
   const openCampaign = mosque.campaigns.find((c) => c.accepting_interest);
   const directions = mosque.location
-    ? `https://www.google.com/maps/dir/?api=1&destination=${mosque.location.latitude},${mosque.location.longitude}`
+    ? osmDirectionsUrl({ lat: mosque.location.latitude, lng: mosque.location.longitude })
     : null;
 
   const handleCopyLink = () => {
@@ -100,7 +101,7 @@ export default function MosqueDetailPage() {
                   className="mt-2 text-xs font-bold text-[#1769C2] hover:underline inline-flex items-center gap-1"
                 >
                   <Navigation className="w-3.5 h-3.5" />
-                  Petunjuk arah di Google Maps
+                  Petunjuk arah di OpenStreetMap
                 </a>
               )}
             </div>

@@ -2,7 +2,8 @@
 
 import { AccountStep } from '@/components/auth/AccountStep';
 import { AreaCascadeSelect, EMPTY_AREA, type AreaSelection } from '@/components/forms/AreaCascadeSelect';
-import { GoogleMapsLocationPicker, type LatLngPoint } from '@/components/maps/GoogleMapsLocationPicker';
+import { LocationPicker } from '@/components/maps/LocationPicker';
+import type { LatLngPoint } from '@/lib/maps/geo';
 import { useMosqueWorkspace } from '@/components/mosque/MosqueWorkspace';
 import { MOSQUE_TYPE_LABELS } from '@/lib/api/labels';
 import { apiErrorMessage } from '@/lib/api/messages';
@@ -12,9 +13,6 @@ import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from 'lucid
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-
-/** Geographic centre of Indonesia: the starting view before the pin is placed. */
-const INDONESIA_CENTER: LatLngPoint = { lat: -2.548926, lng: 118.014863 };
 
 const INPUT_CLASS =
   'w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3.5 text-sm';
@@ -61,7 +59,7 @@ function MosqueStep() {
     e.preventDefault();
     setError(null);
     if (!area.village_code || addressLine.trim().length < 5 || !pin) {
-      setError('Lengkapi wilayah sampai kelurahan, alamat, dan titik lokasi masjid di Google Maps.');
+      setError('Lengkapi wilayah sampai kelurahan, alamat, dan titik lokasi masjid di peta.');
       return;
     }
     const body: MosqueRegistrationRequest = {
@@ -228,11 +226,10 @@ function MosqueStep() {
               />
             </div>
           </div>
-          <GoogleMapsLocationPicker
-            label="Titik Lokasi Masjid di Google Maps"
+          <LocationPicker
+            label="Titik Lokasi Masjid di Peta"
             helperText="Ketuk peta, geser pin, atau gunakan GPS untuk menandai lokasi masjid yang akurat."
             value={pin}
-            defaultCenter={INDONESIA_CENTER}
             onChange={setPin}
             required
           />

@@ -7,17 +7,11 @@ import { AppProvider } from '@/lib/store/AppContext';
 import { SystemIndicators } from '@sejuta/ui/SystemIndicators';
 import React from 'react';
 
-export function AppProviders({
-  children,
-  mapsApiKey,
-}: {
-  children: React.ReactNode;
-  mapsApiKey: string;
-}) {
+export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       <NotificationsProvider>
-        <AppProvider mapsApiKey={mapsApiKey}>
+        <AppProvider>
           <SystemIndicators />
           {children}
         </AppProvider>

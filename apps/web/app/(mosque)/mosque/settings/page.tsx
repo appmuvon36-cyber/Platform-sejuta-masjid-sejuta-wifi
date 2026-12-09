@@ -193,7 +193,7 @@ export default function MosqueSettingsPage() {
               </button>
             </div>
             <p className="text-xs sm:text-sm text-[#5B6474] dark:text-slate-300 leading-relaxed">
-              Aplikasi Pengelolaan Masjid resmi untuk program <strong>Sejuta Masjid, Sejuta WiFi</strong>. Mendukung instalasi aplikasi di perangkat mobile, perlindungan privasi data pribadi warga, penandaan titik lokasi Google Maps, serta koordinasi Google Workspace.
+              Aplikasi Pengelolaan Masjid resmi untuk program <strong>Sejuta Masjid, Sejuta WiFi</strong>. Mendukung instalasi aplikasi di perangkat mobile, perlindungan privasi data pribadi warga, penandaan titik lokasi pada peta OpenStreetMap, serta koordinasi Google Workspace.
             </p>
           </div>
         </div>

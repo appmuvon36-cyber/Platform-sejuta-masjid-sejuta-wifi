@@ -111,7 +111,7 @@ export default function ProgramPage() {
           {tab === 'cara' && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                { step: '1. Daftar Minat', desc: 'Warga mengisi formulir minat berlangganan internet rumah berbayar (tanpa transaksi di web) dengan nomor WhatsApp aktif & titik lokasi Google Maps.', icon: Users },
+                { step: '1. Daftar Minat', desc: 'Warga mengisi formulir minat berlangganan internet rumah berbayar (tanpa transaksi di web) dengan nomor WhatsApp aktif & titik lokasi rumah di peta.', icon: Users },
                 { step: '2. Target 20 Tercapai', desc: 'Platform memvalidasi cakupan & menugaskan ISP mitra resmi.', icon: CheckCircle2 },
                 { step: '3. Aktivasi WiFi', desc: 'Setelah bukti instalasi diverifikasi, WiFi masjid aktif 12 bulan.', icon: Wifi },
               ].map((item) => {

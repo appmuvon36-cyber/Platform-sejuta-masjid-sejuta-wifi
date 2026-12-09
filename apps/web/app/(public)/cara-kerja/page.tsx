@@ -8,7 +8,7 @@ export default function CaraKerjaPage() {
   const steps = [
     {
       num: '1. Daftar Minat Berlangganan',
-      desc: 'Rumah tangga di sekitar masjid mengisi formulir minat berlangganan internet rumah berbayar (tanpa transaksi di dalam platform web) dengan nomor WhatsApp aktif dan titik lokasi rumah di Google Maps.',
+      desc: 'Rumah tangga di sekitar masjid mengisi formulir minat berlangganan internet rumah berbayar (tanpa transaksi di dalam platform web) dengan nomor WhatsApp aktif dan titik lokasi rumah di peta.',
       icon: Users,
     },
     {

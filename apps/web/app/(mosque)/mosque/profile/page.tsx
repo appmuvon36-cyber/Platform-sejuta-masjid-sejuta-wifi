@@ -1,7 +1,8 @@
 'use client';
 
 import { AreaCascadeSelect, EMPTY_AREA, type AreaSelection } from '@/components/forms/AreaCascadeSelect';
-import { GoogleMapsLocationPicker, type LatLngPoint } from '@/components/maps/GoogleMapsLocationPicker';
+import { LocationPicker } from '@/components/maps/LocationPicker';
+import { osmPointUrl, type LatLngPoint } from '@/lib/maps/geo';
 import { MosqueShell } from '@/components/mosque/MosqueShell';
 import { WithMosque, useMosqueWorkspace } from '@/components/mosque/MosqueWorkspace';
 import { areaLabel, formatDate, mosqueBadgeStatus, MOSQUE_TYPE_LABELS } from '@/lib/api/labels';
@@ -17,7 +18,6 @@ import { MosqueVerificationBadge } from '@sejuta/ui/StatusBadge';
 import { AlertCircle, Building2, Calendar, Edit3, ExternalLink, Eye, MapPin, Send, Users, X } from 'lucide-react';
 import { useState } from 'react';
 
-const INDONESIA_CENTER: LatLngPoint = { lat: -2.548926, lng: 118.014863 };
 const INPUT_CLASS =
   'w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3 text-sm';
 
@@ -150,11 +150,10 @@ function EditDialog({ mosque, onClose }: { mosque: MosqueProfile; onClose: () =>
             <input id="edit-postal" inputMode="numeric" pattern="[0-9]{5}" maxLength={5} value={postalCode} onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, ''))} className={`${INPUT_CLASS} tabular-nums`} />
           </div>
         </div>
-        <GoogleMapsLocationPicker
+        <LocationPicker
           label="Titik Lokasi Masjid"
           helperText="Geser pin atau ketuk peta untuk memperbaiki koordinat masjid."
           value={pin}
-          defaultCenter={pin ?? INDONESIA_CENTER}
           onChange={setPin}
           required
         />
@@ -272,13 +271,13 @@ function ProfileBody({ mosque }: { mosque: MosqueProfile }) {
                   </p>
                   {location && (
                     <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${location.latitude},${location.longitude}`}
+                      href={osmPointUrl({ lat: location.latitude, lng: location.longitude })}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-bold text-[#1769C2] hover:underline"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
-                      Buka titik masjid di Google Maps
+                      Buka titik masjid di OpenStreetMap
                     </a>
                   )}
                 </>

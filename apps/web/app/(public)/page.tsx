@@ -119,6 +119,13 @@ export default function HomePage() {
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
+                  href="/mosque/register"
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#102F60] font-extrabold text-sm inline-flex items-center gap-2 shadow-md transition"
+                >
+                  <Building2 className="w-4 h-4" />
+                  Daftarkan Masjidmu Sekarang
+                </Link>
+                <Link
                   href="/cara-kerja"
                   className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/20 text-white font-semibold text-sm inline-flex items-center gap-2 transition"
                 >

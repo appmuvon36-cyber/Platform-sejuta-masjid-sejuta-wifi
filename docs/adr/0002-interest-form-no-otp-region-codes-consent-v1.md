@@ -14,7 +14,7 @@ data wilayah dan teks consent sebagai keputusan terbuka (MASTER_PRD §19).
 Pemilik produk memutuskan:
 
 1. OTP WhatsApp tidak dipakai. Nomor telepon tidak divalidasi selain berisi angka saja.
-2. Titik lokasi rumah dari Google Maps wajib ada di form minat.
+2. Titik lokasi rumah dari peta wajib ada di form minat (sejak ADR 0007 peta OpenStreetMap, bukan Google Maps).
 3. Kode wilayah diambil dari sumber resmi di internet dan divalidasi oleh platform.
 4. Belum ada teks consent dari legal; tim platform diminta menyusunnya langsung.
 
