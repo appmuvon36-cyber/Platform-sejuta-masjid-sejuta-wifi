@@ -2,13 +2,13 @@
 
 export function CampaignProgress({
   validCount,
-  target = 25,
+  target,
   rawCount,
   showClarification = true,
   compact = false,
 }: {
   validCount: number;
-  target?: number;
+  target: number;
   rawCount?: number;
   showClarification?: boolean;
   compact?: boolean;

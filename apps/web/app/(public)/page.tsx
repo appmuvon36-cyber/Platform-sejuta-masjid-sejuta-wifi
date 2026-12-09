@@ -271,7 +271,7 @@ export default function HomePage() {
           <div className="flex items-start gap-3">
             <ShieldCheck className="w-5 h-5 text-[#1769C2] shrink-0 mt-0.5" />
             <div className="text-xs sm:text-sm text-[#172033] dark:text-slate-200">
-              <strong>Prinsip Transparansi Program:</strong> Platform web ini bukan penghimpun donasi dan tidak memproses transaksi pembayaran. Warga mengisi formulir minat untuk berlangganan WiFi rumah berbayar sesuai paket pilihan guna mendukung masjidnya menerima Free WiFi; selanjutnya Super Admin akan menghubungi pendaftar untuk pemasangan di luar platform.
+              <strong>Prinsip Transparansi Program:</strong> Platform web ini bukan penghimpun donasi dan tidak memproses transaksi pembayaran. Warga mengisi formulir minat untuk berlangganan WiFi rumah berbayar sesuai paket pilihan guna mendukung masjidnya menerima Free WiFi; selanjutnya Team Official Sejuta Masjid Sejuta Wifi akan menghubungi pendaftar untuk pemasangan di luar platform.
             </div>
           </div>
           <Link href="/program" className="text-xs font-bold text-[#102F60] dark:text-[#56B8E8] whitespace-nowrap hover:underline">

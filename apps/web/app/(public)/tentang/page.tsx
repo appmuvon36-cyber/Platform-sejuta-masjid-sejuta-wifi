@@ -138,7 +138,7 @@ export default function TentangKamiPage() {
                   <strong>Visi:</strong> Mewujudkan masjid sebagai pusat ibadah sekaligus pusat literasi digital umat yang terhubung di seluruh Indonesia.
                 </p>
                 <p>
-                  <strong>Misi:</strong> Menghubungkan 25+ rumah tangga sekitar masjid dengan penyelenggara ISP resmi sehingga tercipta kelayakan jaringan yang membuka akses Free WiFi 12 bulan untuk masjid.
+                  <strong>Misi:</strong> Menghubungkan 20+ rumah tangga sekitar masjid dengan penyelenggara ISP resmi sehingga tercipta kelayakan jaringan yang membuka akses Free WiFi 12 bulan untuk masjid.
                 </p>
               </div>
             )}

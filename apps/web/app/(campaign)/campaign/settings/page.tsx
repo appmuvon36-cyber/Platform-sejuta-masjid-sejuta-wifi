@@ -159,7 +159,7 @@ export default function CampaignSettingsPage() {
               </button>
             </div>
             <p className="text-xs text-[#5B6474] dark:text-slate-300 leading-relaxed">
-              <strong>Sejuta Masjid, Sejuta WiFi — Campaign Management (v1.0.0)</strong>. Modul pengelola kampanye terpadu untuk verifikasi target 25 rumah tangga, koordinasi ISP, dan pelaporan transparan non-donasi.
+              <strong>Sejuta Masjid, Sejuta WiFi — Campaign Management (v1.0.0)</strong>. Modul pengelola kampanye terpadu untuk verifikasi target 20 rumah tangga, koordinasi ISP, dan pelaporan transparan non-donasi.
             </p>
           </div>
         </div>

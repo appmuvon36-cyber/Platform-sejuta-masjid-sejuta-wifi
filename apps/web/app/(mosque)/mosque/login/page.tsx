@@ -9,7 +9,7 @@ export default function MosqueLoginPage() {
       <PortalLoginForm
         portal="mosque"
         title="Masuk ke Mosque Management"
-        subtitle="Kelola data masjid, kampanye target 25 rumah tangga, dan status layanan WiFi Anda."
+        subtitle="Kelola data masjid, kampanye target 20 rumah tangga, dan status layanan WiFi Anda."
         registerLink={{ href: "/mosque/register", label: "Daftar Pengurus Masjid Baru" }}
       />
     </Suspense>

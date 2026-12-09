@@ -5,18 +5,24 @@ import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/Api
 import { POST_KIND_LABELS, postHref } from '@/lib/api/contentLabels';
 import { formatDate } from '@/lib/api/labels';
 import { useResource } from '@/lib/api/useResource';
-import { listPosts } from '@sejuta/api-client';
+import { PROGRAM_ARTICLES } from '@/lib/content/programArticles';
+import { listPosts, type PostSummary } from '@sejuta/api-client';
 import Link from 'next/link';
 
-/** The newest published news and articles, for the home page. */
+/** The newest published news and articles, with the program article library, for the home page. */
 export function LatestPosts({ limit = 3 }: { limit?: number }) {
   const posts = useResource((signal) => listPosts({ limit }, signal), [limit]);
-  if (posts.error) return <ApiErrorPanel error={posts.error} onRetry={posts.reload} />;
-  if (!posts.data) return <LoadingPanel label="Memuat tulisan terbaru..." />;
-  if (posts.data.items.length === 0) return <EmptyPanel title="Belum ada berita atau artikel yang diterbitkan." />;
+  if (!posts.data && !posts.error) return <LoadingPanel label="Memuat tulisan terbaru..." />;
+  const fromApi = posts.data?.items ?? [];
+  const apiSlugs = new Set(fromApi.map((p) => p.slug));
+  const items: PostSummary[] = [...fromApi, ...PROGRAM_ARTICLES.filter((p) => !apiSlugs.has(p.slug))]
+    .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))
+    .slice(0, limit);
+  if (items.length === 0) return <EmptyPanel title="Belum ada berita atau artikel yang diterbitkan." />;
   return (
     <div className="space-y-3">
-      {posts.data.items.map((post) => (
+      {posts.error ? <ApiErrorPanel error={posts.error} onRetry={posts.reload} /> : null}
+      {items.map((post) => (
         <Link
           key={post.slug}
           href={postHref(post.kind, post.slug)}

@@ -179,7 +179,7 @@ export const SEED_NATIONAL_PROGRAMS: PlatformNationalProgram[] = [
 ];
 
 export const SEED_PLATFORM_CONFIG: PlatformSystemConfig = {
-  defaultInterestTarget: 25,
+  defaultInterestTarget: 20,
   freeWifiMonths: 12,
   requireMfaForAdminAndFinance: true,
   autoAssignEligibleIsp: false,

@@ -98,7 +98,7 @@ async def test_public_catalogue_exposes_only_public_records(
     assert item["area"]["city_name"] == "KOTA BANDUNG"
     assert item["featured_campaign"]["accepting_interest"] is True
     assert item["featured_campaign"]["progress"] == {
-        "target_interest_count": 25,
+        "target_interest_count": 20,
         "valid_interest_count": 0,
         "percent": 0,
     }
@@ -297,14 +297,14 @@ async def test_mosque_registration_profile_board_and_campaign_request(
         headers=_csrf(api),
         json={
             "title": "Internet Rumah Sarijadi",
-            "summary": "Kumpulkan 25 minat warga sekitar masjid.",
+            "summary": "Kumpulkan 20 minat warga sekitar masjid.",
             "eligibility_areas": [{"province_code": "32", "city_code": "32.73"}],
         },
     )
     assert campaign.status_code == 201, campaign.text
     detail = campaign.json()["data"]
     assert detail["status"] == "draft"
-    assert detail["target_interest_count"] == 25
+    assert detail["target_interest_count"] == 20
     assert detail["eligibility_areas"][0]["city_name"] == "KOTA BANDUNG"
 
     early = await api.post(f"/api/v1/campaigns/{detail['id']}/submit-review", headers=_csrf(api))

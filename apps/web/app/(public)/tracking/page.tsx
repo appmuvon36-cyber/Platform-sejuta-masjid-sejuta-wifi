@@ -167,7 +167,7 @@ export default function TrackingPage() {
             <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3 flex items-start gap-2.5 text-xs text-amber-950 dark:text-amber-200">
               <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
               <span>
-                Untuk mengubah data atau menarik minat Anda, hubungi tim Super Admin melalui halaman{' '}
+                Untuk mengubah data atau menarik minat Anda, hubungi Team Official Sejuta Masjid Sejuta Wifi melalui halaman{' '}
                 <Link href="/hubungi" className="font-bold underline">
                   Hubungi Kami
                 </Link>{' '}

@@ -14,7 +14,7 @@ export default function GeoRecommendationsPage() {
   const items = [
     {
       title: 'Program WiFi Masjid',
-      desc: '42 masjid prioritas, target 25 RT/masjid',
+      desc: '42 masjid prioritas, target 20 RT/masjid',
       icon: Wifi,
     },
     {

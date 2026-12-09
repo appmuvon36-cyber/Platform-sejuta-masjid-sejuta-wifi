@@ -65,13 +65,15 @@ Yang **boleh**:
   memakai data pribadi asli.
 - **Data referensi/tata kelola yang ditetapkan dokumen baseline** — misalnya
   katalog role & permission (RBAC §2–§4), kebijakan field ISP (RBAC §6), target
-  default 25 minat dan durasi 12 bulan (PRD §1/§8). Data ini dimasukkan lewat
+  default 20 minat (keputusan pemilik 2026-12-09, ADR 0005) dan durasi 12 bulan (PRD §1/§8). Data ini dimasukkan lewat
   migrasi bermerek jelas sebagai konfigurasi, dirujuk ke pasal dokumennya, dan
   bisa diubah hanya lewat jalur konfigurasi yang diaudit. Ini **bukan** seed/mock.
 - Data wilayah administratif resmi yang diimpor dari sumber resmi dengan atribusi
   dan skrip impor yang dapat diulang.
 - Konten editorial (FAQ, artikel) yang dikelola lewat CMS/tabel database, bukan
-  hardcode di halaman.
+  hardcode di halaman. Satu pengecualian yang diputuskan pemilik produk (ADR 0005):
+  pustaka artikel program di `apps/web/lib/content/programArticles.ts`, ditampilkan
+  bersama artikel dari database. Artikel baru tetap lewat Admin > Konten.
 
 Saat menyambungkan sebuah layar ke API nyata, **hapus** seed, state lokal, dan
 kode mock yang digantikannya dalam PR yang sama. Inventaris mock yang harus
@@ -213,7 +215,7 @@ environment, test yang dijalankan beserta hasilnya, celah dan risiko.
 Lokasi di `apps/web`. Hapus bagian yang relevan setiap kali portal disambungkan ke
 API nyata; perbarui daftar ini di PR yang sama.
 
-- `lib/data/seed.ts`, `lib/data/portalsSeed.ts`, `lib/data/articles.ts`.
+- `lib/data/seed.ts`, `lib/data/portalsSeed.ts`.
 - `lib/store/AppContext.tsx` (state global in-memory dan semua login palsu).
 - Kode referensi `Math.random()` (SMW-, TKT-, #TK-).
 - Angka grafik karangan: `mosque/reports`, `isp/reports`, `finance/reports`,

@@ -5,13 +5,18 @@ import { ApiErrorPanel, EmptyPanel, LoadMoreButton, LoadingPanel } from '@/compo
 import { POST_CATEGORY_LABELS } from '@/lib/api/contentLabels';
 import { useDebounced } from '@/lib/api/useDebounced';
 import { usePagedList } from '@/lib/api/usePagedList';
+import { filterProgramArticles } from '@/lib/content/programArticles';
 import { listPosts, type PostCategory, type PostKind, type PostSummary } from '@sejuta/api-client';
 import { Search, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 
 const CATEGORIES = Object.keys(POST_CATEGORY_LABELS) as PostCategory[];
 
-/** Published posts of one kind with category filter, search and paging. */
+/**
+ * Published posts of one kind with category filter, search and paging. The
+ * article listing also shows the program article library after the last page
+ * of database articles; a database post with the same slug replaces it.
+ */
 export function PostListing({
   kind,
   badge,
@@ -34,6 +39,12 @@ export function PostListing({
     (cursor, signal) => listPosts({ kind, category: category ?? undefined, q: query, cursor }, signal),
     [kind, category, query, version],
   );
+  const apiSlugs = new Set(list.items.map((p) => p.slug));
+  const library =
+    kind === 'article' && !list.hasMore
+      ? filterProgramArticles({ category, q: query }).filter((p) => !apiSlugs.has(p.slug))
+      : [];
+  const posts: PostSummary[] = [...list.items, ...library];
 
   return (
     <div className="space-y-6">
@@ -78,20 +89,20 @@ export function PostListing({
         </div>
       </section>
 
-      {list.error && list.items.length === 0 ? (
+      {posts.length === 0 && list.error ? (
         <ApiErrorPanel error={list.error} onRetry={() => setVersion((v) => v + 1)} />
-      ) : list.loading && list.items.length === 0 ? (
+      ) : posts.length === 0 && list.loading ? (
         <LoadingPanel label="Memuat tulisan..." />
-      ) : list.items.length === 0 ? (
+      ) : posts.length === 0 ? (
         <EmptyPanel title={query || category ? 'Tidak ada tulisan yang cocok.' : 'Belum ada tulisan yang diterbitkan.'} />
       ) : (
         <>
           <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {list.items.map((post) => (
+            {posts.map((post) => (
               <PostCard key={post.slug} post={post} />
             ))}
           </section>
-          {list.error ? <ApiErrorPanel error={list.error} /> : null}
+          {list.error ? <ApiErrorPanel error={list.error} onRetry={() => setVersion((v) => v + 1)} /> : null}
           {list.hasMore && <LoadMoreButton onClick={list.loadMore} loading={list.loading} />}
         </>
       )}

@@ -68,7 +68,7 @@ The exact workspace tooling may be selected by the engineering team, but domain 
 | 01 | Database foundation and identity | Core schemas, Auth integration, organizations and memberships | Migration + auth + tenant isolation tests pass |
 | 02 | Authorization and audit foundation | Permission registry, policy service, audit trail, step-up hooks | Cross-tenant and deny-by-default tests pass |
 | 03 | Public platform and mosque directory | Public pages, region/mosque data, public API | Public-safe data and accessibility tests pass |
-| 04 | Campaign engine | Campaign lifecycle, review, publishing, target calculation | State machine and 25-interest target tests pass |
+| 04 | Campaign engine | Campaign lifecycle, review, publishing, target calculation | State machine and 20-interest target tests pass |
 | 05 | Household interest and privacy | Form, consent, verification, privacy request lifecycle | PII projection, consent and abuse tests pass |
 | 06 | ISP registry and partner onboarding | Application, review, partner org and service areas | Unapproved ISP has no operational access |
 | 07 | Provider allocation and job execution | Selection, assignment, ISP job portal and evidence | Assigned-only access tests pass |
@@ -172,7 +172,7 @@ Phases may overlap only where dependencies are satisfied and the change does not
 
 **Work**
 - Campaign create/request, review, approval, publish, pause and close.
-- Configurable target with baseline default 25 valid household interests.
+- Configurable target with baseline default 20 valid household interests.
 - Campaign progress aggregates and event history.
 - Campaign eligibility, region and mosque validation.
 - Explicit state machine and transition audit.
@@ -414,7 +414,7 @@ Keep business rules in domain/service layers, not in route handlers. Route handl
 
 1. Public visitor submits valid household interest and receives a safe reference.
 2. Invalid/duplicate/rate-limited submissions are handled without inflating campaign progress.
-3. Campaign reaches 25 valid interests and enters target-reached state only.
+3. Campaign reaches 20 valid interests and enters target-reached state only.
 4. Platform reviews eligible ISP partners and records provider selection.
 5. Platform assigns a job; only that ISP can access its limited job projection.
 6. ISP submits installation and activation evidence.

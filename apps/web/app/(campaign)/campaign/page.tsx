@@ -37,7 +37,7 @@ export default function CampaignSplashPage() {
           </h1>
           <p className="text-base font-bold text-emerald-200">Campaign Management</p>
           <p className="text-xs text-white/80 max-w-xs mx-auto leading-relaxed">
-            Kelola kampanye target 25 minat rumah tangga, verifikasi pendaftar, koordinasi ISP, dan pelaporan wilayah.
+            Kelola kampanye target 20 minat rumah tangga, verifikasi pendaftar, koordinasi ISP, dan pelaporan wilayah.
           </p>
         </div>
 
@@ -60,7 +60,7 @@ export default function CampaignSplashPage() {
           <div className="grid grid-cols-2 gap-2 text-[11px] text-white/85 pt-1">
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-              Target 25 RT / Masjid
+              Target 20 RT / Masjid
             </span>
             <span className="inline-flex items-center gap-1">
               <Wifi className="w-3.5 h-3.5 text-[#56B8E8] shrink-0" />

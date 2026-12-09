@@ -6,18 +6,24 @@ import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/Api
 import { POST_CATEGORY_LABELS, postHref } from '@/lib/api/contentLabels';
 import { formatDate } from '@/lib/api/labels';
 import { useResource } from '@/lib/api/useResource';
+import { filterProgramArticles, findProgramArticle } from '@/lib/content/programArticles';
 import { useApp } from '@/lib/store/AppContext';
 import { ApiError, getPost, listPosts, type PostKind } from '@sejuta/api-client';
 import { ArrowLeft, ArrowRight, Calendar, Check, Clock, Share2, User } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
-/** One published post with share action, call to action and related posts. */
+/**
+ * One published post with share action, call to action and related posts. A
+ * slug the database does not serve falls back to the program article library.
+ */
 export function PostDetailView({ slug, kind }: { slug: string; kind: PostKind }) {
   const { showToast } = useApp();
   const [copied, setCopied] = useState(false);
   const post = useResource((signal) => getPost(slug, signal), [slug]);
-  const category = post.data?.category;
+  const libraryItem = kind === 'article' && post.error ? findProgramArticle(slug) : undefined;
+  const item = post.data ?? libraryItem;
+  const category = item?.category;
   const related = useResource(
     (signal) => listPosts({ kind, category, limit: 4 }, signal),
     [kind, category],
@@ -37,7 +43,7 @@ export function PostDetailView({ slug, kind }: { slug: string; kind: PostKind })
     }
   };
 
-  if (post.error) {
+  if (post.error && !libraryItem) {
     const missing = post.error instanceof ApiError && post.error.status === 404;
     return missing ? (
       <EmptyPanel title="Tulisan tidak ditemukan atau belum diterbitkan.">
@@ -49,10 +55,13 @@ export function PostDetailView({ slug, kind }: { slug: string; kind: PostKind })
       <ApiErrorPanel error={post.error} onRetry={post.reload} />
     );
   }
-  if (!post.data) return <LoadingPanel label="Memuat tulisan..." />;
+  if (!item) return <LoadingPanel label="Memuat tulisan..." />;
 
-  const item = post.data;
-  const others = (related.data?.items ?? []).filter((p) => p.slug !== item.slug).slice(0, 3);
+  const relatedItems = related.data?.items ?? [];
+  const relatedSlugs = new Set(relatedItems.map((p) => p.slug));
+  const libraryRelated =
+    kind === 'article' ? filterProgramArticles({ category: item.category }).filter((p) => !relatedSlugs.has(p.slug)) : [];
+  const others = [...relatedItems, ...libraryRelated].filter((p) => p.slug !== item.slug).slice(0, 3);
 
   return (
     <article className="max-w-3xl mx-auto space-y-6">

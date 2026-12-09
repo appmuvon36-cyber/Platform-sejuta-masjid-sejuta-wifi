@@ -4,6 +4,7 @@ import { useNotifications } from '@/lib/notifications/NotificationsContext';
 import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { PWAInstallButton } from '@sejuta/ui/PWAInstallButton';
+import { usePWAInstall } from '@sejuta/ui/usePWAInstall';
 import {
   ArrowLeft,
   Bell,
@@ -12,12 +13,9 @@ import {
   Compass,
   FileCheck2,
   Handshake,
-  Headphones,
   HelpCircle,
   Home,
   Info,
-  Map as MapIcon,
-  Megaphone,
   Menu,
   Moon,
   Newspaper,
@@ -25,15 +23,13 @@ import {
   Search,
   Send,
   Settings,
-  ShieldCheck,
   Sun,
   User,
-  Wallet,
   Wifi,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
 export function PublicShell({
@@ -48,6 +44,8 @@ export function PublicShell({
   backHref?: string;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const pwa = usePWAInstall();
   const { theme, toggleTheme } = useApp();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -174,14 +172,17 @@ export function PublicShell({
             <Link href="/faq" className="hover:underline">FAQ</Link>
             <Link href="/tentang" className="hover:underline">Tentang Kami</Link>
             <Link href="/hubungi" className="hover:underline">Hubungi Kami</Link>
-            <Link href="/campaign/dashboard" className="hover:underline text-[#1769C2] dark:text-[#56B8E8]">Portal Campaign</Link>
             <Link href="/partner/dashboard" className="hover:underline text-[#102F60] dark:text-slate-200">Portal ISP</Link>
             <Link href="/sponsor/dashboard" className="hover:underline text-[#15803D] dark:text-emerald-400">Sponsor &amp; CSR</Link>
-            <Link href="/geo/dashboard" className="hover:underline text-[#1769C2] dark:text-[#56B8E8]">Geo &amp; Network</Link>
-            <Link href="/finance/dashboard" className="hover:underline text-[#15803D] dark:text-emerald-400">Finance</Link>
-            <Link href="/support/dashboard" className="hover:underline text-[#102F60] dark:text-slate-200">Support</Link>
-            <Link href="/admin/dashboard" className="hover:underline text-[#102F60] dark:text-slate-200">Super Admin</Link>
-            <Link href="/install" className="hover:underline text-[#15803D] dark:text-emerald-400">Pasang PWA</Link>
+            {!pwa.isInstalled && (
+              <button
+                type="button"
+                onClick={() => (pwa.canPromptInstall ? void pwa.promptInstall() : router.push('/install'))}
+                className="font-semibold hover:underline text-[#15803D] dark:text-emerald-400"
+              >
+                Pasang PWA
+              </button>
+            )}
           </div>
         </div>
       </footer>
@@ -273,7 +274,7 @@ export function PublicShell({
 
               <div className="space-y-2 pt-2 border-t border-[#E2E8F0] dark:border-[#1E3A5F]">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B6474] dark:text-slate-400 px-1">
-                  Portal Mitra & Pengelola
+                  Portal Mitra
                 </p>
                 <Link
                   href="/mosque/dashboard"
@@ -282,14 +283,6 @@ export function PublicShell({
                 >
                   <Building2 className="w-4 h-4" />
                   Portal Pengelolaan Masjid
-                </Link>
-                <Link
-                  href="/campaign/dashboard"
-                  onClick={() => setDrawerOpen(false)}
-                  className="flex items-center justify-center gap-2 w-full min-h-[44px] rounded-xl bg-[#15803D] text-white text-xs font-bold"
-                >
-                  <Megaphone className="w-4 h-4" />
-                  Portal Campaign Management
                 </Link>
                 <Link
                   href="/partner/dashboard"
@@ -307,38 +300,6 @@ export function PublicShell({
                   >
                     <Handshake className="w-4 h-4 text-[#15803D]" />
                     Sponsorship &amp; CSR
-                  </Link>
-                  <Link
-                    href="/geo/dashboard"
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold text-[#102F60] dark:text-white hover:border-[#1769C2]"
-                  >
-                    <MapIcon className="w-4 h-4 text-[#1769C2]" />
-                    Geographic &amp; Network
-                  </Link>
-                  <Link
-                    href="/finance/dashboard"
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold text-[#102F60] dark:text-white hover:border-[#15803D]"
-                  >
-                    <Wallet className="w-4 h-4 text-[#15803D]" />
-                    Finance Management
-                  </Link>
-                  <Link
-                    href="/support/dashboard"
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold text-[#102F60] dark:text-white hover:border-[#1769C2]"
-                  >
-                    <Headphones className="w-4 h-4 text-[#1769C2]" />
-                    Notification &amp; Support
-                  </Link>
-                  <Link
-                    href="/admin/dashboard"
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl border border-[#102F60]/30 dark:border-[#56B8E8]/40 bg-[#F5F7FA] dark:bg-[#142646] text-xs font-extrabold text-[#102F60] dark:text-white hover:border-[#15803D]"
-                  >
-                    <ShieldCheck className="w-4 h-4 text-[#102F60] dark:text-[#56B8E8]" />
-                    Super Admin Control Plane
                   </Link>
                 </div>
               </div>

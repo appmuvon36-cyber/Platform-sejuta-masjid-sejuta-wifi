@@ -25,7 +25,7 @@
 
   Business model                      Hybrid
 
-  Campaign target                     25 valid household interest forms
+  Campaign target                     20 valid household interest forms
                                       per mosque campaign
 
   Mosque benefit                      Free WiFi for 12 months after
@@ -150,7 +150,7 @@ aktivitasnya.
 -   Public mosque/campaign discovery.
 -   Mosque registration, verification dan portal.
 -   Household interest registration dan portal.
--   Campaign management engine dengan target default 25.
+-   Campaign management engine dengan target default 20.
 -   Consent and privacy management.
 -   ISP registration, due diligence dan partner registry.
 -   ISP coverage, package dan capacity records.
@@ -235,13 +235,13 @@ Jumlah formulir minat adalah indikator funnel, bukan north-star outcome.
 
   Metric                                          Initial hypothesis
   ---------------------------------------- -------------------------
-  Valid interest target                              25 per campaign
+  Valid interest target                              20 per campaign
   Interest-to-activation conversion          40% planning assumption
   Initial pilot                                           10 mosques
   Initial interest volume                                  250 forms
   Initial activated household hypothesis                         100
   Mosque service period                                    12 months
-  Campaign target attainment                   25 valid unique forms
+  Campaign target attainment                   20 valid unique forms
 
 All conversion, CAC, commission and cost assumptions must be validated
 using real ISP offers and pilot evidence. Do not present assumptions as
@@ -482,12 +482,12 @@ short-lived signed URLs.
 
 ### 6.3 Campaign Management Engine
 
-**Goal:** manage the 25-interest campaign lifecycle centrally.
+**Goal:** manage the 20-interest campaign lifecycle centrally.
 
   -----------------------------------------------------------------------------
   ID                      Requirement                   Priority
   ----------------------- ----------------------------- -----------------------
-  CMP-001                 Default campaign target is 25 P0
+  CMP-001                 Default campaign target is 20 P0
                           valid unique household        
                           interest forms                
 
@@ -532,7 +532,7 @@ Campaign statuses:
 Alternative states: `CHANGES_REQUIRED`, `PAUSED`, `CANCELLED`,
 `REJECTED`, `NEEDS_REALLOCATION`.
 
-Business rules: - Target 25 counts valid unique household interest
+Business rules: - Target 20 counts valid unique household interest
 records, not raw form submissions. - The platform may display a raw
 submitted count separately only if clearly labeled and not confused with
 valid progress. - Reaching target does not guarantee service. - Campaign
@@ -1039,7 +1039,7 @@ groups where reports could identify individuals.
 ### 7.2 Campaign publication
 
 1.  Admin creates campaign for verified mosque.
-2.  Sets target (default 25), deadline, copy and approved media.
+2.  Sets target (default 20), deadline, copy and approved media.
 3.  Confirms funding/ISP feasibility disclosure wording.
 4.  Reviews privacy and campaign terms.
 5.  Approves and publishes.
@@ -1059,7 +1059,7 @@ groups where reports could identify individuals.
 
 ### 7.4 Target reached and ISP allocation
 
-1.  Server detects 25 valid unique forms.
+1.  Server detects 20 valid unique forms.
 2.  Campaign transitions to `TARGET_REACHED`.
 3.  Admin reviews region, leads and coverage readiness.
 4.  Platform identifies eligible approved ISP partners.
@@ -1122,7 +1122,7 @@ subscription.
   -----------------------------------------------------------------------
   ID                                  Rule
   ----------------------------------- -----------------------------------
-  BR-001                              Default target is 25 valid unique
+  BR-001                              Default target is 20 valid unique
                                       household interest forms per
                                       campaign
 
@@ -1613,8 +1613,8 @@ established.
 ### 16.1 Campaign
 
 -   Campaign cannot be published for unverified mosque.
--   Default target is 25.
--   25 concurrent valid submissions do not overcount.
+-   Default target is 20.
+-   20 concurrent valid submissions do not overcount.
 -   Duplicate household does not increment counter.
 -   Withdrawn/invalid records do not count.
 -   Target reached event fires exactly once.

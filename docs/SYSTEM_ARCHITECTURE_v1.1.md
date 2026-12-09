@@ -52,7 +52,7 @@ perubahan model bisnis melalui revisi governance.
 
 ### 2.2 Invariants bisnis
 
-1.  Target default kampanye adalah 25 formulir minat valid.
+1.  Target default kampanye adalah 20 formulir minat valid.
 2.  Formulir minat bukan kontrak pelanggan dan tidak mewajibkan
     pembelian.
 3.  `TARGET_REACHED` bukan `CUSTOMER_ACTIVATED`.
@@ -409,7 +409,7 @@ stateDiagram-v2
   RenewalReview --> Expired
 ```
 
-A campaign may display 25/25 while still being under ISP validation. UI
+A campaign may display 20/20 while still being under ISP validation. UI
 must clearly distinguish interest target from actual service delivery.
 
 ### 7.2 Interest submission workflow
@@ -777,7 +777,7 @@ expected pilot concurrency before national expansion.
 
 1.  Mosque submits application and is approved.
 2.  Admin creates and publishes campaign.
-3.  25 unique valid household interests are submitted.
+3.  20 unique valid household interests are submitted.
 4.  Campaign reaches target without false counter increments.
 5.  Admin assigns approved ISP.
 6.  ISP can see only assigned records and required fields.

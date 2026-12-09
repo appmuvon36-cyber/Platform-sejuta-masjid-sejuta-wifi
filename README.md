@@ -1,7 +1,7 @@
 # Sejuta Masjid, Sejuta WiFi
 
 Platform PWA ekosistem internet komunitas berbasis masjid: kampanye minat warga
-(target 25 minat valid per masjid), registri dan penugasan ISP terbatas, aktivasi
+(target 20 minat valid per masjid), registri dan penugasan ISP terbatas, aktivasi
 WiFi gratis masjid 12 bulan setelah verifikasi, sponsor, iklan, dan keuangan.
 
 > Status: **Fase 00 (fondasi repositori)**. Frontend masih memakai data seed dan

@@ -12,18 +12,18 @@ export default function CaraKerjaPage() {
       icon: Users,
     },
     {
-      num: '2. Target Tercapai (25 Minat Valid)',
-      desc: 'Setiap masjid mengumpulkan minimal 25 formulir minat rumah tangga yang unik dan tervalidasi. Data duplikat atau yang ditarik tidak dihitung.',
+      num: '2. Target Tercapai (20 Minat Valid)',
+      desc: 'Setiap masjid mengumpulkan minimal 20 formulir minat rumah tangga yang unik dan tervalidasi. Data duplikat atau yang ditarik tidak dihitung.',
       icon: CheckCircle2,
     },
     {
-      num: '3. Dihubungi Super Admin & Pemasangan Berbayar',
-      desc: 'Tim Super Admin dan mitra menghubungi setiap warga pendaftar untuk memproses pemasangan WiFi rumah berbayar sesuai paket langganan yang dipilih di luar platform.',
+      num: '3. Dihubungi Team Official Sejuta Masjid Sejuta Wifi & Pemasangan Berbayar',
+      desc: 'Team Official Sejuta Masjid Sejuta Wifi menghubungi setiap warga pendaftar untuk memproses pemasangan WiFi rumah berbayar sesuai paket langganan yang dipilih di luar platform.',
       icon: ShieldCheck,
     },
     {
       num: '4. Aktivasi Free WiFi Masjid 12 Bulan',
-      desc: 'Melalui gotong royong 25 rumah tangga yang berlangganan internet rumah berbayar, masjid setempat memperoleh fasilitas Free WiFi selama 12 bulan setelah instalasi dan verifikasi aktivasi selesai.',
+      desc: 'Melalui gotong royong 20 rumah tangga yang berlangganan internet rumah berbayar, masjid setempat memperoleh fasilitas Free WiFi selama 12 bulan setelah instalasi dan verifikasi aktivasi selesai.',
       icon: Wifi,
     },
   ];

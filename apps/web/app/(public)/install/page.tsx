@@ -32,7 +32,7 @@ export default function InstallPwaPage() {
             {[
               'Akses cepat ke Direktori Masjid & Tracking Status',
               'Ringan, hemat kuota, dan mendukung mode gelap',
-              'Dukung kampanye 25 rumah tangga masjid sekitar Anda',
+              'Dukung kampanye 20 rumah tangga masjid sekitar Anda',
             ].map((item) => (
               <div key={item} className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />

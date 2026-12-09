@@ -48,7 +48,7 @@ export default function AdminSettingsPage() {
     }
     updatePlatformConfig(
       {
-        defaultInterestTarget: Number(target) || 25,
+        defaultInterestTarget: Number(target) || 20,
         freeWifiMonths: Number(months) || 12,
         requireMfaForAdminAndFinance: requireMfa,
         autoAssignEligibleIsp: autoAssign,
@@ -188,7 +188,7 @@ export default function AdminSettingsPage() {
               onChange={(e) => setRequireMfa(e.target.checked)}
               className="accent-[#15803D]"
             />
-            <span>Wajibkan MFA untuk Super Admin &amp; Tim Finance</span>
+            <span>Wajibkan MFA untuk Team Official Sejuta Masjid Sejuta Wifi &amp; Tim Finance</span>
           </label>
 
           <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A]">
@@ -246,7 +246,7 @@ export default function AdminSettingsPage() {
 
       <ConfirmDialog
         open={logoutOpen}
-        title="Keluar dari Super Admin Control Plane?"
+        title="Keluar dari Portal Team Official Sejuta Masjid Sejuta Wifi?"
         description="Anda akan diarahkan ke halaman masuk Control Plane."
         confirmLabel="Ya, Keluar"
         destructive

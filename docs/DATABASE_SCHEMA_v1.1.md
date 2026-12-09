@@ -260,7 +260,7 @@ metadata. Do not hardcode changing administrative data into frontend.
 
   description             text                    nullable
 
-  target_interest_count   integer                 default 25, check \> 0
+  target_interest_count   integer                 default 20, check \> 0
 
   status                  text                    draft, under_review,
                                                   changes_required,

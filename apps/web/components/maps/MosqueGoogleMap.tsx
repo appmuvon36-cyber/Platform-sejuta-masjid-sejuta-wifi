@@ -320,7 +320,7 @@ export function MosqueGoogleMap({
                           isSelected ? 'text-emerald-300' : 'text-[#15803D] dark:text-emerald-400'
                         }`}
                       >
-                        {camp?.validInterestsCount ?? 0}/{camp?.targetValidInterests ?? 25} minat
+                        {camp?.validInterestsCount ?? 0}/{camp?.targetValidInterests ?? 20} minat
                       </p>
                     </div>
                   </button>

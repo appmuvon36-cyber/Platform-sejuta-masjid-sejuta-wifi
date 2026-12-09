@@ -84,7 +84,7 @@ export interface Campaign {
   description?: string;
   bannerUrl?: string;
   materials?: string[];
-  targetValidInterests: number; // Default program: 25
+  targetValidInterests: number; // Default program: 20
   validInterestsCount: number;
   rawSubmissionsCount: number;
   status: CampaignStatus;

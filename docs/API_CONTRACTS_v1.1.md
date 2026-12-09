@@ -20,7 +20,7 @@ This document defines the first implementation contract for the FastAPI platform
 3. Supabase PostgreSQL is the system of record. FastAPI owns business validation, authorization, state transitions, and audit events.
 4. ISP users can access only explicitly assigned work orders and the minimum fields required to execute those jobs. No global household search, campaign control, cross-ISP visibility, self-assignment, or bulk customer export.
 5. Household interest submission is not a donation, purchase, ISP subscription, or guaranteed installation.
-6. A mosque campaign target is 25 valid household interest submissions unless an authorized platform configuration changes it. Reaching the target does not itself activate free WiFi.
+6. A mosque campaign target is 20 valid household interest submissions unless an authorized platform configuration changes it. Reaching the target does not itself activate free WiFi.
 7. The 12-month free WiFi period begins only at verified service activation after provider selection, agreement/funding, installation, and activation verification.
 8. Every privileged mutation is authorized server-side and recorded in an immutable audit trail.
 9. Sensitive actions require step-up authentication and, where configured, dual approval.

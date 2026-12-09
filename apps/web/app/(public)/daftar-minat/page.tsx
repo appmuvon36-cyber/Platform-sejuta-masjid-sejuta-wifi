@@ -17,7 +17,8 @@ import {
   submitHouseholdInterest,
   type InterestSubmission,
 } from '@sejuta/api-client';
-import { AlertCircle, Info, ShieldCheck } from 'lucide-react';
+import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
+import { AlertCircle, CheckCircle2, Info, ShieldCheck } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 
@@ -26,6 +27,15 @@ const INPUT_CLASS =
 const SELECT_CLASS =
   'w-full max-w-full min-w-0 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3 text-xs font-semibold';
 const LABEL_CLASS = 'block text-xs font-bold text-[#102F60] dark:text-white mb-1.5';
+
+/** The commitment a household accepts by sending the form (owner wording, 2026-12-09). */
+const SUBMIT_AGREEMENT =
+  'Dengan mengisi formulir ini, Anda bersedia dihubungi oleh Team Official Sejuta Masjid Sejuta Wifi dan bersedia diproses pemasangan WiFi berbayar di rumah Anda sesuai PAKET BERBAYAR yang dipilih, untuk mendukung masjid mendapatkan Free WiFi.';
+const SUBMIT_AGREEMENT_POINTS = [
+  'Tidak ada transaksi pembayaran di platform ini. Pilihan paket, biaya, dan pemasangan diproses bersama Team Official di luar platform.',
+  'Data Anda hanya dikelola Team Official Sejuta Masjid Sejuta Wifi dan tidak diteruskan langsung ke ISP maupun vendor.',
+  'Setiap rumah yang terpasang membantu masjid pilihan Anda mencapai target 20 rumah untuk Free WiFi.',
+];
 
 function DaftarMinatFormContent() {
   const router = useRouter();
@@ -46,6 +56,7 @@ function DaftarMinatFormContent() {
   const [termsAcknowledged, setTermsAcknowledged] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const notice = useResource((signal) => getCurrentPrivacyNotice(signal), []);
   const campaigns = useResource(
@@ -84,7 +95,8 @@ function DaftarMinatFormContent() {
   const campaignOptions = campaigns.data?.items ?? [];
   const selectedInList = campaignOptions.some((c) => c.id === campaign.data?.id);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  /** Check the form, then ask the household to accept the agreement before sending. */
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     if (!campaign.data) {
@@ -112,7 +124,11 @@ function DaftarMinatFormContent() {
       setErrorMsg('Anda wajib menyetujui semua persetujuan bertanda (Wajib).');
       return;
     }
+    setConfirmOpen(true);
+  };
 
+  const sendInterest = async () => {
+    if (!campaign.data || !notice.data || !homeLocation) return;
     setSubmitting(true);
     try {
       const receipt = await submitHouseholdInterest(campaign.data.id, {
@@ -146,6 +162,7 @@ function DaftarMinatFormContent() {
       if (error instanceof ApiError && error.code === 'NOTICE_VERSION_INVALID') notice.reload();
       setErrorMsg(apiErrorMessage(error));
       setSubmitting(false);
+      setConfirmOpen(false);
     }
   };
 
@@ -157,14 +174,14 @@ function DaftarMinatFormContent() {
             Daftar Minat Internet Rumah
           </h1>
           <p className="text-xs sm:text-sm text-[#5B6474] dark:text-slate-300">
-            Sampaikan minat berlangganan internet rumah berbayar di sekitar masjid pilihan Anda. Tidak ada transaksi di platform web ini—setelah mendaftar, Anda akan dihubungi tim Super Admin untuk proses pemasangan WiFi berbayar di luar platform guna mendukung masjid menerima Free WiFi.
+            Sampaikan minat berlangganan internet rumah berbayar di sekitar masjid pilihan Anda. Tidak ada transaksi di platform web ini—setelah mendaftar, Anda akan dihubungi Team Official Sejuta Masjid Sejuta Wifi untuk proses pemasangan WiFi berbayar di luar platform guna mendukung masjid menerima Free WiFi.
           </p>
         </div>
 
         <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-4 flex items-start gap-3 text-xs text-amber-950 dark:text-amber-200">
           <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
           <div>
-            <strong>Skema Gotong Royong (Tanpa Transaksi di Platform Web):</strong> Kami hanya mengumpulkan data minimum formulir keminatan (tanpa KTP/KK). Layanan internet rumah untuk warga bersifat <strong>berbayar sesuai paket langganan yang dipilih</strong>; setelah formulir dikirim, tim Super Admin akan menghubungi Anda untuk proses pemasangan WiFi berbayar di luar platform agar masjid memperoleh Free WiFi.
+            <strong>Skema Gotong Royong (Tanpa Transaksi di Platform Web):</strong> Kami hanya mengumpulkan data minimum formulir keminatan (tanpa KTP/KK). Layanan internet rumah untuk warga bersifat <strong>berbayar sesuai paket langganan yang dipilih</strong>; setelah formulir dikirim, Team Official Sejuta Masjid Sejuta Wifi akan menghubungi Anda untuk proses pemasangan WiFi berbayar di luar platform agar masjid memperoleh Free WiFi.
           </div>
         </div>
 
@@ -413,6 +430,13 @@ function DaftarMinatFormContent() {
             </label>
           </div>
 
+          <div className="rounded-2xl bg-[#ECFDF5] dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 flex items-start gap-3 text-xs text-[#14532D] dark:text-emerald-200">
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#15803D] dark:text-emerald-400" />
+            <p className="leading-relaxed">
+              <strong>Penting sebelum mengirim:</strong> {SUBMIT_AGREEMENT}
+            </p>
+          </div>
+
           <button
             type="submit"
             disabled={submitting || !notice.data}
@@ -427,6 +451,23 @@ function DaftarMinatFormContent() {
           </p>
         </form>
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Konfirmasi Pengiriman Formulir Minat"
+        description={SUBMIT_AGREEMENT}
+        confirmLabel="Saya Setuju & Kirim"
+        cancelLabel="Periksa Lagi"
+        loading={submitting}
+        onConfirm={() => void sendInterest()}
+        onCancel={() => setConfirmOpen(false)}
+      >
+        <ul className="list-disc pl-5 space-y-1.5 text-xs text-[#172033] dark:text-slate-200 leading-relaxed">
+          {SUBMIT_AGREEMENT_POINTS.map((point) => (
+            <li key={point}>{point}</li>
+          ))}
+        </ul>
+      </ConfirmDialog>
     </PublicShell>
   );
 }

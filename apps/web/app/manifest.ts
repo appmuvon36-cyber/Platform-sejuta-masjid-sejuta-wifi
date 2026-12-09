@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Sejuta Masjid, Sejuta WiFi',
     short_name: 'SejutaWiFi',
     description:
-      'Platform ekosistem internet komunitas berbasis gotong royong — Dari Umat, Untuk Umat. Direktori masjid, kampanye minat 25 rumah tangga, dan portal pengelolaan masjid.',
+      'Platform ekosistem internet komunitas berbasis gotong royong — Dari Umat, Untuk Umat. Direktori masjid, kampanye minat 20 rumah tangga, dan portal pengelolaan masjid.',
     start_url: '/',
     scope: '/',
     display: 'standalone',

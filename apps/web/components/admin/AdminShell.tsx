@@ -138,7 +138,7 @@ function AdminShellContent({
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              aria-label="Menu Super Admin Control Plane"
+              aria-label="Menu Team Official Sejuta Masjid Sejuta Wifi"
               className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-xl flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <Menu className="w-5 h-5" />
@@ -151,7 +151,7 @@ function AdminShellContent({
         <aside className="hidden md:flex flex-col w-64 shrink-0 gap-2">
           <div className="rounded-2xl bg-[#102F60] text-white p-4 space-y-1">
             <p className="text-[11px] font-semibold text-[#56B8E8] uppercase tracking-wider">
-              Super Admin Plane
+              Team Official
             </p>
             <p className="font-bold text-sm truncate">{adminName}</p>
             <p className="text-xs text-slate-300 truncate">{adminEmail}</p>
@@ -185,7 +185,7 @@ function AdminShellContent({
       </div>
 
       <nav
-        aria-label="Navigasi Super Admin Control Plane"
+        aria-label="Navigasi Team Official Sejuta Masjid Sejuta Wifi"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0F1F3A]/95 backdrop-blur-md border-t border-[#E2E8F0] dark:border-[#1E3A5F]"
       >
         <div className="grid grid-cols-5 h-16">
@@ -280,7 +280,7 @@ function AdminShellContent({
 
       <ConfirmDialog
         open={logoutConfirmOpen}
-        title="Keluar dari Super Admin Control Plane?"
+        title="Keluar dari Portal Team Official Sejuta Masjid Sejuta Wifi?"
         description="Sesi hak akses tinggi Anda akan ditutup."
         confirmLabel="Ya, Keluar"
         destructive

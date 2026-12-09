@@ -14,9 +14,12 @@ export function PWAInstallButton({
   const { canPromptInstall, isInstalled, isIOS, promptInstall } = usePWAInstall();
   const [showHelper, setShowHelper] = useState(false);
 
+  // Install straight away where the browser allows it; otherwise explain the
+  // browser's own install steps (iOS Safari has no install prompt).
   const handleClick = async () => {
     if (isInstalled) return;
     if (canPromptInstall) {
+      setShowHelper(false);
       await promptInstall();
     } else {
       setShowHelper((prev) => !prev);
@@ -53,8 +56,9 @@ export function PWAInstallButton({
             </span>
           ) : (
             <span>
-              Buka menu peramban (ikon titik tiga di pojok kanan atas) lalu pilih{' '}
-              <strong>Pasang aplikasi / Install app</strong> untuk memasang Sejuta Masjid, Sejuta WiFi.
+              Peramban ini belum menampilkan pemasangan otomatis. Buka menu peramban (ikon titik tiga) lalu pilih{' '}
+              <strong>Pasang aplikasi / Install app</strong> atau <strong>Tambahkan ke layar utama</strong>. Untuk
+              pemasangan satu ketuk, buka situs ini di Google Chrome, Microsoft Edge, atau Samsung Internet.
             </span>
           )}
         </div>

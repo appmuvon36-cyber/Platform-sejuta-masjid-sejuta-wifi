@@ -7,7 +7,7 @@ export default function AdminSplashPage() {
   return (
     <PortalSplashScreen
       badgeLabel="Platform Control Plane"
-      portalTitle="Super Admin Control Plane"
+      portalTitle="Team Official Sejuta Masjid Sejuta Wifi"
       portalSubtitle="Pusat kendali seluruh platform Sejuta Masjid, Sejuta WiFi: pengguna, organisasi, orkestrasi ISP, keuangan, dan audit kepatuhan."
       ctaHref="/admin/login"
       ctaLabel="Masuk ke Control Plane"

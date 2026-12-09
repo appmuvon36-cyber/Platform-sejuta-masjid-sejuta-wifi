@@ -40,7 +40,7 @@ export default function KonfirmasiPage() {
               <div className="space-y-1.5">
                 <h1 className="text-xl sm:text-2xl font-extrabold text-[#102F60] dark:text-white">Pendaftaran Berhasil!</h1>
                 <p className="text-xs sm:text-sm text-[#5B6474] dark:text-slate-300 leading-relaxed">
-                  Terima kasih, formulir minat Anda sudah kami terima dan tercatat untuk mendukung masjid pilihan mendapatkan Free WiFi. Tim Super Admin akan menghubungi Anda untuk memproses pemasangan WiFi rumah berbayar di luar platform.
+                  Terima kasih, formulir minat Anda sudah kami terima dan tercatat untuk mendukung masjid pilihan mendapatkan Free WiFi. Team Official Sejuta Masjid Sejuta Wifi akan menghubungi Anda untuk memproses pemasangan WiFi rumah berbayar di luar platform.
                 </p>
               </div>
             </>
