@@ -1,243 +1,119 @@
 'use client';
 
+import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
+import { Badge, Stat, cardClass } from '@/components/portal/Controls';
 import { SponsorShell } from '@/components/sponsor/SponsorShell';
-import { formatIdr } from '@/lib/data/portalsSeed';
-import { useApp } from '@/lib/store/AppContext';
-import { ModalCard } from '@sejuta/ui/ModalCard';
-import { Building2, ChevronRight, FileText, RefreshCw, ShieldCheck } from 'lucide-react';
+import { formatDate, formatRupiah } from '@/lib/api/labels';
+import {
+  AGREEMENT_STATUS,
+  ALLOCATION_PURPOSE,
+  ALLOCATION_STATUS,
+  PAYMENT_STATUS,
+  PROGRAM_TYPE,
+  SERVICE_STATUS,
+} from '@/lib/api/sponsorLabels';
+import { useResource } from '@/lib/api/useResource';
+import { getSponsorAgreement } from '@sejuta/api-client';
+import { Building2, FileText, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import React, { useState } from 'react';
 
 export default function SponsorProgramDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { sponsorPrograms, mosques, renewSponsorProgram } = useApp();
-  const program = sponsorPrograms.find((p) => p.id === id) || sponsorPrograms[0];
-  const [docsOpen, setDocsOpen] = useState(false);
-  const [renewOpen, setRenewOpen] = useState(false);
-  const [addMonths, setAddMonths] = useState(6);
-  const [addFundingIdr, setAddFundingIdr] = useState(50000000);
-  const [renewNote, setRenewNote] = useState('Lanjutkan subsidi layanan WiFi masjid untuk periode berikutnya.');
-
-  const matchedMosques = mosques.filter((m) => program.matchedMosqueIds.includes(m.id));
-
-  const handleRenewSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    renewSponsorProgram(program.id, addMonths, addFundingIdr, renewNote.trim());
-    setRenewOpen(false);
-  };
+  const detail = useResource((signal) => getSponsorAgreement(id, signal), [id]);
+  const agreement = detail.data?.agreement;
 
   return (
     <SponsorShell title="Detail Program" showBack backHref="/sponsor/programs">
-      <div className="space-y-4">
-        <div className="rounded-3xl overflow-hidden bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] shadow-xs">
-          <div className="relative h-44 sm:h-52">
-            <img
-              src={program.imageUrl}
-              alt={program.title}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
-            <span className="absolute top-3 right-3 px-3 py-1 rounded-full bg-[#15803D] text-white text-xs font-bold shadow-md">
-              {program.status === 'AKTIF'
-                ? 'Aktif'
-                : program.status === 'SELESAI'
-                ? 'Selesai'
-                : 'Menunggu Verifikasi'}
-            </span>
-          </div>
-
-          <div className="p-4 sm:p-5 space-y-4">
-            <div>
-              <h2 className="text-lg sm:text-xl font-extrabold text-[#102F60] dark:text-white">
-                {program.title}
-              </h2>
-              <p className="text-xs font-semibold text-[#5B6474] dark:text-slate-300 mt-0.5">
-                {program.sponsorName} • {program.supportForm}
-              </p>
+      {detail.error ? (
+        <ApiErrorPanel error={detail.error} onRetry={detail.reload} />
+      ) : !detail.data || !agreement ? (
+        <LoadingPanel />
+      ) : (
+        <div className="space-y-4">
+          <section className={`${cardClass} space-y-2`}>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={AGREEMENT_STATUS[agreement.status]?.tone ?? 'slate'}>
+                {AGREEMENT_STATUS[agreement.status]?.label ?? agreement.status}
+              </Badge>
+              <Badge tone={PAYMENT_STATUS[agreement.payment_status]?.tone ?? 'slate'}>
+                {PAYMENT_STATUS[agreement.payment_status]?.label ?? agreement.payment_status}
+              </Badge>
             </div>
-
-            <div className="rounded-2xl bg-[#F5F7FA] dark:bg-[#0F1F3A] p-3.5 space-y-2 text-xs">
-              <div className="flex justify-between gap-2">
-                <span className="text-[#5B6474] dark:text-slate-400">Periode</span>
-                <span className="font-bold">
-                  {program.periodStart} – {program.periodEnd}
-                </span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-[#5B6474] dark:text-slate-400">Target</span>
-                <span className="font-bold tabular-nums">
-                  {program.targetMosques} Masjid / ±{program.estimatedHouseholds} RT
-                </span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-[#5B6474] dark:text-slate-400">Nilai Dukungan</span>
-                <span className="font-bold tabular-nums">{formatIdr(program.fundingAmountIdr)}</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span>Realisasi Program</span>
-                <span className="text-[#15803D] dark:text-emerald-400 tabular-nums">
-                  {program.realizationPct}%
-                </span>
-              </div>
-              <div className="h-2.5 rounded-full bg-[#E2E8F0] dark:bg-[#0F1F3A] overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-[#15803D]"
-                  style={{ width: `${program.realizationPct}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2 pt-1">
-              <Link
-                href={`/sponsor/matching?programId=${program.id}`}
-                className="w-full min-h-[48px] px-4 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] flex items-center justify-between gap-3 hover:border-[#15803D]"
-              >
-                <span className="inline-flex items-center gap-2.5 text-xs font-bold text-[#102F60] dark:text-white">
-                  <Building2 className="w-4 h-4 text-[#15803D]" />
-                  Rincian Masjid ({program.targetMosques})
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#5B6474]" />
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => setDocsOpen(true)}
-                className="w-full min-h-[48px] px-4 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] flex items-center justify-between gap-3 hover:border-[#15803D]"
-              >
-                <span className="inline-flex items-center gap-2.5 text-xs font-bold text-[#102F60] dark:text-white">
-                  <FileText className="w-4 h-4 text-[#1769C2]" />
-                  Dokumen &amp; Perjanjian
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#5B6474]" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setRenewOpen(true)}
-                className="w-full min-h-[48px] px-4 rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 flex items-center justify-between gap-3 hover:border-[#15803D]"
-              >
-                <span className="inline-flex items-center gap-2.5 text-xs font-bold text-[#15803D] dark:text-emerald-300">
-                  <RefreshCw className="w-4 h-4" />
-                  Perpanjang Dukungan (Renewal Pipeline)
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#15803D]" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 space-y-2">
-          <h3 className="text-xs font-extrabold text-[#102F60] dark:text-white">
-            Masjid Terpasang Saat Ini ({matchedMosques.length})
-          </h3>
-          {matchedMosques.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {matchedMosques.map((m) => (
-                <div
-                  key={m.id}
-                  className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] text-xs flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <p className="font-bold truncate">{m.name}</p>
-                    <p className="text-[11px] text-[#5B6474] dark:text-slate-400 truncate">
-                      {m.city}, {m.province}
-                    </p>
-                  </div>
-                  <span className="text-[11px] font-bold text-[#15803D] shrink-0">Terhubung</span>
-                </div>
-              ))}
-            </div>
-          ) : (
+            <h1 className="text-lg sm:text-xl font-extrabold text-[#102F60] dark:text-white">{agreement.title}</h1>
             <p className="text-xs text-[#5B6474] dark:text-slate-300">
-              Belum ada masjid yang dialokasikan. Klik Rincian Masjid untuk memilih masjid prioritas.
+              {agreement.agreement_number} • {PROGRAM_TYPE[agreement.program_type] ?? agreement.program_type} •{' '}
+              {formatDate(agreement.start_date)} – {formatDate(agreement.end_date)}
             </p>
-          )}
-        </section>
-      </div>
+            {agreement.restrictions && (
+              <p className="text-xs rounded-xl bg-[#EBF5FB] dark:bg-[#0F1F3A] p-3 text-[#102F60] dark:text-slate-200 flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" />
+                <span>
+                  <strong>Ketentuan dana terikat:</strong> {agreement.restrictions}
+                </span>
+              </p>
+            )}
+          </section>
 
-      <ModalCard
-        open={docsOpen}
-        onClose={() => setDocsOpen(false)}
-        title="Dokumen & Perjanjian Kerja Sama"
-        subtitle={program.agreementDocName}
-        footer={
-          <button
-            type="button"
-            onClick={() => setDocsOpen(false)}
-            className="min-h-[44px] px-4 rounded-xl bg-[#102F60] text-white text-xs font-bold"
-          >
-            Tutup
-          </button>
-        }
-      >
-        <div className="rounded-2xl bg-[#ECFDF5] dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-3.5 flex items-start gap-2.5 text-xs">
-          <ShieldCheck className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" />
-          <p className="leading-relaxed">{program.restrictedFundsRule}</p>
-        </div>
-        <div className="rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] p-3 text-xs space-y-1">
-          <p className="font-bold">{program.agreementDocName}</p>
-          <p className="text-[#5B6474] dark:text-slate-300">
-            Status PKS: Disahkan oleh Super Admin &amp; Sponsor • Retensi Arsip 5 Tahun
-          </p>
-        </div>
-      </ModalCard>
+          <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Stat label="Komitmen" value={formatRupiah(agreement.committed_amount, agreement.currency)} />
+            <Stat label="Dana Diterima" value={formatRupiah(agreement.funded_amount, agreement.currency)} tone="green" />
+            <Stat label="Teralokasi" value={formatRupiah(agreement.allocated_amount, agreement.currency)} />
+          </section>
 
-      <ModalCard
-        open={renewOpen}
-        onClose={() => setRenewOpen(false)}
-        title="Perpanjang Dukungan Program (Renewal)"
-        subtitle={program.title}
-      >
-        <form onSubmit={handleRenewSubmit} className="space-y-3 text-xs">
-          <div className="rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-3 text-[11px] leading-relaxed">
-            Menjaga keberlanjutan WiFi masjid setelah masa kontrak 12 bulan berakhir melalui komitmen perpanjangan resmi.
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block font-bold mb-1">Durasi Perpanjangan</label>
-              <select
-                value={addMonths}
-                onChange={(e) => setAddMonths(Number(e.target.value))}
-                className="w-full min-h-[42px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A]"
-              >
-                <option value={6}>+6 Bulan</option>
-                <option value={12}>+12 Bulan</option>
-                <option value={24}>+24 Bulan</option>
-              </select>
-            </div>
-            <div>
-              <label className="block font-bold mb-1">Tambahan Dana (Rp)</label>
-              <input
-                type="number"
-                min={5000000}
-                step={5000000}
-                value={addFundingIdr}
-                onChange={(e) => setAddFundingIdr(Number(e.target.value))}
-                className="w-full min-h-[42px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] tabular-nums"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="block font-bold mb-1">Catatan Komitmen</label>
-            <textarea
-              rows={3}
-              value={renewNote}
-              onChange={(e) => setRenewNote(e.target.value)}
-              className="w-full p-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A]"
-            />
-          </div>
-          <button
-            type="submit"
-            className="w-full min-h-[44px] rounded-xl bg-[#15803D] hover:bg-[#166534] text-white font-bold text-sm"
-          >
-            Ajukan Perpanjangan Dukungan
-          </button>
-        </form>
-      </ModalCard>
+          <section className="space-y-2">
+            <h2 className="font-bold text-sm text-[#102F60] dark:text-white inline-flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[#15803D]" /> Alokasi ke Masjid ({detail.data.allocations.length})
+            </h2>
+            {detail.data.allocations.length === 0 ? (
+              <EmptyPanel title="Belum ada alokasi">Tim platform akan mengalokasikan dana ke kampanye masjid terverifikasi.</EmptyPanel>
+            ) : (
+              <div className="space-y-2">
+                {detail.data.allocations.map((a) => (
+                  <div key={a.id} className={`${cardClass} flex flex-wrap items-center justify-between gap-2`}>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#102F60] dark:text-white truncate">{a.mosque_name ?? 'Program umum'}</p>
+                      <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
+                        {a.campaign_title ?? ALLOCATION_PURPOSE[a.purpose] ?? a.purpose} • {formatDate(a.approved_at)}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-bold tabular-nums">{formatRupiah(a.allocated_amount, a.currency)}</span>
+                      <Badge tone={ALLOCATION_STATUS[a.status]?.tone ?? 'slate'}>{ALLOCATION_STATUS[a.status]?.label ?? a.status}</Badge>
+                      {a.service_status && (
+                        <Badge tone={SERVICE_STATUS[a.service_status]?.tone ?? 'slate'}>
+                          {SERVICE_STATUS[a.service_status]?.label ?? a.service_status}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="font-bold text-sm text-[#102F60] dark:text-white inline-flex items-center gap-2">
+              <FileText className="w-4 h-4 text-[#15803D]" /> Laporan Dampak ({detail.data.impact_reports.length})
+            </h2>
+            {detail.data.impact_reports.length === 0 ? (
+              <EmptyPanel title="Belum ada laporan dampak terbit" />
+            ) : (
+              <div className="space-y-2">
+                {detail.data.impact_reports.map((r) => (
+                  <Link key={r.id} href="/sponsor/reports" className={`${cardClass} block hover:border-[#15803D]`}>
+                    <p className="text-sm font-bold text-[#102F60] dark:text-white">{r.title}</p>
+                    <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
+                      Periode {formatDate(r.period_start)} – {formatDate(r.period_end)} • {r.metrics.mosques_reached} masjid •{' '}
+                      {r.metrics.services_active} layanan aktif
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </SponsorShell>
   );
 }

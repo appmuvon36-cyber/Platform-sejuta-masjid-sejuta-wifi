@@ -20,8 +20,6 @@ import {
   SEED_GEO_REGIONS,
   SEED_NATIONAL_PROGRAMS,
   SEED_PLATFORM_CONFIG,
-  SEED_SPONSOR_ORG,
-  SEED_SPONSOR_PROGRAMS,
   SEED_SUPPORT_PREFS,
   SEED_SUPPORT_TICKETS,
   SEED_SYSTEM_SERVICES,
@@ -47,8 +45,6 @@ import type {
   PlatformSystemConfig,
   PortalSupportMessage,
   PortalSupportTicket,
-  SponsorOrganization,
-  SponsorProgram,
   SupportFeedbackEntry,
   SupportNotificationPrefs,
   SupportTicket,
@@ -94,39 +90,6 @@ interface AppContextValue {
 
   // 1. Sponsorship & CSR state & actions
   sponsorSession: { loggedIn: boolean; userName: string; roleLabel: string };
-  sponsorOrg: SponsorOrganization;
-  sponsorPrograms: SponsorProgram[];
-  registerSponsorOrg: (input: {
-    name: string;
-    category: SponsorOrganization['category'];
-    supportTypeLabel: string;
-    email: string;
-    phone: string;
-    legalDocName: string;
-    initialProgramType: SponsorProgram['programType'];
-    supportForm: SponsorProgram['supportForm'];
-    estimatedAmountIdr: number;
-    targetMosques: number;
-  }) => SponsorProgram;
-  createSponsorProgram: (input: {
-    title: string;
-    programType: SponsorProgram['programType'];
-    supportForm: SponsorProgram['supportForm'];
-    fundingAmountIdr: number;
-    targetMosques: number;
-    periodStart: string;
-    periodEnd: string;
-  }) => SponsorProgram;
-  applySponsorMosqueMatching: (programId: string, mosqueIds: string[]) => void;
-  toggleSponsorProgramVisibility: (programId: string) => void;
-  renewSponsorProgram: (
-    programId: string,
-    additionalMonths: number,
-    additionalFundingIdr: number,
-    note: string
-  ) => void;
-  updateSponsorOrgProfile: (updates: Partial<SponsorOrganization>) => void;
-
   // 2. Geographic & Network Intelligence state & actions
   geoSession: { loggedIn: boolean; analystName: string; email: string; roleLabel: string };
   geoRegions: GeoRegionMetric[];
@@ -267,10 +230,6 @@ export function AppProvider({
   const [ispPartners, setIspPartners] = useState<IspPartner[]>(SEED_ISP_PARTNERS);
   const [ispJobs, setIspJobs] = useState<IspJob[]>(SEED_ISP_JOBS);
   const [ispSettlements] = useState<IspSettlement[]>(SEED_ISP_SETTLEMENTS);
-
-  // 1. Sponsorship & CSR state
-  const [sponsorOrg, setSponsorOrg] = useState<SponsorOrganization>(SEED_SPONSOR_ORG);
-  const [sponsorPrograms, setSponsorPrograms] = useState<SponsorProgram[]>(SEED_SPONSOR_PROGRAMS);
 
   // 2. Geo & Network state
   const [geoRegions] = useState<GeoRegionMetric[]>(SEED_GEO_REGIONS);
@@ -795,216 +754,6 @@ export function AppProvider({
     );
   }, []);
 
-  // --- 1. Sponsorship & CSR Handlers ---
-
-
-  const registerSponsorOrg = useCallback(
-    (input: {
-      name: string;
-      category: SponsorOrganization['category'];
-      supportTypeLabel: string;
-      email: string;
-      phone: string;
-      legalDocName: string;
-      initialProgramType: SponsorProgram['programType'];
-      supportForm: SponsorProgram['supportForm'];
-      estimatedAmountIdr: number;
-      targetMosques: number;
-    }) => {
-      const orgId = `spn-${Date.now()}`;
-      setSponsorOrg({
-        id: orgId,
-        name: input.name,
-        category: input.category,
-        supportTypeLabel: input.supportTypeLabel,
-        email: input.email,
-        phone: input.phone,
-        legalDocName: input.legalDocName || 'NIB_Perusahaan.pdf',
-        legalDocSize: '2,4 MB',
-        verified: false,
-        availableBalanceIdr: input.estimatedAmountIdr,
-        teamMembers: [
-          { id: `stm-${Date.now()}`, name: input.name, role: 'Sponsor Admin', email: input.email, active: true },
-        ],
-      });
-      const createdProg: SponsorProgram = {
-        id: `spg-${Date.now()}`,
-        sponsorId: orgId,
-        sponsorName: input.name,
-        title: input.initialProgramType,
-        programType: input.initialProgramType,
-        supportForm: input.supportForm,
-        periodStart: '1 Nov 2026',
-        periodEnd: '30 Apr 2027',
-        targetMosques: input.targetMosques,
-        estimatedHouseholds: input.targetMosques * 25,
-        fundingAmountIdr: input.estimatedAmountIdr,
-        realizedAmountIdr: 0,
-        realizationPct: 0,
-        status: 'MENUNGGU_VERIFIKASI',
-        restrictedFundsRule: 'Dana terikat sesuai persetujuan awal; menunggu verifikasi legalitas oleh platform.',
-        agreementDocName: `Draft_PKS_${input.name.replace(/\s+/g, '_')}.pdf`,
-        publishedPublicly: false,
-        matchedMosqueIds: [],
-        activeMosqueCount: 0,
-        inProgressMosqueCount: 0,
-        stageProgress: [
-          { label: 'Penetapan Masjid', done: 0, total: input.targetMosques },
-          { label: 'Instalasi & Aktivasi', done: 0, total: input.targetMosques },
-          { label: 'Verifikasi Layanan', done: 0, total: input.targetMosques },
-        ],
-        activities: [
-          {
-            id: `act-new-${Date.now()}`,
-            title: 'Pengajuan Program Diterima',
-            date: 'Baru saja',
-            detail: 'Menunggu peninjauan legalitas & persetujuan PKS oleh tim platform.',
-            mosqueName: `${input.targetMosques} Masjid Target`,
-          },
-        ],
-        imageUrl: '/images/mosque_al_ikhlas.jpg',
-      };
-      setSponsorPrograms((prev) => [createdProg, ...prev]);
-      showToast('Pendaftaran Sponsor & pengajuan program CSR berhasil dikirim.');
-      return createdProg;
-    },
-    [showToast]
-  );
-
-  const createSponsorProgram = useCallback(
-    (input: {
-      title: string;
-      programType: SponsorProgram['programType'];
-      supportForm: SponsorProgram['supportForm'];
-      fundingAmountIdr: number;
-      targetMosques: number;
-      periodStart: string;
-      periodEnd: string;
-    }) => {
-      const created: SponsorProgram = {
-        id: `spg-${Date.now()}`,
-        sponsorId: sponsorOrg.id,
-        sponsorName: sponsorOrg.name,
-        title: input.title,
-        programType: input.programType,
-        supportForm: input.supportForm,
-        periodStart: input.periodStart,
-        periodEnd: input.periodEnd,
-        targetMosques: input.targetMosques,
-        estimatedHouseholds: input.targetMosques * 25,
-        fundingAmountIdr: input.fundingAmountIdr,
-        realizedAmountIdr: 0,
-        realizationPct: 0,
-        status: 'AKTIF',
-        restrictedFundsRule:
-          'Dana terikat untuk program terpilih. Alokasi masjid divalidasi terhadap saldo tersedia.',
-        agreementDocName: `PKS_${input.title.replace(/\s+/g, '_')}.pdf`,
-        publishedPublicly: true,
-        matchedMosqueIds: [],
-        activeMosqueCount: 0,
-        inProgressMosqueCount: input.targetMosques,
-        stageProgress: [
-          { label: 'Penetapan Masjid', done: 0, total: input.targetMosques },
-          { label: 'Instalasi & Aktivasi', done: 0, total: input.targetMosques },
-          { label: 'Verifikasi Layanan', done: 0, total: input.targetMosques },
-        ],
-        activities: [
-          {
-            id: `act-spg-${Date.now()}`,
-            title: 'Program CSR Dibuat',
-            date: 'Baru saja',
-            detail: `Target dukungan ${input.targetMosques} masjid siap dipasangkan.`,
-            mosqueName: 'Menunggu Matching',
-          },
-        ],
-        imageUrl: '/images/mosque_al_ikhlas.jpg',
-      };
-      setSponsorPrograms((prev) => [created, ...prev]);
-      showToast('Program CSR baru berhasil ditambahkan.');
-      return created;
-    },
-    [sponsorOrg.id, sponsorOrg.name, showToast]
-  );
-
-  const applySponsorMosqueMatching = useCallback(
-    (programId: string, mosqueIds: string[]) => {
-      setSponsorPrograms((prev) =>
-        prev.map((prog) => {
-          if (prog.id !== programId) return prog;
-          const total = Math.max(prog.targetMosques, mosqueIds.length);
-          return {
-            ...prog,
-            matchedMosqueIds: mosqueIds,
-            stageProgress: prog.stageProgress.map((st, idx) =>
-              idx === 0 ? { ...st, done: Math.min(total, mosqueIds.length), total } : st
-            ),
-            activities: [
-              {
-                id: `act-match-${Date.now()}`,
-                title: 'Alokasi Masjid Diperbarui',
-                date: 'Baru saja',
-                detail: `${mosqueIds.length} masjid dialokasikan untuk program ${prog.title}.`,
-                mosqueName: `${mosqueIds.length} Masjid Terpilih`,
-              },
-              ...prog.activities,
-            ],
-          };
-        })
-      );
-      showToast(`${mosqueIds.length} masjid berhasil dialokasikan ke program sponsor.`);
-    },
-    [showToast]
-  );
-
-  const toggleSponsorProgramVisibility = useCallback(
-    (programId: string) => {
-      setSponsorPrograms((prev) =>
-        prev.map((p) => (p.id === programId ? { ...p, publishedPublicly: !p.publishedPublicly } : p))
-      );
-      showToast('Pengaturan publikasi program diperbarui.');
-    },
-    [showToast]
-  );
-
-  const renewSponsorProgram = useCallback(
-    (programId: string, additionalMonths: number, additionalFundingIdr: number, note: string) => {
-      setSponsorPrograms((prev) =>
-        prev.map((prog) => {
-          if (prog.id !== programId) return prog;
-          const nextFunding = prog.fundingAmountIdr + Math.max(0, additionalFundingIdr);
-          const nextPct = Math.min(100, Math.round((prog.realizedAmountIdr / Math.max(1, nextFunding)) * 100));
-          return {
-            ...prog,
-            status: 'AKTIF',
-            periodEnd: `Perpanjangan +${additionalMonths} Bulan`,
-            fundingAmountIdr: nextFunding,
-            realizationPct: nextPct,
-            activities: [
-              {
-                id: `act-ren-${Date.now()}`,
-                title: `Perpanjangan Dukungan (+${additionalMonths} Bulan)`,
-                date: 'Baru saja',
-                detail: `${note || 'Komitmen perpanjangan program CSR telah diajukan.'} Nilai tambahan Rp ${additionalFundingIdr.toLocaleString('id-ID')}.`,
-                mosqueName: `${prog.targetMosques} Masjid Program`,
-              },
-              ...prog.activities,
-            ],
-          };
-        })
-      );
-      showToast(`Permohonan perpanjangan +${additionalMonths} bulan berhasil dicatat.`);
-    },
-    [showToast]
-  );
-
-  const updateSponsorOrgProfile = useCallback(
-    (updates: Partial<SponsorOrganization>) => {
-      setSponsorOrg((prev) => ({ ...prev, ...updates }));
-      showToast('Profil organisasi sponsor diperbarui.');
-    },
-    [showToast]
-  );
-
   // --- 2. Geo & Network Handlers ---
 
 
@@ -1169,14 +918,6 @@ export function AppProvider({
         addIspTeamMember,
         toggleIspTeamActive,
         sponsorSession,
-        sponsorOrg,
-        sponsorPrograms,
-        registerSponsorOrg,
-        createSponsorProgram,
-        applySponsorMosqueMatching,
-        toggleSponsorProgramVisibility,
-        renewSponsorProgram,
-        updateSponsorOrgProfile,
         geoSession,
         geoRegions,
         geoIspComparisons,

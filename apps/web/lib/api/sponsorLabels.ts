@@ -103,3 +103,16 @@ export const PLACEMENT_FORMAT: Record<string, string> = {
   card: 'Kartu',
   native: 'Native',
 };
+
+export const SERVICE_STATUS: Labelled = {
+  pending_funding: { label: 'Menunggu Pendanaan', tone: 'amber' },
+  contracted: { label: 'Terkontrak', tone: 'blue' },
+  scheduled: { label: 'Terjadwal', tone: 'blue' },
+  installed: { label: 'Terpasang', tone: 'blue' },
+  activation_pending: { label: 'Menunggu Aktivasi', tone: 'amber' },
+  active: { label: 'Aktif', tone: 'green' },
+  renewal_due: { label: 'Perlu Perpanjangan', tone: 'amber' },
+  renewed: { label: 'Diperpanjang', tone: 'green' },
+  suspended: { label: 'Ditangguhkan', tone: 'red' },
+  expired: { label: 'Berakhir', tone: 'slate' },
+};

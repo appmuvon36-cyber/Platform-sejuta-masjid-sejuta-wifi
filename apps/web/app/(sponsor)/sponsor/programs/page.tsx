@@ -1,211 +1,99 @@
 'use client';
 
+import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
+import { Badge, Tabs, secondaryButton } from '@/components/portal/Controls';
 import { SponsorShell } from '@/components/sponsor/SponsorShell';
-import { formatIdr } from '@/lib/data/portalsSeed';
-import { useApp } from '@/lib/store/AppContext';
-import type { SponsorProgramType, SponsorSupportForm } from '@sejuta/schemas';
-import { ModalCard } from '@sejuta/ui/ModalCard';
-import { ChevronRight, PlusCircle } from 'lucide-react';
+import { formatDate, formatRupiah } from '@/lib/api/labels';
+import { AGREEMENT_STATUS, PAYMENT_STATUS, PROGRAM_TYPE } from '@/lib/api/sponsorLabels';
+import { useResource } from '@/lib/api/useResource';
+import { listSponsorAgreements } from '@sejuta/api-client';
+import { ChevronRight, MessageSquarePlus } from 'lucide-react';
 import Link from 'next/link';
-import React, { useState } from 'react';
+import { useState } from 'react';
+
+type TabKey = 'ALL' | 'ACTIVE' | 'ENDED';
 
 export default function SponsorProgramsPage() {
-  const { sponsorPrograms, createSponsorProgram } = useApp();
-  const [tab, setTab] = useState<'ALL' | 'AKTIF' | 'SELESAI'>('ALL');
-  const [modalOpen, setModalOpen] = useState(false);
-
-  const [title, setTitle] = useState('Dukungan WiFi Ramadhan 2027');
-  const [programType, setProgramType] = useState<SponsorProgramType>('Penyediaan WiFi Masjid');
-  const [supportForm, setSupportForm] = useState<SponsorSupportForm>('Pendanaan (Biaya Program)');
-  const [fundingAmountIdr, setFundingAmountIdr] = useState(75000000);
-  const [targetMosques, setTargetMosques] = useState(5);
-
-  const filtered = sponsorPrograms.filter((p) => {
-    if (tab === 'AKTIF') return p.status === 'AKTIF' || p.status === 'MENUNGGU_VERIFIKASI';
-    if (tab === 'SELESAI') return p.status === 'SELESAI';
-    return true;
-  });
-
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    createSponsorProgram({
-      title,
-      programType,
-      supportForm,
-      fundingAmountIdr,
-      targetMosques,
-      periodStart: '1 Nov 2026',
-      periodEnd: '30 Apr 2027',
-    });
-    setModalOpen(false);
-  };
+  const [tab, setTab] = useState<TabKey>('ALL');
+  const agreements = useResource((signal) => listSponsorAgreements(signal), []);
+  const items = agreements.data ?? [];
+  const ended = (status: string) => status === 'completed' || status === 'terminated';
+  const filtered = items.filter((a) => (tab === 'ACTIVE' ? !ended(a.status) : tab === 'ENDED' ? ended(a.status) : true));
 
   return (
     <SponsorShell title="Program Saya" showBack backHref="/sponsor/dashboard">
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-1 gap-1">
-            {[
-              { id: 'ALL', label: `Semua (${sponsorPrograms.length})` },
-              {
-                id: 'AKTIF',
-                label: `Aktif (${sponsorPrograms.filter((p) => p.status !== 'SELESAI').length})`,
-              },
-              {
-                id: 'SELESAI',
-                label: `Selesai (${sponsorPrograms.filter((p) => p.status === 'SELESAI').length})`,
-              },
-            ].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id as 'ALL' | 'AKTIF' | 'SELESAI')}
-                className={`px-3 py-2 rounded-lg text-xs font-bold transition ${
-                  tab === t.id
-                    ? 'bg-[#15803D] text-white'
-                    : 'text-[#5B6474] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0F1F3A]'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="min-h-[44px] px-4 rounded-xl bg-[#102F60] hover:bg-[#133E82] text-white text-xs font-bold inline-flex items-center gap-2"
-          >
-            <PlusCircle className="w-4 h-4" />
-            Ajukan Program Baru
-          </button>
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            options={[
+              { id: 'ALL', label: `Semua (${items.length})` },
+              { id: 'ACTIVE', label: `Berjalan (${items.filter((a) => !ended(a.status)).length})` },
+              { id: 'ENDED', label: `Selesai (${items.filter((a) => ended(a.status)).length})` },
+            ]}
+          />
+          <Link href="/support/tickets/new?category=sponsorship" className={secondaryButton}>
+            <MessageSquarePlus className="w-4 h-4" />
+            Usulkan Program Baru
+          </Link>
         </div>
 
-        <div className="space-y-3">
-          {filtered.map((prog) => (
-            <Link
-              key={prog.id}
-              href={`/sponsor/programs/${prog.id}`}
-              className="block rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 hover:border-[#15803D] transition shadow-xs"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <img
-                    src={prog.imageUrl}
-                    alt={prog.title}
-                    referrerPolicy="no-referrer"
-                    className="w-16 h-16 rounded-xl object-cover shrink-0"
-                  />
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-extrabold text-sm text-[#102F60] dark:text-white truncate">
-                        {prog.title}
+        <p className="text-xs text-[#5B6474] dark:text-slate-300">
+          Perjanjian program disusun dan diaktifkan oleh tim platform resmi. Usulan program baru dikirim melalui tiket
+          dukungan kategori Sponsorship.
+        </p>
+
+        {agreements.error ? (
+          <ApiErrorPanel error={agreements.error} onRetry={agreements.reload} />
+        ) : agreements.loading && !agreements.data ? (
+          <LoadingPanel />
+        ) : filtered.length === 0 ? (
+          <EmptyPanel title="Belum ada perjanjian pada daftar ini" />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {filtered.map((item) => {
+              const committed = Number(item.committed_amount);
+              const pct = committed > 0 ? Math.min(100, Math.round((Number(item.allocated_amount) / committed) * 100)) : 0;
+              return (
+                <Link
+                  key={item.id}
+                  href={`/sponsor/programs/${item.id}`}
+                  className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 space-y-3 hover:border-[#15803D] transition"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#102F60] dark:text-white truncate">{item.title}</p>
+                      <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
+                        {item.agreement_number} • {PROGRAM_TYPE[item.program_type] ?? item.program_type}
                       </p>
-                      <span
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
-                          prog.status === 'AKTIF'
-                            ? 'bg-emerald-50 text-[#15803D] dark:bg-emerald-950/60 dark:text-emerald-300'
-                            : prog.status === 'SELESAI'
-                            ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                            : 'bg-amber-50 text-[#B45309] dark:bg-amber-950/60 dark:text-amber-300'
-                        }`}
-                      >
-                        {prog.status === 'AKTIF'
-                          ? 'Aktif'
-                          : prog.status === 'SELESAI'
-                          ? 'Selesai'
-                          : 'Menunggu Verifikasi'}
-                      </span>
                     </div>
-                    <p className="text-xs text-[#5B6474] dark:text-slate-300 tabular-nums">
-                      {prog.targetMosques} Masjid • {formatIdr(prog.fundingAmountIdr)}
-                    </p>
-                    <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
-                      Periode: {prog.periodStart} – {prog.periodEnd}
-                    </p>
+                    <ChevronRight className="w-4 h-4 text-[#5B6474] shrink-0" />
                   </div>
-                </div>
-                <ChevronRight className="w-5 h-5 text-[#5B6474] shrink-0" />
-              </div>
-            </Link>
-          ))}
-        </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge tone={AGREEMENT_STATUS[item.status]?.tone ?? 'slate'}>{AGREEMENT_STATUS[item.status]?.label ?? item.status}</Badge>
+                    <Badge tone={PAYMENT_STATUS[item.payment_status]?.tone ?? 'slate'}>
+                      {PAYMENT_STATUS[item.payment_status]?.label ?? item.payment_status}
+                    </Badge>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px] text-[#5B6474] dark:text-slate-400 tabular-nums">
+                      <span>Teralokasi {formatRupiah(item.allocated_amount, item.currency)}</span>
+                      <span>{pct}%</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[#E2E8F0] dark:bg-[#0F1F3A] overflow-hidden">
+                      <div className="h-full rounded-full bg-[#15803D]" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-[#5B6474] dark:text-slate-400 tabular-nums">
+                    Komitmen {formatRupiah(item.committed_amount, item.currency)} • {formatDate(item.start_date)} – {formatDate(item.end_date)}
+                  </p>
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </div>
-
-      <ModalCard
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title="Ajukan Program CSR Baru"
-        subtitle="Dana terikat divalidasi terhadap anggaran komitmen sponsor."
-      >
-        <form onSubmit={handleCreate} className="space-y-3">
-          <div className="space-y-1">
-            <label className="text-xs font-bold">Nama Program</label>
-            <input
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-sm"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-bold">Jenis Program</label>
-            <select
-              value={programType}
-              onChange={(e) => setProgramType(e.target.value as SponsorProgramType)}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-sm"
-            >
-              <option value="Penyediaan WiFi Masjid">Penyediaan WiFi Masjid</option>
-              <option value="Infrastruktur & Perangkat">Infrastruktur & Perangkat</option>
-              <option value="Operasional Program">Operasional Program</option>
-              <option value="Program Edukasi Digital">Program Edukasi Digital</option>
-            </select>
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-bold">Bentuk Dukungan</label>
-            <select
-              value={supportForm}
-              onChange={(e) => setSupportForm(e.target.value as SponsorSupportForm)}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-sm"
-            >
-              <option value="Pendanaan (Biaya Program)">Pendanaan (Biaya Program)</option>
-              <option value="Barang / Perangkat">Barang / Perangkat</option>
-              <option value="Layanan / In-Kind">Layanan / In-Kind</option>
-              <option value="Kombinasi">Kombinasi</option>
-            </select>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="text-xs font-bold">Nilai Dukungan (Rp)</label>
-              <input
-                type="number"
-                min={5000000}
-                step={5000000}
-                value={fundingAmountIdr}
-                onChange={(e) => setFundingAmountIdr(Number(e.target.value) || 0)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-sm tabular-nums"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold">Target Masjid</label>
-              <input
-                type="number"
-                min={1}
-                max={100}
-                value={targetMosques}
-                onChange={(e) => setTargetMosques(Number(e.target.value) || 1)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-sm tabular-nums"
-              />
-            </div>
-          </div>
-          <button
-            type="submit"
-            className="w-full min-h-[48px] rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white font-bold text-sm"
-          >
-            Ajukan Program
-          </button>
-        </form>
-      </ModalCard>
     </SponsorShell>
   );
 }

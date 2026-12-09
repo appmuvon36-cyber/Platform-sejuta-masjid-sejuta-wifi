@@ -1,14 +1,14 @@
 'use client';
 
+import { AccountStep } from '@/components/auth/AccountStep';
 import { AreaCascadeSelect, EMPTY_AREA, type AreaSelection } from '@/components/forms/AreaCascadeSelect';
 import { GoogleMapsLocationPicker, type LatLngPoint } from '@/components/maps/GoogleMapsLocationPicker';
 import { useMosqueWorkspace } from '@/components/mosque/MosqueWorkspace';
 import { MOSQUE_TYPE_LABELS } from '@/lib/api/labels';
 import { apiErrorMessage } from '@/lib/api/messages';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { authErrorMessage } from '@/lib/auth/errors';
-import { createAccount, registerMosque, type MosqueRegistrationRequest } from '@sejuta/api-client';
-import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Loader2, MailCheck } from 'lucide-react';
+import { registerMosque, type MosqueRegistrationRequest } from '@sejuta/api-client';
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -26,112 +26,6 @@ function ErrorBox({ message }: { message: string }) {
       <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
       <span>{message}</span>
     </div>
-  );
-}
-
-/** Step 0: create an account (email confirmation) or sign in to an existing one. */
-function AccountStep() {
-  const { login } = useAuth();
-  const [mode, setMode] = useState<'create' | 'login'>('create');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      if (mode === 'create') {
-        await createAccount({ email: email.trim(), password });
-        setSent(true);
-        setMode('login');
-      } else {
-        await login({ email: email.trim(), password, redirectTo: '/mosque/register' });
-      }
-      setPassword('');
-    } catch (err) {
-      setError(mode === 'create' ? apiErrorMessage(err) : authErrorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form onSubmit={submit} className="space-y-4">
-      <div className="grid grid-cols-2 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] p-1 border border-[#E2E8F0] dark:border-[#1E3A5F]">
-        {(
-          [
-            { key: 'create', label: 'Buat Akun' },
-            { key: 'login', label: 'Sudah Punya Akun' },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            aria-pressed={mode === tab.key}
-            onClick={() => {
-              setMode(tab.key);
-              setError(null);
-            }}
-            className={`min-h-[40px] rounded-lg text-xs font-bold ${mode === tab.key ? 'bg-[#102F60] text-white' : 'text-[#5B6474]'}`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {sent && (
-        <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
-          <MailCheck className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>Jika email dapat didaftarkan, tautan konfirmasi telah dikirim. Konfirmasi email Anda, lalu masuk di bawah ini untuk melanjutkan pendaftaran masjid.</span>
-        </div>
-      )}
-      {error && <ErrorBox message={error} />}
-
-      <div>
-        <label htmlFor="account-email" className={LABEL_CLASS}>
-          Email Pengurus *
-        </label>
-        <input
-          id="account-email"
-          type="email"
-          required
-          autoComplete="email"
-          maxLength={254}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className={INPUT_CLASS}
-        />
-      </div>
-      <div>
-        <label htmlFor="account-password" className={LABEL_CLASS}>
-          Kata Sandi *
-        </label>
-        <input
-          id="account-password"
-          type="password"
-          required
-          minLength={mode === 'create' ? 10 : 1}
-          maxLength={128}
-          autoComplete={mode === 'create' ? 'new-password' : 'current-password'}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className={INPUT_CLASS}
-        />
-        {mode === 'create' && <p className="text-[11px] text-[#5B6474] mt-1">Minimal 10 karakter.</p>}
-      </div>
-      <button
-        type="submit"
-        disabled={busy}
-        className="w-full min-h-[46px] rounded-xl bg-[#15803D] hover:bg-emerald-800 disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2"
-      >
-        {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-        {mode === 'create' ? 'Buat Akun Pengurus' : 'Masuk & Lanjutkan'}
-      </button>
-    </form>
   );
 }
 
@@ -397,7 +291,12 @@ export default function MosqueRegisterPage() {
         ) : status === 'unavailable' ? (
           <ErrorBox message="Layanan sedang tidak dapat dihubungi. Coba lagi sebentar lagi." />
         ) : status !== 'authenticated' ? (
-          <AccountStep />
+          <AccountStep
+            redirectTo="/mosque/register"
+            emailLabel="Email Pengurus *"
+            createLabel="Buat Akun Pengurus"
+            continueHint="lanjutkan pendaftaran masjid"
+          />
         ) : workspace.error ? (
           <ErrorBox message={apiErrorMessage(workspace.error)} />
         ) : hasMosque ? (

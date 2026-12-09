@@ -3,7 +3,9 @@
 import { PortalGuard } from '@/components/auth/PortalGuard';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useNotifications } from '@/lib/notifications/NotificationsContext';
+import { useResource } from '@/lib/api/useResource';
 import { useApp } from '@/lib/store/AppContext';
+import { getSponsorOrganization } from '@sejuta/api-client';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
 import {
@@ -42,7 +44,10 @@ function SponsorShellContent({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, sponsorOrg, sponsorSession } = useApp();
+  const { theme, toggleTheme, sponsorSession } = useApp();
+  const organization = useResource((signal) => getSponsorOrganization(signal), []);
+  const sponsorName = organization.data?.display_name ?? '';
+  const verified = organization.data?.verification_status === 'verified';
   const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -52,18 +57,17 @@ function SponsorShellContent({
   const bottomNav = [
     { href: '/sponsor/dashboard', label: 'Beranda', icon: Home },
     { href: '/sponsor/programs', label: 'Program', icon: HandHeart },
-    { href: '/sponsor/matching', label: 'Masjid', icon: Building2 },
+    { href: '/sponsor/monitoring', label: 'Realisasi', icon: Activity },
     { href: '/sponsor/reports', label: 'Laporan', icon: FileText },
     { href: '/sponsor/account', label: 'Akun', icon: User },
   ];
 
   const sideLinks = [
     { href: '/sponsor/dashboard', label: 'Dashboard Sponsor', sub: 'Ringkasan realisasi & dampak', icon: Home },
-    { href: '/sponsor/programs', label: 'Daftar Program', sub: 'Kelola program CSR aktif', icon: HandHeart },
-    { href: '/sponsor/matching', label: 'Matching Masjid', sub: 'Alokasi dukungan ke masjid', icon: Building2 },
-    { href: '/sponsor/monitoring', label: 'Monitoring Realisasi', sub: 'Progres instalasi & aktivitas', icon: Activity },
+    { href: '/sponsor/programs', label: 'Daftar Program', sub: 'Perjanjian & pengajuan program', icon: HandHeart },
+    { href: '/sponsor/monitoring', label: 'Monitoring Realisasi', sub: 'Masjid & layanan yang didanai', icon: Building2 },
     { href: '/sponsor/impact', label: 'Dampak & Manfaat', sub: 'Penerima manfaat agregat', icon: Sparkles },
-    { href: '/sponsor/reports', label: 'Laporan & Publikasi', sub: 'Ekspor PDF & visibilitas publik', icon: BarChart3 },
+    { href: '/sponsor/reports', label: 'Laporan & Publikasi', sub: 'Laporan dampak resmi', icon: BarChart3 },
     { href: '/sponsor/notifications', label: 'Notifikasi', sub: 'Verifikasi program & update', icon: Bell },
     { href: '/sponsor/account', label: 'Akun & Pengaturan', sub: 'Organisasi, tim & keamanan', icon: User },
   ];
@@ -138,10 +142,10 @@ function SponsorShellContent({
             <p className="text-[11px] font-semibold text-[#56B8E8] uppercase tracking-wider">
               Sponsorship &amp; CSR
             </p>
-            <p className="font-bold text-sm truncate">{sponsorOrg.name}</p>
+            <p className="font-bold text-sm truncate">{sponsorName}</p>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              {sponsorOrg.verified ? 'Sponsor Terverifikasi' : 'Menunggu Verifikasi'}
+              {verified ? 'Sponsor Terverifikasi' : 'Menunggu Verifikasi'}
             </span>
           </div>
 
@@ -204,7 +208,7 @@ function SponsorShellContent({
             <div>
               <div className="p-5 border-b border-white/15 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-bold text-sm truncate">{sponsorOrg.name}</p>
+                  <p className="font-bold text-sm truncate">{sponsorName}</p>
                   <p className="text-xs text-emerald-300 truncate">
                     {sponsorSession.userName} • {sponsorSession.roleLabel}
                   </p>

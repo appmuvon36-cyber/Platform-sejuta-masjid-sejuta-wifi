@@ -1,8 +1,14 @@
 'use client';
 
+import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
+import { Badge, Field, FormError, inputClass, successButton } from '@/components/portal/Controls';
 import { SponsorShell } from '@/components/sponsor/SponsorShell';
+import { ORGANIZATION_KIND, SPONSOR_VERIFICATION } from '@/lib/api/sponsorLabels';
+import { useAction } from '@/lib/api/useAction';
+import { useResource } from '@/lib/api/useResource';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
+import { getSponsorOrganization, updateSponsorOrganization, type OwnSponsorView } from '@sejuta/api-client';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
 import { ModalCard } from '@sejuta/ui/ModalCard';
 import {
@@ -14,43 +20,43 @@ import {
   LogOut,
   Palette,
   Shield,
-  ShieldCheck,
-  Users,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
 export default function SponsorAccountPage() {
   const router = useRouter();
-  const { sponsorOrg, updateSponsorOrgProfile, theme, toggleTheme, showToast } = useApp();
-  const { logout } = useAuth();
-  const [modalKey, setModalKey] = useState<'PROFIL' | 'TIM' | 'KEAMANAN' | 'TENTANG' | null>(null);
+  const { theme, toggleTheme, showToast } = useApp();
+  const { logout, me } = useAuth();
+  const organization = useResource((signal) => getSponsorOrganization(signal), []);
+  const [modalKey, setModalKey] = useState<'PROFIL' | 'KEAMANAN' | 'TENTANG' | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
-
-  const [orgEmail, setOrgEmail] = useState(sponsorOrg.email);
-  const [orgPhone, setOrgPhone] = useState(sponsorOrg.phone);
+  const org = organization.data;
+  const verification = org ? SPONSOR_VERIFICATION[org.verification_status] : undefined;
 
   return (
     <SponsorShell title="Akun & Pengaturan" showBack backHref="/sponsor/dashboard">
       <div className="space-y-4">
-        <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-[#ECFDF5] dark:bg-emerald-950/50 text-[#15803D] flex items-center justify-center shrink-0">
-            <Building2 className="w-6 h-6" />
+        {organization.error ? (
+          <ApiErrorPanel error={organization.error} onRetry={organization.reload} />
+        ) : !org ? (
+          <LoadingPanel />
+        ) : (
+          <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-[#ECFDF5] dark:bg-emerald-950/50 text-[#15803D] flex items-center justify-center shrink-0">
+              <Building2 className="w-6 h-6" />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <p className="text-base font-extrabold text-[#102F60] dark:text-white truncate">{org.display_name}</p>
+              <p className="text-xs text-[#5B6474] dark:text-slate-300">{ORGANIZATION_KIND[org.organization_kind] ?? org.organization_kind}</p>
+              {verification && <Badge tone={verification.tone}>{verification.label}</Badge>}
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="text-base font-extrabold text-[#102F60] dark:text-white truncate">{sponsorOrg.name}</p>
-            <p className="text-xs text-[#5B6474] dark:text-slate-300">{sponsorOrg.supportTypeLabel}</p>
-            <span className="inline-flex items-center gap-1 mt-1 text-[11px] font-bold text-[#15803D] dark:text-emerald-400">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Terverifikasi
-            </span>
-          </div>
-        </div>
+        )}
 
         <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
           {[
-            { label: 'Profil Organisasi', icon: Building2, onClick: () => setModalKey('PROFIL') },
-            { label: 'Tim & Akses', icon: Users, onClick: () => setModalKey('TIM') },
+            { label: 'Profil & Publikasi', icon: Building2, onClick: () => setModalKey('PROFIL') },
             {
               label: 'Preferensi Notifikasi',
               icon: Bell,
@@ -107,65 +113,31 @@ export default function SponsorAccountPage() {
         onClose={() => setModalKey(null)}
         title={
           modalKey === 'PROFIL'
-            ? 'Profil Organisasi Sponsor'
-            : modalKey === 'TIM'
-            ? 'Manajemen Tim & Akses'
+            ? 'Profil & Publikasi Sponsor'
             : modalKey === 'KEAMANAN'
             ? 'Keamanan Akun & 2FA'
             : 'Tentang Aplikasi Sponsorship & CSR'
         }
       >
-        {modalKey === 'PROFIL' && (
-          <div className="space-y-3 text-xs">
-            <div className="space-y-1">
-              <label className="font-bold">Email Resmi</label>
-              <input
-                value={orgEmail}
-                onChange={(e) => setOrgEmail(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A]"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="font-bold">No. Kontak</label>
-              <input
-                value={orgPhone}
-                onChange={(e) => setOrgPhone(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A]"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                updateSponsorOrgProfile({ email: orgEmail, phone: orgPhone });
-                setModalKey(null);
-              }}
-              className="w-full min-h-[44px] rounded-xl bg-[#15803D] text-white font-bold"
-            >
-              Simpan Perubahan
-            </button>
-          </div>
-        )}
-        {modalKey === 'TIM' && (
-          <div className="space-y-2 text-xs">
-            {sponsorOrg.teamMembers.map((tm) => (
-              <div key={tm.id} className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] flex justify-between">
-                <div>
-                  <p className="font-bold">{tm.name}</p>
-                  <p className="text-[#5B6474] dark:text-slate-400">{tm.email}</p>
-                </div>
-                <span className="font-bold text-[#15803D]">{tm.role}</span>
-              </div>
-            ))}
-          </div>
+        {modalKey === 'PROFIL' && org && (
+          <ProfileForm
+            org={org}
+            onSaved={() => {
+              organization.reload();
+              setModalKey(null);
+            }}
+          />
         )}
         {modalKey === 'KEAMANAN' && (
           <p className="text-xs leading-relaxed">
-            Autentikasi dua faktor (MFA) aktif untuk seluruh perubahan alokasi dana terikat dan penandatanganan dokumen PKS.
+            {me?.mfa.satisfied
+              ? 'Sesi ini sudah terverifikasi dengan autentikasi dua faktor (MFA).'
+              : 'Sesi ini belum terverifikasi MFA. Aksi sensitif akan meminta kode dari aplikasi autentikator Anda.'}
           </p>
         )}
         {modalKey === 'TENTANG' && (
           <p className="text-xs leading-relaxed">
-            Portal Sponsorship &amp; CSR Sejuta Masjid, Sejuta WiFi mendukung transparansi penuh antara mitra sponsor, pengelola program, dan masjid penerima manfaat.
+            Portal Sponsorship &amp; CSR Sejuta Masjid, Sejuta WiFi menampilkan perjanjian, alokasi, dan laporan dampak yang tercatat oleh tim platform resmi.
           </p>
         )}
       </ModalCard>
@@ -183,5 +155,52 @@ export default function SponsorAccountPage() {
         }}
       />
     </SponsorShell>
+  );
+}
+
+function ProfileForm({ org, onSaved }: { org: OwnSponsorView; onSaved: () => void }) {
+  const action = useAction();
+  const [email, setEmail] = useState(org.contact_email);
+  const [phone, setPhone] = useState(org.contact_phone);
+  const [publicAck, setPublicAck] = useState(org.public_acknowledgement);
+  const [publicName, setPublicName] = useState(org.public_name ?? org.display_name);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void action.run(
+      () =>
+        updateSponsorOrganization({
+          contact_email: email.trim(),
+          contact_phone: phone.replace(/\D/g, ''),
+          public_acknowledgement: publicAck,
+          public_name: publicAck ? publicName.trim() : null,
+        }),
+      'Profil sponsor diperbarui',
+      onSaved,
+    );
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <Field label="Email Resmi" htmlFor="sp-email">
+        <input id="sp-email" type="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+      </Field>
+      <Field label="No. Kontak" htmlFor="sp-phone" hint="Angka saja, 8–15 digit.">
+        <input id="sp-phone" inputMode="numeric" required pattern="[0-9]{8,15}" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} />
+      </Field>
+      <label className="flex items-start gap-2 text-xs cursor-pointer">
+        <input type="checkbox" checked={publicAck} onChange={(e) => setPublicAck(e.target.checked)} className="w-4 h-4 mt-0.5 accent-[#15803D]" />
+        <span>Tampilkan nama organisasi sebagai sponsor di portal publik.</span>
+      </label>
+      {publicAck && (
+        <Field label="Nama Publik" htmlFor="sp-public">
+          <input id="sp-public" required minLength={2} maxLength={120} value={publicName} onChange={(e) => setPublicName(e.target.value)} className={inputClass} />
+        </Field>
+      )}
+      <FormError message={action.error} />
+      <button type="submit" disabled={action.busy} className={`${successButton} w-full`}>
+        Simpan Perubahan
+      </button>
+    </form>
   );
 }

@@ -1,448 +1,227 @@
 'use client';
 
-import { formatIdr } from '@/lib/data/portalsSeed';
-import { useApp } from '@/lib/store/AppContext';
-import type { SponsorCategory, SponsorProgramType, SponsorSupportForm } from '@sejuta/schemas';
-import { ModalCard } from '@sejuta/ui/ModalCard';
+import { AccountStep } from '@/components/auth/AccountStep';
+import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
+import { Badge, Field, FormError, inputClass, secondaryButton, successButton, textareaClass } from '@/components/portal/Controls';
+import { formatDate, formatRupiah, parseRupiahInput } from '@/lib/api/labels';
+import { APPLICATION_STATUS, ORGANIZATION_KIND, PROGRAM_TYPE } from '@/lib/api/sponsorLabels';
+import { useAction } from '@/lib/api/useAction';
+import { useResource } from '@/lib/api/useResource';
+import { useAuth } from '@/lib/auth/AuthContext';
 import {
-  ArrowLeft,
-  CheckCircle2,
-  FileCheck2,
-  HandHeart,
-  Landmark,
-  Laptop,
-  Router,
-  UploadCloud,
-  Wifi,
-} from 'lucide-react';
+  listMySponsorApplications,
+  newIdempotencyKey,
+  submitSponsorApplication,
+  withdrawSponsorApplication,
+  type ApplicationCreate,
+  type ApplicationView,
+} from '@sejuta/api-client';
+import { ArrowLeft, HandHeart, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
 export default function SponsorRegisterPage() {
-  const router = useRouter();
-  const { registerSponsorOrg } = useApp();
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
-
-  const [orgName, setOrgName] = useState('PT Nusantara Peduli');
-  const [supportTypeLabel, setSupportTypeLabel] = useState('CSR Perusahaan');
-  const [email, setEmail] = useState('csr@nusantarapeduli.co.id');
-  const [phone, setPhone] = useState('0812 3456 7890');
-
-  const [category, setCategory] = useState<SponsorCategory>('Perusahaan');
-  const [legalDocName, setLegalDocName] = useState('NIB_Perusahaan.pdf');
-  const [uploadModalOpen, setUploadModalOpen] = useState(false);
-
-  const [programType, setProgramType] = useState<SponsorProgramType>('Penyediaan WiFi Masjid');
-  const [supportForm, setSupportForm] = useState<SponsorSupportForm>('Pendanaan (Biaya Program)');
-  const [estimatedAmount, setEstimatedAmount] = useState(100000000);
-  const [targetMosques, setTargetMosques] = useState(10);
-  const [agreed, setAgreed] = useState(true);
-
-  const handleSubmit = () => {
-    const created = registerSponsorOrg({
-      name: orgName,
-      category,
-      supportTypeLabel,
-      email,
-      phone,
-      legalDocName,
-      initialProgramType: programType,
-      supportForm,
-      estimatedAmountIdr: estimatedAmount,
-      targetMosques,
-    });
-    router.push(`/sponsor/programs/${created.id}`);
-  };
+  const { status } = useAuth();
 
   return (
     <div className="min-h-screen bg-[#F5F7FA] dark:bg-[#0A1628] py-6 px-4">
       <div className="max-w-lg mx-auto rounded-3xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-5 sm:p-7 shadow-xl space-y-5">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => (step > 1 ? setStep((s) => (s - 1) as 1 | 2 | 3 | 4 | 5) : router.push('/sponsor/login'))}
+          <Link
+            href="/sponsor/login"
             aria-label="Kembali"
             className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-[#102F60] dark:text-white"
           >
             <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div>
-            <h1 className="text-lg font-extrabold text-[#102F60] dark:text-white">
-              {step === 5 ? 'Review & Pengajuan' : 'Registrasi Sponsor/CSR'}
-            </h1>
-            <p className="text-xs text-[#5B6474] dark:text-slate-300">
-              Langkah {Math.min(step, 4)} dari 4 • Kemitraan Program WiFi Masjid
-            </p>
-          </div>
-        </div>
-
-        {/* Stepper (Screens 03–07) */}
-        <div className="flex items-center justify-between gap-2 px-1">
-          {[1, 2, 3, 4].map((num) => {
-            const done = step > num;
-            const active = step === num || (step === 5 && num === 4);
-            return (
-              <React.Fragment key={num}>
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold transition ${
-                    done || active
-                      ? 'bg-[#15803D] text-white'
-                      : 'bg-slate-200 dark:bg-[#0F1F3A] text-[#5B6474] dark:text-slate-400'
-                  }`}
-                >
-                  {num}
-                </div>
-                {num < 4 && (
-                  <div
-                    className={`flex-1 h-1 rounded-full ${
-                      step > num ? 'bg-[#15803D]' : 'bg-slate-200 dark:bg-[#0F1F3A]'
-                    }`}
-                  />
-                )}
-              </React.Fragment>
-            );
-          })}
-        </div>
-
-        {/* Step 1: Data Organisasi (Screen 03) */}
-        {step === 1 && (
-          <div className="space-y-4">
-            <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Data Organisasi</h2>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold">Nama Organisasi/Perusahaan *</label>
-              <input
-                value={orgName}
-                onChange={(e) => setOrgName(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold">Jenis Dukungan *</label>
-              <select
-                value={supportTypeLabel}
-                onChange={(e) => setSupportTypeLabel(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-sm"
-              >
-                <option value="CSR Perusahaan">CSR Perusahaan</option>
-                <option value="Hibah Yayasan / Lembaga Sosial">Hibah Yayasan / Lembaga Sosial</option>
-                <option value="Dukungan BUMN / Instansi">Dukungan BUMN / Instansi</option>
-                <option value="Kolaborasi Komunitas">Kolaborasi Komunitas</option>
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold">Email Resmi *</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold">No. Kontak *</label>
-              <input
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-sm"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              className="w-full min-h-[48px] rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white font-bold text-sm"
-            >
-              Lanjutkan →
-            </button>
-          </div>
-        )}
-
-        {/* Step 2: Profil & Legalitas (Screen 04) */}
-        {step === 2 && (
-          <div className="space-y-4">
-            <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Profil &amp; Legalitas</h2>
-            <div className="space-y-2">
-              <p className="text-xs font-bold">Kategori Organisasi</p>
-              {(
-                ['Perusahaan', 'Yayasan / Lembaga Sosial', 'Pemerintah / BUMN', 'Komunitas / Lainnya'] as SponsorCategory[]
-              ).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategory(cat)}
-                  className={`w-full min-h-[44px] px-3.5 rounded-xl border text-left text-xs font-semibold flex items-center gap-3 ${
-                    category === cat
-                      ? 'border-[#15803D] bg-[#ECFDF5] dark:bg-emerald-950/30 text-[#15803D] dark:text-emerald-300'
-                      : 'border-[#E2E8F0] dark:border-[#1E3A5F]'
-                  }`}
-                >
-                  <span
-                    className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                      category === cat ? 'border-[#15803D]' : 'border-slate-400'
-                    }`}
-                  >
-                    {category === cat && <span className="w-2 h-2 rounded-full bg-[#15803D]" />}
-                  </span>
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            <div className="space-y-1.5">
-              <p className="text-xs font-bold">Upload Legalitas</p>
-              <button
-                type="button"
-                onClick={() => setUploadModalOpen(true)}
-                className="w-full rounded-2xl border border-[#15803D]/50 bg-[#ECFDF5]/60 dark:bg-emerald-950/20 p-3.5 flex items-center justify-between gap-3 text-left"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <FileCheck2 className="w-5 h-5 text-[#15803D] shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold truncate">{legalDocName}</p>
-                    <p className="text-[11px] text-[#5B6474] dark:text-slate-300">2,4 MB • Klik untuk ganti berkas</p>
-                  </div>
-                </div>
-                <CheckCircle2 className="w-5 h-5 text-[#15803D] shrink-0" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setStep(3)}
-              className="w-full min-h-[48px] rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white font-bold text-sm"
-            >
-              Lanjutkan →
-            </button>
-          </div>
-        )}
-
-        {/* Step 3: Program Dukungan (Screen 05) */}
-        {step === 3 && (
-          <div className="space-y-4">
-            <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Program Dukungan</h2>
-            <p className="text-xs font-semibold text-[#5B6474] dark:text-slate-300">Pilih Program</p>
-            <div className="space-y-2.5">
-              {[
-                {
-                  type: 'Penyediaan WiFi Masjid' as SponsorProgramType,
-                  desc: 'Dukungan instalasi & layanan internet di masjid',
-                  icon: Wifi,
-                },
-                {
-                  type: 'Infrastruktur & Perangkat' as SponsorProgramType,
-                  desc: 'Router, access point, dan perangkat jaringan',
-                  icon: Router,
-                },
-                {
-                  type: 'Operasional Program' as SponsorProgramType,
-                  desc: 'Dukungan biaya operasional & koordinasi wilayah',
-                  icon: Landmark,
-                },
-                {
-                  type: 'Program Edukasi Digital' as SponsorProgramType,
-                  desc: 'Pelatihan dan literasi digital jamaah & pengurus',
-                  icon: Laptop,
-                },
-              ].map((opt) => {
-                const Icon = opt.icon;
-                const active = programType === opt.type;
-                return (
-                  <button
-                    key={opt.type}
-                    type="button"
-                    onClick={() => setProgramType(opt.type)}
-                    className={`w-full rounded-2xl border p-3.5 text-left flex items-start gap-3 transition ${
-                      active
-                        ? 'border-[#15803D] bg-[#ECFDF5] dark:bg-emerald-950/40'
-                        : 'border-[#E2E8F0] dark:border-[#1E3A5F]'
-                    }`}
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#0F1F3A] text-[#15803D] flex items-center justify-center shrink-0 shadow-xs">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-[#102F60] dark:text-white">{opt.type}</p>
-                      <p className="text-[11px] text-[#5B6474] dark:text-slate-300 mt-0.5">{opt.desc}</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-            <button
-              type="button"
-              onClick={() => setStep(4)}
-              className="w-full min-h-[48px] rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white font-bold text-sm"
-            >
-              Lanjutkan →
-            </button>
-          </div>
-        )}
-
-        {/* Step 4: Detail & Estimasi (Screen 06) */}
-        {step === 4 && (
-          <div className="space-y-4">
-            <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Detail &amp; Estimasi</h2>
-            <div className="space-y-2">
-              <p className="text-xs font-bold">Bentuk Dukungan</p>
-              {(
-                ['Pendanaan (Biaya Program)', 'Barang / Perangkat', 'Layanan / In-Kind', 'Kombinasi'] as SponsorSupportForm[]
-              ).map((form) => (
-                <button
-                  key={form}
-                  type="button"
-                  onClick={() => setSupportForm(form)}
-                  className={`w-full min-h-[44px] px-3.5 rounded-xl border text-left text-xs font-semibold flex items-center gap-3 ${
-                    supportForm === form
-                      ? 'border-[#15803D] bg-[#ECFDF5] dark:bg-emerald-950/30 text-[#15803D] dark:text-emerald-300'
-                      : 'border-[#E2E8F0] dark:border-[#1E3A5F]'
-                  }`}
-                >
-                  <span
-                    className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                      supportForm === form ? 'border-[#15803D]' : 'border-slate-400'
-                    }`}
-                  >
-                    {supportForm === form && <span className="w-2 h-2 rounded-full bg-[#15803D]" />}
-                  </span>
-                  {form}
-                </button>
-              ))}
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold">Estimasi Nilai Dukungan (IDR)</label>
-              <input
-                type="number"
-                min={5000000}
-                step={5000000}
-                value={estimatedAmount}
-                onChange={(e) => setEstimatedAmount(Number(e.target.value) || 0)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-sm font-bold tabular-nums"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold">Target Dampak (Opsional)</label>
-              <select
-                value={targetMosques}
-                onChange={(e) => setTargetMosques(Number(e.target.value))}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-sm"
-              >
-                <option value={5}>5 Masjid (±125 Rumah Tangga)</option>
-                <option value={10}>10 Masjid (±250 Rumah Tangga)</option>
-                <option value={25}>25 Masjid (±625 Rumah Tangga)</option>
-                <option value={50}>50 Masjid (±1.250 Rumah Tangga)</option>
-              </select>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setStep(5)}
-              className="w-full min-h-[48px] rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white font-bold text-sm"
-            >
-              Lanjutkan →
-            </button>
-          </div>
-        )}
-
-        {/* Step 5: Review & Pengajuan (Screen 07) */}
-        {step === 5 && (
-          <div className="space-y-4">
-            <div className="rounded-2xl bg-[#ECFDF5] dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-4 flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-[#15803D] text-white flex items-center justify-center shrink-0">
-                <HandHeart className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-[#15803D] dark:text-emerald-300">Program CSR</p>
-                <p className="text-sm font-extrabold text-[#102F60] dark:text-white">{programType}</p>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E3A5F] divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F] text-xs">
-              <div className="p-3 flex justify-between gap-2">
-                <span className="text-[#5B6474] dark:text-slate-300">Organisasi</span>
-                <span className="font-bold text-right">{orgName}</span>
-              </div>
-              <div className="p-3 flex justify-between gap-2">
-                <span className="text-[#5B6474] dark:text-slate-300">Jenis Dukungan</span>
-                <span className="font-bold text-right">{supportForm}</span>
-              </div>
-              <div className="p-3 flex justify-between gap-2">
-                <span className="text-[#5B6474] dark:text-slate-300">Estimasi Nilai</span>
-                <span className="font-bold text-right tabular-nums">{formatIdr(estimatedAmount)}</span>
-              </div>
-              <div className="p-3 flex justify-between gap-2">
-                <span className="text-[#5B6474] dark:text-slate-300">Target</span>
-                <span className="font-bold text-right tabular-nums">
-                  {targetMosques} Masjid (±{targetMosques * 25} RT)
-                </span>
-              </div>
-            </div>
-
-            <label className="flex items-start gap-2.5 text-xs text-[#5B6474] dark:text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={agreed}
-                onChange={(e) => setAgreed(e.target.checked)}
-                className="mt-0.5 rounded border-slate-300 text-[#15803D]"
-              />
-              <span>
-                Saya menyatakan bahwa data yang diisi benar, sesuai dana terikat (restricted funds), dan dapat dipertanggungjawabkan.
-              </span>
-            </label>
-
-            <button
-              type="button"
-              disabled={!agreed}
-              onClick={handleSubmit}
-              className="w-full min-h-[48px] rounded-xl bg-[#15803D] hover:bg-emerald-800 disabled:opacity-50 text-white font-bold text-sm"
-            >
-              Ajukan Program
-            </button>
-          </div>
-        )}
-
-        <div className="text-center pt-1">
-          <Link href="/sponsor/login" className="text-xs font-semibold text-[#1769C2] dark:text-[#56B8E8] hover:underline">
-            Sudah memiliki akun? Masuk di sini
           </Link>
+          <div>
+            <h1 className="text-lg font-extrabold text-[#102F60] dark:text-white">Registrasi Sponsor/CSR</h1>
+            <p className="text-xs text-[#5B6474] dark:text-slate-300">Kemitraan Program WiFi Masjid</p>
+          </div>
         </div>
-      </div>
 
-      <ModalCard
-        open={uploadModalOpen}
-        onClose={() => setUploadModalOpen(false)}
-        title="Unggah Dokumen Legalitas Organisasi"
-        subtitle="Format PDF/JPG, maksimal 5 MB."
-        footer={
-          <button
-            type="button"
-            onClick={() => setUploadModalOpen(false)}
-            className="min-h-[44px] px-4 rounded-xl bg-[#15803D] text-white text-xs font-bold"
-          >
-            Simpan Berkas
-          </button>
-        }
-      >
-        <div className="space-y-3">
-          <label className="flex flex-col items-center justify-center p-5 border-2 border-dashed border-[#E2E8F0] dark:border-[#1E3A5F] rounded-2xl cursor-pointer hover:border-[#15803D]">
-            <UploadCloud className="w-7 h-7 text-[#15803D] mb-2" />
-            <span className="text-xs font-bold">Pilih Berkas NIB / Akta Pendirian</span>
-            <input
-              type="file"
-              accept=".pdf,.jpg,.png"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) setLegalDocName(file.name);
-              }}
+        {status === 'loading' ? (
+          <div className="flex items-center gap-2 py-6 text-sm text-[#5B6474]">
+            <Loader2 className="w-4 h-4 animate-spin" /> Memeriksa sesi…
+          </div>
+        ) : status === 'unavailable' ? (
+          <ApiErrorPanel error={new Error('Layanan sedang tidak dapat dihubungi. Coba lagi sebentar lagi.')} />
+        ) : status === 'anonymous' ? (
+          <>
+            <p className="text-xs text-[#5B6474] dark:text-slate-300">
+              Buat akun atau masuk terlebih dahulu. Pengajuan sponsor dikaitkan dengan akun Anda agar statusnya dapat
+              dipantau.
+            </p>
+            <AccountStep
+              redirectTo="/sponsor/register"
+              emailLabel="Email Penanggung Jawab *"
+              createLabel="Buat Akun Sponsor"
+              continueHint="lanjutkan pengajuan sponsor"
             />
-          </label>
-          <p className="text-xs text-[#5B6474] dark:text-slate-300">
-            Berkas terpilih: <strong>{legalDocName}</strong>
-          </p>
-        </div>
-      </ModalCard>
+          </>
+        ) : (
+          <Applications />
+        )}
+      </div>
     </div>
+  );
+}
+
+function Applications() {
+  const applications = useResource((signal) => listMySponsorApplications(signal), []);
+  const action = useAction();
+  const open = applications.data?.find((a) => a.status === 'submitted' || a.status === 'under_review');
+
+  if (applications.error) return <ApiErrorPanel error={applications.error} onRetry={applications.reload} />;
+  if (!applications.data) return <LoadingPanel />;
+
+  return (
+    <div className="space-y-4">
+      {applications.data.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-bold text-[#102F60] dark:text-white">Pengajuan Saya</h2>
+          {applications.data.map((a) => (
+            <ApplicationCard
+              key={a.id}
+              application={a}
+              busy={action.busy}
+              onWithdraw={() =>
+                void action.run(() => withdrawSponsorApplication(a.id), 'Pengajuan ditarik', applications.reload)
+              }
+            />
+          ))}
+          <FormError message={action.error} />
+        </section>
+      )}
+      {open ? (
+        <p className="text-xs rounded-xl bg-[#EBF5FB] dark:bg-[#0F1F3A] p-3 text-[#102F60] dark:text-slate-200">
+          Pengajuan {open.reference_number} sedang diproses tim platform. Anda akan menerima notifikasi setelah ditinjau.
+        </p>
+      ) : (
+        <ApplicationForm onSubmitted={applications.reload} />
+      )}
+    </div>
+  );
+}
+
+function ApplicationCard({ application, busy, onWithdraw }: { application: ApplicationView; busy: boolean; onWithdraw: () => void }) {
+  const statusInfo = APPLICATION_STATUS[application.status];
+  const pending = application.status === 'submitted' || application.status === 'under_review';
+  return (
+    <div className="rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] p-3 space-y-1.5 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-bold text-[#102F60] dark:text-white truncate">{application.organization_name}</p>
+        <Badge tone={statusInfo?.tone ?? 'slate'}>{statusInfo?.label ?? application.status}</Badge>
+      </div>
+      <p className="text-[#5B6474] dark:text-slate-400">
+        {application.reference_number} • {PROGRAM_TYPE[application.program_interest] ?? application.program_interest} •{' '}
+        {formatDate(application.created_at)}
+      </p>
+      {application.review_note && <p>Catatan tim platform: {application.review_note}</p>}
+      {application.status === 'accepted' && (
+        <Link href="/sponsor/login" className="font-bold text-[#15803D]">
+          Masuk ke Portal Sponsor →
+        </Link>
+      )}
+      {pending && (
+        <button type="button" disabled={busy} onClick={onWithdraw} className={`${secondaryButton} w-full`}>
+          Tarik Pengajuan
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ApplicationForm({ onSubmitted }: { onSubmitted: () => void }) {
+  const action = useAction();
+  const [idempotencyKey] = useState(() => newIdempotencyKey());
+  const [form, setForm] = useState({
+    organization_name: '',
+    organization_kind: 'company' as ApplicationCreate['organization_kind'],
+    registration_number: '',
+    contact_name: '',
+    contact_email: '',
+    contact_phone: '',
+    program_interest: 'mosque_wifi' as ApplicationCreate['program_interest'],
+    intended_amount: '',
+    message: '',
+  });
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((f) => ({ ...f, [key]: value }));
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const body: ApplicationCreate = {
+      organization_name: form.organization_name.trim(),
+      organization_kind: form.organization_kind,
+      registration_number: form.registration_number.trim() || null,
+      contact_name: form.contact_name.trim(),
+      contact_email: form.contact_email.trim(),
+      contact_phone: form.contact_phone.replace(/\D/g, ''),
+      program_interest: form.program_interest,
+      intended_amount: form.intended_amount || null,
+      message: form.message.trim() || null,
+    };
+    void action.run(() => submitSponsorApplication(body, idempotencyKey), 'Pengajuan sponsor terkirim', onSubmitted);
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <div className="flex items-center gap-2 text-sm font-bold text-[#102F60] dark:text-white">
+        <HandHeart className="w-4 h-4 text-[#15803D]" /> Data Organisasi
+      </div>
+      <Field label="Nama Organisasi *" htmlFor="org-name">
+        <input id="org-name" required minLength={2} maxLength={200} value={form.organization_name} onChange={(e) => set('organization_name', e.target.value)} className={inputClass} />
+      </Field>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Field label="Jenis Organisasi *" htmlFor="org-kind">
+          <select id="org-kind" value={form.organization_kind} onChange={(e) => set('organization_kind', e.target.value as ApplicationCreate['organization_kind'])} className={inputClass}>
+            {Object.entries(ORGANIZATION_KIND).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="No. Registrasi (NIB/SK)" htmlFor="org-reg">
+          <input id="org-reg" maxLength={100} value={form.registration_number} onChange={(e) => set('registration_number', e.target.value)} className={inputClass} />
+        </Field>
+      </div>
+      <Field label="Nama Penanggung Jawab *" htmlFor="contact-name">
+        <input id="contact-name" required minLength={2} maxLength={120} value={form.contact_name} onChange={(e) => set('contact_name', e.target.value)} className={inputClass} />
+      </Field>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Field label="Email Resmi *" htmlFor="contact-email">
+          <input id="contact-email" type="email" required maxLength={254} value={form.contact_email} onChange={(e) => set('contact_email', e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="No. Kontak *" htmlFor="contact-phone" hint="Angka saja, 8–15 digit.">
+          <input id="contact-phone" inputMode="numeric" required pattern="[0-9]{8,15}" value={form.contact_phone} onChange={(e) => set('contact_phone', e.target.value)} className={inputClass} />
+        </Field>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Field label="Minat Program *" htmlFor="program">
+          <select id="program" value={form.program_interest} onChange={(e) => set('program_interest', e.target.value as ApplicationCreate['program_interest'])} className={inputClass}>
+            {Object.entries(PROGRAM_TYPE).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Perkiraan Dana (Rp)" htmlFor="amount" hint={form.intended_amount ? formatRupiah(form.intended_amount) : undefined}>
+          <input id="amount" inputMode="numeric" value={form.intended_amount} onChange={(e) => set('intended_amount', parseRupiahInput(e.target.value))} className={inputClass} />
+        </Field>
+      </div>
+      <Field label="Pesan untuk Tim Platform" htmlFor="message">
+        <textarea id="message" rows={3} maxLength={2000} value={form.message} onChange={(e) => set('message', e.target.value)} className={textareaClass} />
+      </Field>
+      <FormError message={action.error} />
+      <button type="submit" disabled={action.busy} className={`${successButton} w-full`}>
+        Kirim Pengajuan
+      </button>
+      <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
+        Tim platform meninjau pengajuan dan menghubungi penanggung jawab. Perjanjian kerja sama dibuat setelah pengajuan
+        diterima.
+      </p>
+    </form>
   );
 }
