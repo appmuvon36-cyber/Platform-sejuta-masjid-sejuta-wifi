@@ -7,7 +7,6 @@ import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
 import {
   Bell,
   ChevronRight,
-  Globe,
   Info,
   LogOut,
   Palette,
@@ -19,18 +18,12 @@ import { useState } from 'react';
 
 export default function CampaignSettingsPage() {
   const router = useRouter();
-  const { theme, toggleTheme, campaignSession, showToast } = useApp();
+  const { theme, toggleTheme, campaignSession } = useApp();
   const { logout } = useAuth();
 
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [notifModalOpen, setNotifModalOpen] = useState(false);
-  const [langModalOpen, setLangModalOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
-
-  const [language, setLanguage] = useState('Indonesia');
-  const [notifyWa, setNotifyWa] = useState(true);
-  const [notifyEmail, setNotifyEmail] = useState(true);
 
   return (
     <CampaignShell title="Pengaturan" showBack backHref="/campaign/dashboard">
@@ -58,7 +51,7 @@ export default function CampaignSettingsPage() {
 
           <button
             type="button"
-            onClick={() => setNotifModalOpen(true)}
+            onClick={() => router.push('/campaign/notifications')}
             className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7FA] dark:hover:bg-[#0F1F3A]"
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -66,27 +59,10 @@ export default function CampaignSettingsPage() {
                 <Bell className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <p className="font-bold text-sm text-[#102F60] dark:text-white">Preferensi Notifikasi</p>
+                <p className="font-bold text-sm text-[#102F60] dark:text-white">Notifikasi</p>
                 <p className="text-xs text-[#5B6474] dark:text-slate-400 truncate">
-                  Atur notifikasi kampanye &amp; batas target
+                  Pembaruan kampanye dari platform
                 </p>
-              </div>
-            </div>
-            <ChevronRight className="w-4 h-4 text-[#5B6474] shrink-0" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setLangModalOpen(true)}
-            className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[#F5F7FA] dark:hover:bg-[#0F1F3A]"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/50 text-[#15803D] dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <Globe className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="font-bold text-sm text-[#102F60] dark:text-white">Bahasa</p>
-                <p className="text-xs text-[#5B6474] dark:text-slate-400">{language}</p>
               </div>
             </div>
             <ChevronRight className="w-4 h-4 text-[#5B6474] shrink-0" />
@@ -168,86 +144,6 @@ export default function CampaignSettingsPage() {
                 <dd className="font-bold text-[#102F60] dark:text-white">{campaignSession.regionScope}</dd>
               </div>
             </dl>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Preferensi Notifikasi */}
-      {notifModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-5 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-base text-[#102F60] dark:text-white">Preferensi Notifikasi</h2>
-              <button
-                type="button"
-                onClick={() => setNotifModalOpen(false)}
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="space-y-3 text-sm">
-              <label className="flex items-center justify-between cursor-pointer">
-                <span>Notifikasi Minat Baru (WhatsApp)</span>
-                <input
-                  type="checkbox"
-                  checked={notifyWa}
-                  onChange={(e) => setNotifyWa(e.target.checked)}
-                  className="w-4 h-4 accent-[#15803D]"
-                />
-              </label>
-              <label className="flex items-center justify-between cursor-pointer">
-                <span>Ringkasan Laporan Mingguan (Email)</span>
-                <input
-                  type="checkbox"
-                  checked={notifyEmail}
-                  onChange={(e) => setNotifyEmail(e.target.checked)}
-                  className="w-4 h-4 accent-[#15803D]"
-                />
-              </label>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                showToast('Preferensi notifikasi disimpan.');
-                setNotifModalOpen(false);
-              }}
-              className="w-full min-h-[44px] rounded-xl bg-[#102F60] text-white text-sm font-bold"
-            >
-              Simpan Pengaturan
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Bahasa */}
-      {langModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-5 space-y-3 shadow-xl">
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-base text-[#102F60] dark:text-white">Pilih Bahasa</h2>
-              <button type="button" onClick={() => setLangModalOpen(false)}>
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            {['Indonesia', 'English (Program Reference)'].map((opt) => (
-              <button
-                key={opt}
-                type="button"
-                onClick={() => {
-                  setLanguage(opt);
-                  showToast(`Bahasa diatur ke ${opt}.`);
-                  setLangModalOpen(false);
-                }}
-                className={`w-full min-h-[44px] px-4 rounded-xl text-left text-sm font-bold border ${
-                  language === opt
-                    ? 'bg-[#ECFDF5] border-[#15803D] text-[#15803D]'
-                    : 'border-[#E2E8F0] dark:border-[#1E3A5F]'
-                }`}
-              >
-                {opt}
-              </button>
-            ))}
           </div>
         </div>
       )}

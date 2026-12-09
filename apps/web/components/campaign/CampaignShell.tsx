@@ -7,7 +7,6 @@ import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
 import {
-  Activity,
   ArrowLeft,
   BarChart3,
   Bell,
@@ -51,20 +50,19 @@ function CampaignShellContent({
 
   const bottomNav = [
     { href: '/campaign/dashboard', label: 'Beranda', icon: Home },
-    { href: '/campaign/list', label: 'Kampanye', icon: Megaphone },
-    { href: '/campaign/interests', label: 'Data', icon: Users },
+    { href: '/campaign/list', label: 'Tinjau', icon: Megaphone },
+    { href: '/campaign/interests', label: 'Minat', icon: Users },
     { href: '/campaign/reports', label: 'Laporan', icon: BarChart3 },
     { href: '/campaign/settings', label: 'Akun', icon: User },
   ];
 
   const sideLinks = [
     { href: '/campaign/dashboard', label: 'Dashboard', sub: 'Ringkasan kampanye wilayah', icon: Home },
-    { href: '/campaign/list', label: 'Kampanye', sub: 'Kelola kampanye program', icon: Megaphone },
-    { href: '/campaign/create', label: 'Buat Kampanye', sub: 'Wizard target 25 rumah tangga', icon: PlusCircle },
-    { href: '/campaign/interests', label: 'Data Minat', sub: 'Pendaftaran rumah tangga', icon: Users },
-    { href: '/campaign/monitoring', label: 'Monitoring Realtime', sub: 'Progres kumulatif harian', icon: Activity },
-    { href: '/campaign/isp-coordination', label: 'Koordinasi ISP', sub: 'Status & progres instalasi', icon: Router },
-    { href: '/campaign/reports', label: 'Laporan', sub: 'Statistik & evaluasi', icon: BarChart3 },
+    { href: '/campaign/list', label: 'Tinjau Kampanye', sub: 'Setujui, terbitkan & jeda', icon: Megaphone },
+    { href: '/campaign/create', label: 'Buat Kampanye', sub: 'Atas nama masjid terverifikasi', icon: PlusCircle },
+    { href: '/campaign/interests', label: 'Minat Warga', sub: 'Jumlah agregat per kampanye', icon: Users },
+    { href: '/campaign/isp-coordination', label: 'Koordinasi ISP', sub: 'Kandidat provider per kampanye', icon: Router },
+    { href: '/campaign/reports', label: 'Laporan', sub: 'Ringkasan per wilayah', icon: BarChart3 },
     { href: '/campaign/notifications', label: 'Notifikasi', sub: 'Pembaruan sistem & minat', icon: Bell },
     { href: '/campaign/settings', label: 'Pengaturan', sub: 'Akun, tampilan & keamanan', icon: Settings },
   ];

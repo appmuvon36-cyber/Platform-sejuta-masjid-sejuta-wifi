@@ -1,6 +1,5 @@
 import { apiRequest, newIdempotencyKey } from './http';
 import type {
-  AdminCampaignView,
   IspJobView,
   PartnerApplicationCreate,
   PartnerApplicationReceipt,
@@ -178,18 +177,6 @@ export function getProviderCandidates(
     `/admin/provider-candidates?${params.toString()}`,
     { signal },
   );
-}
-
-
-
-export function listAllocationCampaigns(
-  status?: AdminCampaignView['status'],
-  signal?: AbortSignal,
-): Promise<AdminCampaignView[]> {
-  const params = new URLSearchParams();
-  if (status) params.set('status', status);
-  const suffix = params.size ? `?${params.toString()}` : '';
-  return apiRequest<AdminCampaignView[]>(`/admin/campaigns${suffix}`, { signal });
 }
 
 

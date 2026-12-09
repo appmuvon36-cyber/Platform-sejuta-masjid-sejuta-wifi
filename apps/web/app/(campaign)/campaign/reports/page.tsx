@@ -1,142 +1,78 @@
 'use client';
 
 import { CampaignShell } from '@/components/campaign/CampaignShell';
-import { useApp } from '@/lib/store/AppContext';
-import { Download, Printer } from 'lucide-react';
-import { useState } from 'react';
+import { STAGES, progressPct, stageCount, useOperatorCampaigns } from '@/components/campaign/OperatorCampaigns';
+import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
+import { Stat, cardClass, secondaryButton } from '@/components/portal/Controls';
+import { formatDateTime } from '@/lib/api/labels';
+import { Printer } from 'lucide-react';
 
 export default function CampaignReportsPage() {
-  const { campaigns, mosques, interests, showToast } = useApp();
-  const [period, setPeriod] = useState('Okt 2026');
-
-  const totalCampaigns = campaigns.length;
-  const totalInterests = Math.max(272, interests.length + 260);
-  const verifiedTotal = Math.max(185, interests.filter((i) => i.phoneVerified).length + 175);
-  const avgProgress = Math.round(
-    campaigns.reduce(
-      (acc, c) => acc + Math.min(100, Math.round((c.validInterestsCount / Math.max(1, c.targetValidInterests)) * 100)),
-      0
-    ) / Math.max(1, campaigns.length)
-  );
-
-  const handlePrintPdf = () => {
-    if (typeof window !== 'undefined') {
-      window.print();
-    }
-    showToast(`Laporan periode ${period} siap dicetak / disimpan sebagai PDF.`);
-  };
-
-  const handleExportAggregateCsv = () => {
-    const header = 'Masjid,Wilayah,Status,MinatValid,Target,Persentase\n';
-    const rows = campaigns
-      .map((c) => {
-        const m = mosques.find((mq) => mq.id === c.mosqueId);
-        const pct = Math.min(100, Math.round((c.validInterestsCount / Math.max(1, c.targetValidInterests)) * 100));
-        return `"${m?.name || c.title}","${m?.city || '-'}","${c.status}",${c.validInterestsCount},${c.targetValidInterests},${pct}%`;
-      })
-      .join('\n');
-    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `laporan-kampanye-${period.replace(/\s+/g, '-').toLowerCase()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('Ringkasan agregat kampanye (tanpa PII warga) berhasil diunduh.');
-  };
+  const campaigns = useOperatorCampaigns();
+  const all = (campaigns.data ?? []).filter((c) => c.status !== 'draft');
+  const validTotal = all.reduce((sum, c) => sum + c.valid_interest_count, 0);
+  const avg = all.length ? Math.round(all.reduce((sum, c) => sum + progressPct(c), 0) / all.length) : 0;
+  const byRegion = new Map<string, { campaigns: number; valid: number; active: number }>();
+  for (const c of all) {
+    const key = c.region_name ?? 'Wilayah belum ditetapkan';
+    const row = byRegion.get(key) ?? { campaigns: 0, valid: 0, active: 0 };
+    row.campaigns += 1;
+    row.valid += c.valid_interest_count;
+    if (c.status === 'active' || c.status === 'renewed') row.active += 1;
+    byRegion.set(key, row);
+  }
 
   return (
-    <CampaignShell title="Laporan & Evaluasi" showBack backHref="/campaign/dashboard">
-      <div className="space-y-5">
-        {/* Periode selector (Screen 13) */}
-        <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs font-bold text-[#5B6474] dark:text-slate-300">Periode Evaluasi</span>
-          <select
-            value={period}
-            onChange={(e) => setPeriod(e.target.value)}
-            className="min-h-[42px] px-3.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] text-sm font-bold text-[#102F60] dark:text-white"
-          >
-            <option value="Okt 2026">Okt 2026</option>
-            <option value="Nov 2026">Nov 2026</option>
-            <option value="Des 2026">Des 2026</option>
-          </select>
-        </section>
-
-        {/* 4 KPI Summary Cards (Screen 13) */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-2xl bg-[#ECFDF5] dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-4 text-center space-y-1">
-            <p className="text-2xl font-extrabold text-[#15803D] dark:text-emerald-400 tabular-nums">
-              {totalCampaigns}
-            </p>
-            <p className="text-xs font-semibold">Kampanye</p>
-          </div>
-          <div className="rounded-2xl bg-[#FEF3C7] dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-4 text-center space-y-1">
-            <p className="text-2xl font-extrabold text-[#B45309] dark:text-amber-300 tabular-nums">
-              {totalInterests}
-            </p>
-            <p className="text-xs font-semibold">Total Minat</p>
-          </div>
-          <div className="rounded-2xl bg-[#ECFDF5] dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-4 text-center space-y-1">
-            <p className="text-2xl font-extrabold text-[#15803D] dark:text-emerald-400 tabular-nums">
-              {verifiedTotal}
-            </p>
-            <p className="text-xs font-semibold">Terverifikasi</p>
-          </div>
-          <div className="rounded-2xl bg-[#FEF3C7] dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-4 text-center space-y-1">
-            <p className="text-2xl font-extrabold text-[#B45309] dark:text-amber-300 tabular-nums">
-              {avgProgress}%
-            </p>
-            <p className="text-xs font-semibold">Rata-rata Progres</p>
-          </div>
-        </section>
-
-        {/* Performa Kampanye (Screen 13) */}
-        <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-5 space-y-4 shadow-xs">
-          <h2 className="font-bold text-sm sm:text-base text-[#102F60] dark:text-white">Performa Kampanye</h2>
-          <div className="space-y-4">
-            {campaigns.map((camp) => {
-              const m = mosques.find((mq) => mq.id === camp.mosqueId);
-              const pct = Math.min(
-                100,
-                Math.round((camp.validInterestsCount / Math.max(1, camp.targetValidInterests)) * 100)
-              );
-              return (
-                <div key={camp.id} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-bold">
-                    <span className="text-[#172033] dark:text-slate-200 truncate">{m?.name || camp.title}</span>
-                    <span className="text-[#15803D] dark:text-emerald-400 tabular-nums">{pct}%</span>
-                  </div>
-                  <div className="h-2.5 rounded-full bg-[#E2E8F0] dark:bg-[#0F1F3A] overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#15803D] to-[#10B981]"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Actions */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={handlePrintPdf}
-            className="min-h-[48px] rounded-xl bg-[#102F60] hover:bg-[#133E82] text-white text-sm font-bold inline-flex items-center justify-center gap-2"
-          >
-            <Printer className="w-4 h-4" />
-            Unduh Laporan (PDF)
-          </button>
-          <button
-            type="button"
-            onClick={handleExportAggregateCsv}
-            className="min-h-[48px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-white dark:bg-[#142646] text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800"
-          >
-            <Download className="w-4 h-4 text-[#15803D]" />
-            Ekspor Ringkasan Agregat (CSV)
+    <CampaignShell title="Laporan Kampanye" showBack backHref="/campaign/dashboard">
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+          <p className="text-xs text-[#5B6474] dark:text-slate-300">Data langsung dari kampanye di wilayah Anda.</p>
+          <button type="button" onClick={() => window.print()} disabled={!campaigns.data} className={secondaryButton}>
+            <Printer className="w-4 h-4" /> Cetak / Simpan PDF
           </button>
         </div>
+        {campaigns.error ? (
+          <ApiErrorPanel error={campaigns.error} onRetry={campaigns.reload} />
+        ) : !campaigns.data ? (
+          <LoadingPanel />
+        ) : all.length === 0 ? (
+          <EmptyPanel title="Belum ada kampanye yang diajukan" />
+        ) : (
+          <>
+            <p className="text-[11px] text-[#5B6474] dark:text-slate-400">Dibuat {formatDateTime(new Date().toISOString())}</p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <Stat label="Kampanye" value={all.length} />
+              <Stat label="Minat Tervalidasi" value={validTotal} tone="green" />
+              <Stat label="Rata-rata Progres Target" value={`${avg}%`} />
+              {STAGES.map((s) => (
+                <Stat key={s.key} label={s.label} value={stageCount(all, s.statuses)} />
+              ))}
+            </div>
+            <section className={`${cardClass} overflow-x-auto`}>
+              <h2 className="text-sm font-bold text-[#102F60] dark:text-white mb-2">Ringkasan per Wilayah</h2>
+              <table className="w-full text-xs">
+                <thead className="text-left text-[#5B6474] dark:text-slate-400">
+                  <tr>
+                    <th className="py-2 pr-3">Wilayah</th>
+                    <th className="py-2 pr-3 text-right">Kampanye</th>
+                    <th className="py-2 pr-3 text-right">Minat Valid</th>
+                    <th className="py-2 text-right">WiFi Aktif</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...byRegion.entries()].map(([region, row]) => (
+                    <tr key={region} className="border-t border-[#E2E8F0] dark:border-[#1E3A5F]">
+                      <td className="py-2 pr-3 font-bold">{region}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{row.campaigns}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{row.valid}</td>
+                      <td className="py-2 text-right tabular-nums">{row.active}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          </>
+        )}
       </div>
     </CampaignShell>
   );

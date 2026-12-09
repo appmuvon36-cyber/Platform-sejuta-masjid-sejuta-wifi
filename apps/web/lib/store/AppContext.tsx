@@ -4,17 +4,13 @@ import { useAuth } from '@/lib/auth/AuthContext';
 import { derivePortalSessions } from '@/lib/auth/sessions';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  SEED_CAMPAIGN_AUDITS,
   SEED_CAMPAIGNS,
-  SEED_INTERESTS,
   SEED_ISP_JOBS,
   SEED_ISP_PARTNERS,
   SEED_ISP_SETTLEMENTS,
   SEED_MOSQUES,
-  SEED_NOTIFICATIONS,
 } from '@/lib/data/seed';
 import {
-  SEED_EXTRA_NOTIFICATIONS,
   SEED_GEO_ISP_COMPARISONS,
   SEED_GEO_REGIONS,
   SEED_NATIONAL_PROGRAMS,
@@ -22,19 +18,15 @@ import {
 } from '@/lib/data/portalsSeed';
 import type {
   Campaign,
-  CampaignAuditEvent,
   CampaignStatus,
   GeoIspComparisonRow,
   GeoRegionMetric,
-  HouseholdInterest,
-  InterestStatus,
   IspDocument,
   IspJob,
   IspPartner,
   IspSettlement,
   IspTeamMember,
   Mosque,
-  NotificationItem,
   PlatformNationalProgram,
   PlatformSystemConfig,
 } from '@sejuta/schemas';
@@ -51,8 +43,6 @@ interface AppContextValue {
 
   mosques: Mosque[];
   campaigns: Campaign[];
-  interests: HouseholdInterest[];
-  notifications: NotificationItem[];
 
   favoriteMosqueIds: string[];
   toggleFavoriteMosque: (mosqueId: string) => void;
@@ -63,14 +53,6 @@ interface AppContextValue {
     managerName: string;
     managerRole: string;
   };
-
-  submitInterest: (
-    payload: Omit<
-      HouseholdInterest,
-      'id' | 'trackingCode' | 'status' | 'createdAt' | 'updatedAt' | 'consentVersion'
-    >
-  ) => { interest: HouseholdInterest; duplicate: boolean };
-
 
   // 1. Sponsorship & CSR state & actions
   sponsorSession: { loggedIn: boolean; userName: string; roleLabel: string };
@@ -98,35 +80,6 @@ interface AppContextValue {
     roleLabel: string;
     regionScope: string;
   };
-  campaignAudits: CampaignAuditEvent[];
-  createCampaign: (input: {
-    mosqueId: string;
-    title: string;
-    description: string;
-    periodStart: string;
-    periodEnd: string;
-    targetValidInterests: number;
-    bannerUrl: string;
-    materials: string[];
-    sponsorName?: string | null;
-    publishImmediately: boolean;
-    targetChangeReason?: string;
-  }) => Campaign;
-  updateCampaign: (
-    id: string,
-    updates: Partial<Campaign>,
-    auditAction?: string,
-    auditDetail?: string
-  ) => void;
-  assignIspToCampaign: (input: {
-    campaignId: string;
-    ispId: string;
-    purpose: string;
-    dueDate: string;
-    allowedFieldsScope: string;
-    reason: string;
-  }) => void;
-  updateInterestStatusByCampaignAdmin: (id: string, status: InterestStatus, note?: string) => void;
 
   // ISP Partner Management state & actions
   ispPartners: IspPartner[];
@@ -176,13 +129,8 @@ export function AppProvider({
   });
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState<boolean>(false);
 
-  const [mosques, setMosques] = useState<Mosque[]>(SEED_MOSQUES);
-  const [campaigns, setCampaigns] = useState<Campaign[]>(SEED_CAMPAIGNS);
-  const [interests, setInterests] = useState<HouseholdInterest[]>(SEED_INTERESTS);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([
-    ...SEED_NOTIFICATIONS,
-    ...SEED_EXTRA_NOTIFICATIONS,
-  ]);
+  const [mosques] = useState<Mosque[]>(SEED_MOSQUES);
+  const [campaigns] = useState<Campaign[]>(SEED_CAMPAIGNS);
   const [favoriteMosqueIds, setFavoriteMosqueIds] = useState<string[]>([
     'mosque-al-ikhlas',
     'mosque-agung-bogor',
@@ -190,8 +138,6 @@ export function AppProvider({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
 
-
-  const [campaignAudits, setCampaignAudits] = useState<CampaignAuditEvent[]>(SEED_CAMPAIGN_AUDITS);
 
   const [ispPartners, setIspPartners] = useState<IspPartner[]>(SEED_ISP_PARTNERS);
   const [ispJobs, setIspJobs] = useState<IspJob[]>(SEED_ISP_JOBS);
@@ -293,329 +239,6 @@ export function AppProvider({
 
 
 
-  const submitInterest = useCallback(
-    (
-      payload: Omit<
-        HouseholdInterest,
-        'id' | 'trackingCode' | 'status' | 'createdAt' | 'updatedAt' | 'consentVersion'
-      >
-    ) => {
-      const normalizedPhone = payload.phone.replace(/\D/g, '');
-      const duplicateRecord = interests.find(
-        (item) =>
-          item.campaignId === payload.campaignId &&
-          item.phone.replace(/\D/g, '') === normalizedPhone &&
-          item.status !== 'DITARIK_PEMOHON'
-      );
-
-      if (duplicateRecord) {
-        return { interest: duplicateRecord, duplicate: true };
-      }
-
-      const now = new Date().toISOString();
-      const trackingCode = `SMW-2026-${Math.floor(1000 + Math.random() * 9000)}`;
-      const hasValidContactAndPin = Boolean(payload.phone.trim());
-      const newRecord: HouseholdInterest = {
-        ...payload,
-        phoneVerified: hasValidContactAndPin,
-        id: `int-${Date.now()}`,
-        trackingCode,
-        status: hasValidContactAndPin ? 'TERVERIFIKASI' : 'MINAT_DITERIMA',
-        consentVersion: 'sejuta-masjid-wifi-2026',
-        createdAt: now,
-        updatedAt: now,
-      };
-
-      setInterests((prev) => [newRecord, ...prev]);
-
-      // Unique WhatsApp number & pinned location increments valid campaign counter
-      setCampaigns((prev) =>
-        prev.map((camp) => {
-          if (camp.id !== payload.campaignId) return camp;
-          const nextValid = hasValidContactAndPin
-            ? Math.min(camp.targetValidInterests, camp.validInterestsCount + 1)
-            : camp.validInterestsCount;
-          const reached = nextValid >= camp.targetValidInterests;
-          return {
-            ...camp,
-            rawSubmissionsCount: camp.rawSubmissionsCount + 1,
-            validInterestsCount: nextValid,
-            status: reached && camp.status === 'COLLECTING' ? 'TARGET_REACHED' : camp.status,
-          };
-        })
-      );
-
-      setNotifications((prev) => [
-        {
-          id: `not-${Date.now()}`,
-          scope: 'PUBLIC',
-          category: 'Kampanye',
-          title: 'Formulir Minat Diterima',
-          message: `Pendaftaran Anda dengan kode ${trackingCode} telah tercatat.`,
-          timeLabel: 'Baru saja',
-          group: 'Hari ini',
-          read: false,
-          href: '/tracking',
-        },
-        ...prev,
-      ]);
-
-      return { interest: newRecord, duplicate: false };
-    },
-    [interests]
-  );
-
-
-
-
-
-
-
-
-
-
-
-
-  // --- Campaign Management Handlers ---
-
-
-  const createCampaign = useCallback(
-    (input: {
-      mosqueId: string;
-      title: string;
-      description: string;
-      periodStart: string;
-      periodEnd: string;
-      targetValidInterests: number;
-      bannerUrl: string;
-      materials: string[];
-      sponsorName?: string | null;
-      publishImmediately: boolean;
-      targetChangeReason?: string;
-    }) => {
-      const id = `camp-${Date.now()}`;
-      const status: CampaignStatus = input.publishImmediately ? 'COLLECTING' : 'DRAFT';
-      const created: Campaign = {
-        id,
-        mosqueId: input.mosqueId,
-        title: input.title,
-        description: input.description,
-        bannerUrl: input.bannerUrl,
-        materials: input.materials,
-        targetValidInterests: input.targetValidInterests || 25,
-        validInterestsCount: 0,
-        rawSubmissionsCount: 0,
-        status,
-        periodStart: input.periodStart,
-        periodEnd: input.periodEnd,
-        assignedIspName: null,
-        assignedIspId: null,
-        sponsorName: input.sponsorName ?? null,
-        sponsorDisclosure: input.sponsorName
-          ? `Didukung oleh ${input.sponsorName}. Layanan aktif setelah verifikasi instalasi.`
-          : 'Program komunitas tanpa donasi uang & bukan kontrak otomatis.',
-        freeWifiMonths: 12,
-        wifiServiceStatus: 'PENDING_FUNDING',
-        activatedAt: null,
-        expiresAt: null,
-      };
-      setCampaigns((prev) => [created, ...prev]);
-      setCampaignAudits((prev) => [
-        {
-          id: `aud-${Date.now()}`,
-          campaignId: id,
-          actor: campaignSession.adminName,
-          action: input.publishImmediately ? 'Kampanye Dipublikasikan' : 'Draft Kampanye Disimpan',
-          detail:
-            input.targetValidInterests !== 25 && input.targetChangeReason
-              ? `Target ${input.targetValidInterests} rumah tangga (${input.targetChangeReason})`
-              : `Target standar ${created.targetValidInterests} rumah tangga per masjid.`,
-          createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
-        },
-        ...prev,
-      ]);
-      showToast(
-        input.publishImmediately
-          ? 'Kampanye berhasil dipublikasikan dan siap menerima minat warga.'
-          : 'Kampanye disimpan sebagai Draf.'
-      );
-      return created;
-    },
-    [campaignSession.adminName, showToast]
-  );
-
-  const updateCampaign = useCallback(
-    (id: string, updates: Partial<Campaign>, auditAction?: string, auditDetail?: string) => {
-      setCampaigns((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
-      if (auditAction) {
-        setCampaignAudits((prev) => [
-          {
-            id: `aud-${Date.now()}`,
-            campaignId: id,
-            actor: campaignSession.adminName,
-            action: auditAction,
-            detail: auditDetail || 'Pembaruan kampanye oleh admin.',
-            createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
-          },
-          ...prev,
-        ]);
-      }
-      showToast('Data kampanye berhasil diperbarui.');
-    },
-    [campaignSession.adminName, showToast]
-  );
-
-  const assignIspToCampaign = useCallback(
-    (input: {
-      campaignId: string;
-      ispId: string;
-      purpose: string;
-      dueDate: string;
-      allowedFieldsScope: string;
-      reason: string;
-    }) => {
-      const isp = ispPartners.find((p) => p.id === input.ispId);
-      const camp = campaigns.find((c) => c.id === input.campaignId);
-      const mosque = mosques.find((m) => m.id === camp?.mosqueId);
-      if (!isp || !camp || !mosque) return;
-
-      setCampaigns((prev) =>
-        prev.map((c) =>
-          c.id === camp.id
-            ? {
-                ...c,
-                assignedIspId: isp.id,
-                assignedIspName: isp.companyName,
-                status: 'ISP_VALIDATION',
-                wifiServiceStatus: 'CONTRACTED',
-              }
-            : c
-        )
-      );
-
-      setIspJobs((prev) => {
-        const exists = prev.find((j) => j.campaignId === camp.id && j.ispId === isp.id);
-        if (exists) {
-          return prev.map((j) =>
-            j.id === exists.id
-              ? {
-                  ...j,
-                  dueDate: input.dueDate,
-                  purpose: input.purpose,
-                  allowedFieldsScope: input.allowedFieldsScope,
-                }
-              : j
-          );
-        }
-        const newJob: IspJob = {
-          id: `job-${Date.now()}`,
-          campaignId: camp.id,
-          mosqueId: mosque.id,
-          ispId: isp.id,
-          mosqueName: mosque.name,
-          city: mosque.city,
-          province: mosque.province,
-          imageUrl: mosque.imageUrl,
-          targetHouseholds: camp.targetValidInterests,
-          periodLabel: `${camp.periodStart} s/d ${camp.periodEnd}`,
-          picProgram: campaignSession.adminName,
-          dueDate: input.dueDate,
-          purpose: input.purpose,
-          allowedFieldsScope: input.allowedFieldsScope,
-          status: 'BARU',
-          stage: 'VERIFIKASI_PENUGASAN',
-          progressPct: 15,
-          developmentNotes: `Penugasan baru dari platform: ${input.reason}`,
-          evidenceFiles: [],
-          timeline: [
-            { stage: 'VERIFIKASI_PENUGASAN', label: 'Verifikasi Penugasan', timestamp: 'Baru ditugaskan', done: false, active: true },
-            { stage: 'SURVEY_LOKASI', label: 'Survei Lokasi', timestamp: null, done: false },
-            { stage: 'PERSIAPAN_INSTALASI', label: 'Persiapan Instalasi', timestamp: null, done: false },
-            { stage: 'INSTALASI_PERANGKAT', label: 'Instalasi Perangkat', timestamp: null, done: false },
-            { stage: 'UJI_COBA_AKTIVASI', label: 'Uji Coba & Aktivasi', timestamp: null, done: false },
-            { stage: 'LAYANAN_AKTIF', label: 'Layanan Aktif (12 Bulan)', timestamp: null, done: false },
-          ],
-          assignedLeads: interests
-            .filter((i) => i.campaignId === camp.id && i.ispDisclosureConsent && i.status !== 'DITARIK_PEMOHON')
-            .map((i) => ({
-              id: `lead-${i.id}`,
-              maskedName: i.fullName
-                .split(' ')
-                .map((p) => (p.length <= 2 ? p : `${p.slice(0, 2)}${'*'.repeat(p.length - 2)}`))
-                .join(' '),
-              district: i.district,
-              village: i.village,
-              packagePreference: i.packagePreference,
-              coverageResult: 'MENUNGGU',
-              offerSent: false,
-              customerDecision: 'PENDING',
-            })),
-        };
-        return [newJob, ...prev];
-      });
-
-      setCampaignAudits((prev) => [
-        {
-          id: `aud-${Date.now()}`,
-          campaignId: camp.id,
-          actor: campaignSession.adminName,
-          action: `Penetapan ISP: ${isp.companyName}`,
-          detail: `${input.reason} (Batas waktu: ${input.dueDate})`,
-          createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
-        },
-        ...prev,
-      ]);
-
-      setNotifications((prev) => [
-        {
-          id: `not-isp-assign-${Date.now()}`,
-          scope: 'ISP',
-          category: 'Penugasan',
-          title: 'Penugasan Kampanye Baru',
-          message: `Platform menugaskan Anda untuk validasi & instalasi ${mosque.name}.`,
-          timeLabel: 'Baru saja',
-          group: 'Hari ini',
-          read: false,
-          href: '/partner/jobs',
-        },
-        {
-          id: `not-cmp-assign-${Date.now() + 1}`,
-          scope: 'CAMPAIGN',
-          category: 'Sistem',
-          title: 'ISP Mitra Ditetapkan',
-          message: `${isp.companyName} ditugaskan untuk ${mosque.name}.`,
-          timeLabel: 'Baru saja',
-          group: 'Hari ini',
-          read: false,
-          href: '/campaign/isp-coordination',
-        },
-        ...prev,
-      ]);
-
-      showToast(`${isp.companyName} berhasil ditugaskan ke ${mosque.name}.`);
-    },
-    [campaignSession.adminName, campaigns, interests, ispPartners, mosques, showToast]
-  );
-
-  const updateInterestStatusByCampaignAdmin = useCallback(
-    (id: string, status: InterestStatus, note?: string) => {
-      setInterests((prev) =>
-        prev.map((item) => {
-          if (item.id !== id) return item;
-          return {
-            ...item,
-            status,
-            phoneVerified: status === 'TERVERIFIKASI' ? true : item.phoneVerified,
-            notes: note ? `${item.notes ? `${item.notes} • ` : ''}[Admin] ${note}` : item.notes,
-            updatedAt: new Date().toISOString(),
-          };
-        })
-      );
-      showToast('Status & catatan data minat diperbarui.');
-    },
-    [showToast]
-  );
-
   // --- ISP Partner Management Handlers ---
 
 
@@ -708,18 +331,10 @@ export function AppProvider({
         setMapsQuotaExceeded,
         mosques,
         campaigns,
-        interests,
-        notifications,
         favoriteMosqueIds,
         toggleFavoriteMosque,
         mosqueSession,
-        submitInterest,
         campaignSession,
-        campaignAudits,
-        createCampaign,
-        updateCampaign,
-        assignIspToCampaign,
-        updateInterestStatusByCampaignAdmin,
         ispPartners,
         ispSession,
         ispJobs,
