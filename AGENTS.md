@@ -86,7 +86,7 @@ apps/
   web/          Next.js 15 PWA: publik, household, masjid, ISP, sponsor, finance,
                 geo, support, admin (route group). Workspace @sejuta/web.
   api/          FastAPI (Python 3.12+, uv). Satu-satunya pintu data bisnis.
-  worker/       Durable outbox worker; ClamAV ISP document scan handler is implemented.
+  worker/       Durable outbox worker; ClamAV scan handlers for ISP and mosque documents.
 packages/
   ui/           Komponen UI bersama (@sejuta/ui).
   design-tokens/Token desain dan tokens.css (@sejuta/design-tokens).
@@ -230,7 +230,8 @@ API nyata; perbarui daftar ini di PR yang sama.
 - The scanner worker connects as the dedicated smsw_worker_login LOGIN role and switches to worker_runtime per transaction. The smsw_worker group role remains NOLOGIN; both identities must remain NOINHERIT/NOBYPASSRLS as applicable. The database password is provisioned out-of-band and stored only in the Railway worker secret. It may read ISP document metadata and update only scan/storage bookkeeping; it cannot review documents or access household PII.
 - Only clean documents are promoted to isp-documents. Infected/terminally failed objects remain private in quarantine; never issue signed URLs for them.
 - Configure SMSW_WORKER_DATABASE_URL (login smsw_worker_login), SMSW_SUPABASE_URL, SMSW_SUPABASE_SECRET_KEY, SMSW_CLAMD_HOST, and SMSW_CLAMD_PORT as Railway service secrets. Set the smsw_worker_login database password through the secured database control plane; never put it in a migration or repository.
-- The worker claims only isp.document.scan_requested events. It must not consume unrelated outbox events owned by other handlers.
+- The worker claims only isp.document.scan_requested and mosque.document.scan_requested events, each through its own claim function. It must not consume unrelated outbox events owned by other handlers.
+- Mosque documents are scanned in place in the private mosque-documents bucket (migration 20261209100000). The worker reads them only through mosque.document_for_scan and records verdicts only through mosque.settle_document_scan; the API signs download links only for clean documents.
 
 ## 10. Cara kerja
 

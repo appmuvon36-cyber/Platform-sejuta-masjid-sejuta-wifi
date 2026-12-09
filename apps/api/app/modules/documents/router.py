@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from app.core.db_errors import domain_errors
 from app.core.envelope import Envelope, envelope
-from app.core.errors import NotFound
+from app.core.errors import Conflict, NotFound
 from app.core.rate_limit import UPLOAD_PER_ACTOR
 from app.core.storage import DOCUMENTS_BUCKET
 from app.core.uploads import DOCUMENT_TYPES, clean_filename, read_upload
@@ -155,16 +155,22 @@ async def document_download_link(
     services: ServicesDep,
     actor: ActorDep,
 ) -> Envelope[DownloadLink]:
-    """A signed URL valid for two minutes; RLS limits who can see the row."""
+    """A signed URL valid for two minutes; RLS limits who can see the row.
+
+    Only documents the malware scanner reported clean are signed: pending,
+    infected and failed files stay private (quarantine).
+    """
     async with services.db.transaction(actor.token.claims) as conn:
         result = await conn.execute(
-            "select storage_bucket, storage_object_path from mosque.mosque_documents"
+            "select storage_bucket, storage_object_path, scan_status from mosque.mosque_documents"
             " where id = %s and mosque_id = %s",
             (document_id, mosque_id),
         )
         row = await result.fetchone()
         if row is None:
             raise NotFound()
+        if row["scan_status"] != "clean":
+            raise Conflict("This document has not passed the malware scan.")
         await record_success(
             conn,
             services,

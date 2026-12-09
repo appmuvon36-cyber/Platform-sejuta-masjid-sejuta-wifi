@@ -212,6 +212,21 @@ async def test_mosque_gallery_moderation_and_documents(
     doc = document.json()["data"]
     assert doc["original_filename"] == "SK Takmir.pdf"
     assert doc["review_status"] == "pending"
+    assert doc["scan_status"] == "pending"
+    unscanned = await api.post(
+        f"/api/v1/mosques/{mosque_id}/documents/{doc['id']}/download", headers=csrf(api)
+    )
+    assert unscanned.status_code == 409  # never signed before the malware scan
+    assert world.fetch(
+        "select count(*) from integration.outbox_events"
+        " where event_type = 'mosque.document.scan_requested' and aggregate_id = %s",
+        (doc["id"],),
+    ) == [(1,)]
+    # The scan worker's clean verdict is what makes the file downloadable.
+    world.execute(
+        "select mosque.settle_document_scan(%s, 'clean')",
+        (doc["id"],),
+    )
     link = await api.post(
         f"/api/v1/mosques/{mosque_id}/documents/{doc['id']}/download", headers=csrf(api)
     )

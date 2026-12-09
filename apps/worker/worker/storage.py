@@ -12,12 +12,18 @@ class StorageNotFound(Exception):
     """The requested private object does not exist."""
 
 
-_SAFE_PATH = re.compile(r"^(quarantine|verified)/isp/[0-9a-f-]{36}/[0-9a-f-]{36}\.(pdf|jpg|png)$")
-_ALLOWED_BUCKETS = {"isp-document-quarantine", "isp-documents"}
+_ISP_PATH = re.compile(r"^(quarantine|verified)/isp/[0-9a-f-]{36}/[0-9a-f-]{36}\.(pdf|jpg|png)$")
+_MOSQUE_PATH = re.compile(r"^mosque/[0-9a-f-]{36}/[0-9a-f-]{36}\.(pdf|jpg|png|webp)$")
+_SAFE_LOCATIONS = {
+    "isp-document-quarantine": _ISP_PATH,
+    "isp-documents": _ISP_PATH,
+    "mosque-documents": _MOSQUE_PATH,
+}
 
 
 def _validate_location(bucket: str, path: str) -> None:
-    if bucket not in _ALLOWED_BUCKETS or not _SAFE_PATH.fullmatch(path):
+    pattern = _SAFE_LOCATIONS.get(bucket)
+    if pattern is None or not pattern.fullmatch(path):
         raise ValueError("UNSAFE_PRIVATE_STORAGE_LOCATION")
 
 

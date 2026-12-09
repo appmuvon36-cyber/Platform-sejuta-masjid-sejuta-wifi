@@ -18,7 +18,7 @@ import {
   type MosqueProfile,
 } from '@sejuta/api-client';
 import { DOCUMENT_TYPE_LABELS } from '@/lib/api/reviewLabels';
-import { CheckCircle2, Clock, Download, FileText, Plus, ShieldCheck, X, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Download, FileText, Plus, ShieldAlert, ShieldCheck, X, XCircle } from 'lucide-react';
 import { useState } from 'react';
 
 
@@ -27,6 +27,30 @@ function sizeLabel(bytes: number): string {
 }
 
 function ReviewBadge({ doc }: { doc: MosqueDocumentView }) {
+  if (doc.scan_status === 'infected') {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B91C1C]">
+        <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+        Terdeteksi berbahaya, unggah ulang dari berkas asli
+      </span>
+    );
+  }
+  if (doc.scan_status === 'failed') {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B91C1C]">
+        <XCircle className="w-3.5 h-3.5 shrink-0" />
+        Gagal diperiksa keamanannya, unggah ulang berkasnya
+      </span>
+    );
+  }
+  if (doc.scan_status === 'pending') {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+        <Clock className="w-3.5 h-3.5 shrink-0" />
+        Sedang diperiksa keamanannya
+      </span>
+    );
+  }
   if (doc.review_status === 'approved') {
     return (
       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#15803D] dark:text-emerald-400">
@@ -114,7 +138,8 @@ function DocumentsBody({ mosque }: { mosque: MosqueProfile }) {
       <div className="rounded-2xl bg-sky-50 dark:bg-[#0F1F3A] border border-sky-200 dark:border-[#1E3A5F] p-3.5 flex items-start gap-2.5 text-xs text-[#172033] dark:text-slate-200">
         <ShieldCheck className="w-4 h-4 text-[#1769C2] shrink-0 mt-0.5" />
         <span>
-          Dokumen verifikasi disimpan di penyimpanan privat. Unduhan memakai tautan sementara yang berlaku dua menit dan hanya
+          Dokumen verifikasi disimpan di penyimpanan privat dan diperiksa pemindai malware sebelum bisa diunduh atau ditinjau.
+          Unduhan memakai tautan sementara yang berlaku dua menit dan hanya
           dibuat untuk pengurus masjid serta peninjau platform.
         </span>
       </div>
@@ -149,8 +174,12 @@ function DocumentsBody({ mosque }: { mosque: MosqueProfile }) {
               <button
                 type="button"
                 onClick={() => void download(doc)}
-                disabled={opening === doc.id}
-                aria-label={`Unduh ${doc.original_filename}`}
+                disabled={opening === doc.id || doc.scan_status !== 'clean'}
+                aria-label={
+                  doc.scan_status === 'clean'
+                    ? `Unduh ${doc.original_filename}`
+                    : `${doc.original_filename} belum bisa diunduh sebelum lolos pemeriksaan keamanan`
+                }
                 className="min-w-[44px] min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800 shrink-0 disabled:opacity-60"
               >
                 <Download className="w-4 h-4 text-[#102F60] dark:text-white" />

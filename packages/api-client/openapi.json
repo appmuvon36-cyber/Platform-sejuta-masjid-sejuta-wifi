@@ -43179,7 +43179,7 @@
     },
     "/api/v1/mosques/{mosque_id}/documents/{document_id}/download": {
       "post": {
-        "description": "A signed URL valid for two minutes; RLS limits who can see the row.",
+        "description": "A signed URL valid for two minutes; RLS limits who can see the row.\n\nOnly documents the malware scanner reported clean are signed: pending,\ninfected and failed files stay private (quarantine).",
         "operationId": "document_download_link_api_v1_mosques__mosque_id__documents__document_id__download_post",
         "parameters": [
           {

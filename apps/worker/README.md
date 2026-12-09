@@ -2,6 +2,9 @@
 
 Dedicated durable outbox consumer. The ISP document handler processes
 `isp.document.scan_requested` events through private quarantine storage and ClamAV.
+The mosque document handler processes `mosque.document.scan_requested` events:
+it scans the file in the private `mosque-documents` bucket and records the
+verdict with `mosque.settle_document_scan` (needs migration 20261209100000).
 
 ## Required Railway service configuration
 

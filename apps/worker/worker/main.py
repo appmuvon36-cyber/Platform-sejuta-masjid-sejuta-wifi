@@ -1,4 +1,4 @@
-"""Durable outbox consumer and ISP document malware-scanning workflow."""
+"""Durable outbox consumer: ISP and mosque document malware-scanning workflows."""
 
 from __future__ import annotations
 
@@ -29,6 +29,10 @@ logger = logging.getLogger("smsw.worker")
 QUARANTINE_BUCKET = "isp-document-quarantine"
 VERIFIED_BUCKET = "isp-documents"
 ALLOWED_MIME = {"application/pdf", "image/jpeg", "image/png"}
+MOSQUE_BUCKET = "mosque-documents"
+MOSQUE_MIME = ALLOWED_MIME | {"image/webp"}
+ISP_EVENT = "isp.document.scan_requested"
+MOSQUE_EVENT = "mosque.document.scan_requested"
 
 
 def sniff(data: bytes) -> str | None:
@@ -38,6 +42,8 @@ def sniff(data: bytes) -> str | None:
         return "image/jpeg"
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
         return "image/png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
     return None
 
 
@@ -83,6 +89,49 @@ class WorkerDatabase:
                 (worker_id, limit, lease_seconds),
             )
             return list(await cur.fetchall())
+
+    async def claim_mosque(
+        self, worker_id: str, limit: int, lease_seconds: int
+    ) -> list[dict[str, Any]]:
+        async with self.pool.connection() as conn, conn.transaction():
+            await self.activate(conn)
+            cur = await conn.execute(
+                "select * from integration.claim_mosque_document_scan_events("
+                "%s, %s, (%s || ' seconds')::interval)",
+                (worker_id, limit, lease_seconds),
+            )
+            return list(await cur.fetchall())
+
+    async def mosque_document(self, document_id: uuid.UUID) -> dict[str, Any] | None:
+        async with self.pool.connection() as conn, conn.transaction():
+            await self.activate(conn)
+            cur = await conn.execute(
+                "select * from mosque.document_for_scan(%s)", (document_id,)
+            )
+            return await cur.fetchone()
+
+    async def settle_mosque(
+        self,
+        worker_id: str,
+        event_id: uuid.UUID,
+        *,
+        success: bool,
+        error_code: str | None = None,
+        verdict: tuple[uuid.UUID, str, str | None] | None = None,
+    ) -> None:
+        """Record the verdict (clean, infected or failed) and settle the event atomically."""
+        async with self.pool.connection() as conn, conn.transaction():
+            await self.activate(conn)
+            if verdict is not None:
+                document_id, status, verdict_error = verdict
+                await conn.execute(
+                    "select mosque.settle_document_scan(%s, %s, %s)",
+                    (document_id, status, verdict_error),
+                )
+            await conn.execute(
+                "select integration.settle_outbox_event(%s, %s, %s, %s)",
+                (event_id, worker_id, success, error_code),
+            )
 
     async def document(self, document_id: uuid.UUID) -> dict[str, Any] | None:
         async with self.pool.connection() as conn, conn.transaction():
@@ -222,7 +271,7 @@ class DocumentProcessor:
         payload = event["payload_minimized"]
         if isinstance(payload, str):
             payload = json.loads(payload)
-        if event["event_type"] != "isp.document.scan_requested":
+        if event["event_type"] != ISP_EVENT:
             await self._settle_failure(event, event_id, "UNSUPPORTED_EVENT_TYPE")
             return
         try:
@@ -303,6 +352,79 @@ class DocumentProcessor:
             await self._settle_failure(event, event_id, "DOCUMENT_SCAN_PROCESSING_FAILED", document_id)
 
 
+class MosqueDocumentProcessor:
+    """Scans a mosque document in its private bucket; only clean files get download links."""
+
+    def __init__(
+        self, settings: Settings, db: WorkerDatabase, storage: PrivateStorage, worker_id: str
+    ) -> None:
+        self.settings = settings
+        self.db = db
+        self.storage = storage
+        self.worker_id = worker_id
+
+    async def _fail(
+        self, event: dict[str, Any], code: str, document_id: uuid.UUID | None = None
+    ) -> None:
+        terminal = event["attempts"] >= event["max_attempts"]
+        verdict = (document_id, "failed", code[:64]) if terminal and document_id else None
+        await self.db.settle_mosque(
+            self.worker_id, event["id"], success=False, error_code=code[:64], verdict=verdict
+        )
+
+    async def process(self, event: dict[str, Any]) -> None:
+        payload = event["payload_minimized"]
+        if isinstance(payload, str):
+            payload = json.loads(payload)
+        try:
+            document_id = uuid.UUID(str(payload["document_id"]))
+        except (KeyError, ValueError, TypeError):
+            await self._fail(event, "INVALID_DOCUMENT_EVENT")
+            return
+
+        document = await self.db.mosque_document(document_id)
+        if document is None or document["scan_status"] != "pending":
+            await self.db.settle_mosque(self.worker_id, event["id"], success=True)
+            return
+        if document["mime_type"] not in MOSQUE_MIME:
+            await self._fail(event, "UNSUPPORTED_DOCUMENT_MIME", document_id)
+            return
+        if document["storage_bucket"] != MOSQUE_BUCKET:
+            await self._fail(event, "DOCUMENT_BUCKET_INVALID", document_id)
+            return
+        try:
+            data = await self.storage.download(
+                MOSQUE_BUCKET, document["storage_object_path"], self.settings.max_document_bytes
+            )
+            if len(data) != document["file_size_bytes"]:
+                raise ValueError("DOCUMENT_SIZE_MISMATCH")
+            if hashlib.sha256(data).hexdigest() != document["checksum_sha256"]:
+                raise ValueError("DOCUMENT_CHECKSUM_MISMATCH")
+            if sniff(data) != document["mime_type"]:
+                raise ValueError("DOCUMENT_MIME_MISMATCH")
+            await scan_with_clamav(self.settings.clamav_host, self.settings.clamav_port, data)
+            verdict = "clean"
+        except MalwareFound:
+            verdict = "infected"
+        except ScanUnavailable:
+            await self._fail(event, "MALWARE_SCANNER_UNAVAILABLE", document_id)
+            return
+        except (httpx.HTTPError, StorageNotFound):
+            await self._fail(event, "PRIVATE_STORAGE_UNAVAILABLE", document_id)
+            return
+        except ValueError as exc:
+            code = str(exc) if str(exc).startswith("DOCUMENT_") else "DOCUMENT_VALIDATION_FAILED"
+            await self._fail(event, code, document_id)
+            return
+        except Exception:
+            logger.exception("mosque document scan failed", extra={"event_id": str(event["id"])})
+            await self._fail(event, "DOCUMENT_SCAN_PROCESSING_FAILED", document_id)
+            return
+        await self.db.settle_mosque(
+            self.worker_id, event["id"], success=True, verdict=(document_id, verdict, None)
+        )
+
+
 async def run() -> None:
     settings = Settings.from_env()
     stop = asyncio.Event()
@@ -322,11 +444,14 @@ async def run() -> None:
         )
         worker_id = f"{settings.worker_id[:50]}-{uuid.uuid4().hex[:12]}"
         processor = DocumentProcessor(settings, db, storage, worker_id)
+        mosque_processor = MosqueDocumentProcessor(settings, db, storage, worker_id)
         await db.open()
         logger.info("worker started", extra={"worker_id": worker_id})
         try:
             while not stop.is_set():
                 events = await db.claim(
+                    worker_id, settings.batch_size, settings.lease_seconds
+                ) + await db.claim_mosque(
                     worker_id, settings.batch_size, settings.lease_seconds
                 )
                 if not events:
@@ -338,7 +463,12 @@ async def run() -> None:
                 if stop.is_set():
                     break
                 results = await asyncio.gather(
-                    *(processor.process(event) for event in events),
+                    *(
+                        mosque_processor.process(event)
+                        if event["event_type"] == MOSQUE_EVENT
+                        else processor.process(event)
+                        for event in events
+                    ),
                     return_exceptions=True,
                 )
                 failures = sum(isinstance(result, BaseException) for result in results)
