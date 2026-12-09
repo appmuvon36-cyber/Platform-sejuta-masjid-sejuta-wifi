@@ -918,5 +918,45 @@ select tests.ok(
   'mosque member read policy preserves manager access without an ALL policy'
 );
 
+-- ---------------------------------------------------------------------------
+-- Data subject requests from households without an account
+-- ---------------------------------------------------------------------------
+create function tests.sha(p text) returns text language sql immutable as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
+grant execute on function tests.sha(text) to api_runtime;
+select tests.login(null);
+set role api_runtime;
+select tests.fails($$select * from privacy.submit_household_request(tests.sha('ref-2'), repeat('0', 64), 'access', tests.sha('dsr-x'))$$,
+                   'PRIVACY_REQUEST_NOT_VERIFIED', 'a request needs the matching interest reference and phone');
+select tests.fails($$select * from privacy.submit_household_request(tests.sha('ref-1'), repeat('a', 64), 'access', tests.sha('dsr-y'))$$,
+                   'PRIVACY_REQUEST_NOT_VERIFIED', 'an anonymized household cannot be targeted');
+select tests.put('dsr1', (select request_id from privacy.submit_household_request(tests.sha('ref-2'), repeat('b', 64),
+                                                                                   'deletion', tests.sha('dsr-1'))));
+select tests.fails($$select * from privacy.submit_household_request(tests.sha('ref-2'), repeat('b', 64), 'deletion', tests.sha('dsr-2'))$$,
+                   'PRIVACY_REQUEST_PENDING', 'one open request per type and household');
+select tests.ok((select status = 'received' and due_at > now() + interval '71 hours' and due_at <= now() + interval '72 hours'
+                 from privacy.request_receipt(tests.sha('dsr-1'))),
+                'the household tracks its request by reference; due in 72 hours');
+select tests.ok(tests.count('select 1 from privacy.data_subject_requests') = 0, 'anonymous caller cannot list requests');
+reset role;
+
+select tests.login(tests.id('privacy'));
+set role api_runtime;
+select tests.fails($$update privacy.data_subject_requests set due_at = now() + interval '30 days' where id = tests.id('dsr1')$$,
+                   'permission denied', 'the deadline cannot be moved');
+select tests.fails($$update privacy.data_subject_requests set status = 'resolved', resolution_code = 'COMPLETED' where id = tests.id('dsr1')$$,
+                   'INVALID_STATE_TRANSITION', 'a request is reviewed before it is resolved');
+update privacy.data_subject_requests set status = 'in_review', assigned_to = tests.id('privacy') where id = tests.id('dsr1');
+select tests.fails($$update privacy.data_subject_requests set status = 'resolved', resolution_code = 'COMPLETED' where id = tests.id('dsr1')$$,
+                   'DELETION_NOT_COMPLETED', 'a deletion request is resolved only after anonymization');
+select household.anonymize_household(tests.id('hh2'), 'DATA_SUBJECT_REQUEST');
+update privacy.data_subject_requests set status = 'resolved', resolution_code = 'COMPLETED' where id = tests.id('dsr1');
+reset role;
+select tests.ok((select status = 'resolved' and resolved_at is not null from privacy.request_receipt(tests.sha('dsr-1')))
+                and exists (select 1 from audit.audit_events where action = 'privacy.request.status_change'
+                            and resource_id = tests.id('dsr1'))
+                and exists (select 1 from integration.outbox_events where event_type = 'privacy.request.status_changed'
+                            and aggregate_id = tests.id('dsr1')),
+                'resolution is recorded, audited and published');
+
 \o
 \echo 'ALL P0 DATABASE TESTS PASSED'

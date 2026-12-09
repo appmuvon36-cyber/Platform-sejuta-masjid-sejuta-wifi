@@ -32,6 +32,7 @@ dan urutan grup migrasi `docs/IMPLEMENTATION_ROADMAP_v1.1.md` §4.
 | `20261205180000_isp_evidence_governance.sql` | ISP allocation | Structured capacity, contractual SLA metrics/thresholds, conflict disclosure/review and candidate evidence gates (pending approval) |
 | `20261205002100_households_platform_only.sql` | ADR 0003 | Data warga hanya untuk tim resmi platform: tanpa lead/job/grant ISP untuk rumah, status minat `contacted`, notice privasi v2.0 |
 | `20261205002200_household_operator.sql` | ADR 0003 | Role `household_operator` + permission `household_interest.contact`: baca/koreksi kontak dan alamat warga, input minat `assisted`, hapus = anonimisasi `household.anonymize_household()` |
+| `20261209000100_privacy_requests.sql` | ADR 0004 | Permintaan hak subjek data tanpa akun: pengajuan terverifikasi referensi minat + HMAC telepon, pelacakan dengan referensi, tenggat 72 jam dari server, mesin status, audit dan outbox |
 
 Migrasi P1 diberi timestamp sesudah 0015/0016 (bukan 0011/0012) karena memakai helper RLS 0015 dan harus
 diterapkan sesudah set P0 yang sudah live. Nomor grup logisnya tetap 0011, 0012 dan 0013.
