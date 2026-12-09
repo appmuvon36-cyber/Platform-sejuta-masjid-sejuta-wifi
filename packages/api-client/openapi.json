@@ -3347,6 +3347,11 @@
             "pattern": "^[0-9A-Za-z.\\-]{1,32}$",
             "title": "Privacy Notice Version",
             "type": "string"
+          },
+          "program_package_code": {
+            "pattern": "^[A-Z0-9][A-Z0-9_-]{1,39}$",
+            "title": "Program Package Code",
+            "type": "string"
           }
         },
         "required": [
@@ -3358,6 +3363,7 @@
           "privacy_notice_version",
           "consents",
           "campaign_terms_acknowledged",
+          "program_package_code",
           "campaign_id"
         ],
         "title": "AssistedInterestCreate",
@@ -6272,6 +6278,26 @@
         "title": "Envelope[list[PostSummary]]",
         "type": "object"
       },
+      "Envelope_list_ProgramPackageView__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ProgramPackageView"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[list[ProgramPackageView]]",
+        "type": "object"
+      },
       "Envelope_list_ProviderCandidateView__": {
         "properties": {
           "data": {
@@ -7369,6 +7395,28 @@
             ],
             "title": "Preferred Contact Channel"
           },
+          "program_package_monthly_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Package Monthly Price"
+          },
+          "program_package_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Package Name"
+          },
           "province_code": {
             "title": "Province Code",
             "type": "string"
@@ -7439,6 +7487,8 @@
           "status",
           "capture_channel",
           "connectivity_need",
+          "program_package_name",
+          "program_package_monthly_price",
           "preferred_contact_channel",
           "household_name",
           "phone",
@@ -7586,6 +7636,28 @@
             ],
             "title": "Preferred Contact Channel"
           },
+          "program_package_monthly_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Package Monthly Price"
+          },
+          "program_package_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Package Name"
+          },
           "province_name": {
             "anyOf": [
               {
@@ -7641,6 +7713,8 @@
           "status",
           "capture_channel",
           "connectivity_need",
+          "program_package_name",
+          "program_package_monthly_price",
           "preferred_contact_channel",
           "household_name",
           "phone",
@@ -8030,6 +8104,11 @@
             "pattern": "^[0-9A-Za-z.\\-]{1,32}$",
             "title": "Privacy Notice Version",
             "type": "string"
+          },
+          "program_package_code": {
+            "pattern": "^[A-Z0-9][A-Z0-9_-]{1,39}$",
+            "title": "Program Package Code",
+            "type": "string"
           }
         },
         "required": [
@@ -8040,7 +8119,8 @@
           "preferred_contact_channel",
           "privacy_notice_version",
           "consents",
-          "campaign_terms_acknowledged"
+          "campaign_terms_acknowledged",
+          "program_package_code"
         ],
         "title": "InterestSubmission",
         "type": "object"
@@ -11461,6 +11541,39 @@
           "required"
         ],
         "title": "ProcessingPurposeView",
+        "type": "object"
+      },
+      "ProgramPackageView": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "download_speed_mbps": {
+            "title": "Download Speed Mbps",
+            "type": "integer"
+          },
+          "monthly_price": {
+            "title": "Monthly Price",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "download_speed_mbps",
+          "monthly_price",
+          "currency"
+        ],
+        "title": "ProgramPackageView",
         "type": "object"
       },
       "ProviderCandidateView": {
@@ -51202,6 +51315,168 @@
         "summary": "Get Post",
         "tags": [
           "content"
+        ]
+      }
+    },
+    "/api/v1/public/program-packages": {
+      "get": {
+        "description": "Paid internet packages a household can choose on the interest form (ADR 0006).",
+        "operationId": "program_packages_api_v1_public_program_packages_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_ProgramPackageView__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Locked"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Precondition Required"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Program Packages",
+        "tags": [
+          "household"
         ]
       }
     },

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -15,6 +16,7 @@ from app.core.types import AddressInput, StrictModel
 PHONE_DIGITS = r"^[0-9]{8,15}$"
 PUBLIC_REFERENCE = r"^HIF-[A-Za-z0-9_-]{24}$"
 _PURPOSE_CODE = r"^[a-z][a-z_]{2,62}$"
+PACKAGE_CODE = r"^[A-Z0-9][A-Z0-9_-]{1,39}$"
 
 ConnectivityNeed = Literal["home_internet", "work_from_home", "education", "small_business"]
 ContactChannel = Literal["whatsapp", "sms", "phone_call"]
@@ -29,6 +31,8 @@ class InterestSubmission(StrictModel):
     privacy_notice_version: Annotated[str, Field(pattern=r"^[0-9A-Za-z.\-]{1,32}$")]
     consents: Annotated[dict[str, bool], Field(min_length=1, max_length=20)]
     campaign_terms_acknowledged: bool
+    # Owner decision 2026-12-09 (ADR 0006): the household picks a paid program package.
+    program_package_code: Annotated[str, Field(pattern=PACKAGE_CODE)]
 
     @field_validator("consents")
     @classmethod
@@ -37,6 +41,14 @@ class InterestSubmission(StrictModel):
         if bad:
             raise ValueError("unknown consent purpose format")
         return value
+
+
+class ProgramPackageView(BaseModel):
+    code: str
+    name: str
+    download_speed_mbps: int
+    monthly_price: Decimal
+    currency: str
 
 
 class InterestReceipt(BaseModel):
@@ -89,6 +101,8 @@ class HouseholdInterestRow(BaseModel):
     status: InterestState
     capture_channel: Literal["web", "pwa", "assisted"]
     connectivity_need: str | None
+    program_package_name: str | None
+    program_package_monthly_price: Decimal | None
     preferred_contact_channel: ContactChannel | None
     household_name: str | None
     phone: str | None

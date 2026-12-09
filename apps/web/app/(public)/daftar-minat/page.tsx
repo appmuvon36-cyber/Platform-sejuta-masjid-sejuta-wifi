@@ -4,7 +4,7 @@ import { AreaCascadeSelect, EMPTY_AREA, type AreaSelection } from '@/components/
 import { GoogleMapsLocationPicker, type LatLngPoint } from '@/components/maps/GoogleMapsLocationPicker';
 import { PublicShell } from '@/components/portal/PublicShell';
 import { CONNECTIVITY_NEEDS, CONTACT_CHANNELS, INDONESIA_CENTER } from '@/lib/api/householdLabels';
-import { areaLabel } from '@/lib/api/labels';
+import { areaLabel, formatRupiah } from '@/lib/api/labels';
 import { apiErrorMessage } from '@/lib/api/messages';
 import { useResource } from '@/lib/api/useResource';
 import { RECEIPT_STORAGE_KEY } from '@/lib/api/receipt';
@@ -13,12 +13,13 @@ import {
   getCurrentPrivacyNotice,
   getPublicCampaign,
   getPublicMosque,
+  listProgramPackages,
   listPublicCampaigns,
   submitHouseholdInterest,
   type InterestSubmission,
 } from '@sejuta/api-client';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
-import { AlertCircle, CheckCircle2, Info, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Info, ShieldCheck, Wifi } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 
@@ -57,8 +58,11 @@ function DaftarMinatFormContent() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [packageCode, setPackageCode] = useState('');
 
   const notice = useResource((signal) => getCurrentPrivacyNotice(signal), []);
+  const packages = useResource((signal) => listProgramPackages(signal), []);
+  const selectedPackage = packages.data?.find((p) => p.code === packageCode);
   const campaigns = useResource(
     (signal) =>
       listPublicCampaigns(
@@ -119,6 +123,10 @@ function DaftarMinatFormContent() {
       setErrorMsg('Wajib menentukan titik lokasi rumah pada Google Maps.');
       return;
     }
+    if (!selectedPackage) {
+      setErrorMsg('Pilih paket internet berbayar yang Anda minati.');
+      return;
+    }
     const missing = notice.data.purposes.filter((p) => p.required && !consents[p.purpose_code]);
     if (missing.length > 0 || !termsAcknowledged) {
       setErrorMsg('Anda wajib menyetujui semua persetujuan bertanda (Wajib).');
@@ -128,7 +136,7 @@ function DaftarMinatFormContent() {
   };
 
   const sendInterest = async () => {
-    if (!campaign.data || !notice.data || !homeLocation) return;
+    if (!campaign.data || !notice.data || !homeLocation || !selectedPackage) return;
     setSubmitting(true);
     try {
       const receipt = await submitHouseholdInterest(campaign.data.id, {
@@ -146,6 +154,7 @@ function DaftarMinatFormContent() {
         privacy_notice_version: notice.data.version,
         consents: Object.fromEntries(notice.data.purposes.map((p) => [p.purpose_code, Boolean(consents[p.purpose_code])])),
         campaign_terms_acknowledged: termsAcknowledged,
+        program_package_code: selectedPackage.code,
       });
       // The reference is a bearer secret: keep it out of the URL and browser history.
       sessionStorage.setItem(
@@ -371,6 +380,58 @@ function DaftarMinatFormContent() {
             />
           </div>
 
+          <fieldset className="min-w-0 space-y-2">
+            <legend className={LABEL_CLASS}>Paket Internet Berbayar Pilihan *</legend>
+            <p className="text-[11px] text-[#5B6474] dark:text-slate-400 -mt-1">
+              Harga per bulan. Pembayaran dan pemasangan diproses bersama Team Official di luar platform.
+            </p>
+            {packages.loading && <p className="text-xs text-[#5B6474]">Memuat paket...</p>}
+            {Boolean(packages.error) && (
+              <p className="text-[11px] text-red-700 dark:text-red-300">{apiErrorMessage(packages.error)}</p>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {packages.data?.map((pkg) => {
+                const active = pkg.code === packageCode;
+                return (
+                  <label
+                    key={pkg.code}
+                    className={`relative flex items-center gap-3 rounded-2xl border p-3.5 cursor-pointer transition ${
+                      active
+                        ? 'border-[#15803D] bg-[#ECFDF5] dark:bg-emerald-950/40 ring-1 ring-[#15803D]'
+                        : 'border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] hover:border-[#1769C2]'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="program-package"
+                      value={pkg.code}
+                      checked={active}
+                      onChange={() => setPackageCode(pkg.code)}
+                      required
+                      className="sr-only"
+                    />
+                    <span
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        active ? 'bg-[#15803D] text-white' : 'bg-white dark:bg-[#142646] text-[#1769C2]'
+                      }`}
+                    >
+                      <Wifi className="w-5 h-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-extrabold text-[#102F60] dark:text-white tabular-nums">
+                        {pkg.download_speed_mbps} Mbps
+                      </span>
+                      <span className="block text-xs font-bold text-[#15803D] dark:text-emerald-400 tabular-nums">
+                        {formatRupiah(pkg.monthly_price, pkg.currency)} / bulan
+                      </span>
+                    </span>
+                    {active && <CheckCircle2 className="w-4 h-4 text-[#15803D] absolute top-3 right-3" />}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
           <div className="min-w-0">
             <label htmlFor="connectivity-need" className={LABEL_CLASS}>
               Kebutuhan Utama Internet
@@ -439,7 +500,7 @@ function DaftarMinatFormContent() {
 
           <button
             type="submit"
-            disabled={submitting || !notice.data}
+            disabled={submitting || !notice.data || !packages.data}
             className="w-full min-h-[48px] rounded-xl bg-[#15803D] hover:bg-emerald-800 disabled:opacity-60 text-white text-sm font-extrabold shadow-sm transition"
           >
             {submitting ? 'Mengirim...' : 'Kirim Minat'}
@@ -462,6 +523,17 @@ function DaftarMinatFormContent() {
         onConfirm={() => void sendInterest()}
         onCancel={() => setConfirmOpen(false)}
       >
+        {selectedPackage && (
+          <div className="mb-3 rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3 flex items-center gap-2.5">
+            <Wifi className="w-4 h-4 text-[#15803D] shrink-0" />
+            <p className="text-xs text-[#14532D] dark:text-emerald-200">
+              Paket dipilih:{' '}
+              <strong className="tabular-nums">
+                {selectedPackage.download_speed_mbps} Mbps — {formatRupiah(selectedPackage.monthly_price, selectedPackage.currency)} / bulan
+              </strong>
+            </p>
+          </div>
+        )}
         <ul className="list-disc pl-5 space-y-1.5 text-xs text-[#172033] dark:text-slate-200 leading-relaxed">
           {SUBMIT_AGREEMENT_POINTS.map((point) => (
             <li key={point}>{point}</li>

@@ -34,6 +34,7 @@ dan urutan grup migrasi `docs/IMPLEMENTATION_ROADMAP_v1.1.md` §4.
 | `20261205002200_household_operator.sql` | ADR 0003 | Role `household_operator` + permission `household_interest.contact`: baca/koreksi kontak dan alamat warga, input minat `assisted`, hapus = anonimisasi `household.anonymize_household()` |
 | `20261209000100_privacy_requests.sql` | ADR 0004 | Permintaan hak subjek data tanpa akun: pengajuan terverifikasi referensi minat + HMAC telepon, pelacakan dengan referensi, tenggat 72 jam dari server, mesin status, audit dan outbox |
 | `20261209110000_household_target_20.sql` | ADR 0005 | Target default kampanye 20 minat valid; kampanye yang belum mencapai target turun dari 25 ke 20, yang sudah ≥ 20 minat valid masuk `target_reached` lewat mesin status |
+| `20261209120000_program_packages.sql` | ADR 0006 | Katalog paket internet program (100/250/300/400 Mbps), paket pilihan wajib di minat warga lewat `household.submit_interest_with_package` |
 
 Migrasi P1 diberi timestamp sesudah 0015/0016 (bukan 0011/0012) karena memakai helper RLS 0015 dan harus
 diterapkan sesudah set P0 yang sudah live. Nomor grup logisnya tetap 0011, 0012 dan 0013.

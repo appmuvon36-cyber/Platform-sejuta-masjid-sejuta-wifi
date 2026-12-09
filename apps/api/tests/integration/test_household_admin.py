@@ -34,6 +34,7 @@ def _form(phone: str, name: str = "Keluarga Uji", version: str = "2.0") -> dict[
         "privacy_notice_version": version,
         "consents": {"platform_processing": True},
         "campaign_terms_acknowledged": True,
+        "program_package_code": "HOME-300",
     }
 
 
@@ -78,6 +79,17 @@ async def test_platform_team_manages_household_interests(
         headers=csrf(api),
     )
     assert again.json()["error"]["code"] == "DUPLICATE_INTEREST"
+    retired = await api.post(
+        "/api/v1/admin/household-interests",
+        json={
+            **_form("081211110003", "Pak Budi"),
+            "campaign_id": campaign_id,
+            "program_package_code": "HOME-999",
+        },
+        headers=csrf(api),
+    )
+    assert retired.status_code == 422
+    assert retired.json()["error"]["code"] == "PACKAGE_NOT_AVAILABLE"
 
     listed = await api.get("/api/v1/admin/household-interests", params={"limit": 1})
     assert listed.status_code == 200, listed.text
@@ -92,6 +104,8 @@ async def test_platform_team_manages_household_interests(
     [public_row] = by_phone.json()["data"]
     assert public_row["capture_channel"] == "web"
     assert public_row["city_name"] == "KOTA BANDUNG"
+    assert public_row["program_package_name"] == "Internet Rumah 300 Mbps"
+    assert public_row["program_package_monthly_price"] == "239000.00"
     assisted_only = await api.get(
         "/api/v1/admin/household-interests", params={"capture_channel": "assisted"}
     )

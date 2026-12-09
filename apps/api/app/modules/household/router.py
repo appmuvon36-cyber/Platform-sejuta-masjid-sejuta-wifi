@@ -3,7 +3,8 @@
 
 * Name, phone and address line are encrypted with AES-256-GCM before they
   reach the database; the phone is also HMAC'd for duplicate detection.
-* The submission is one call to ``household.submit_interest`` which validates
+* The submission is one call to ``household.submit_interest_with_package``
+  (the chosen program package, then ``household.submit_interest``) which validates
   campaign state, notice version, consents and the eligibility area, and
   records consent, history, outbox and audit atomically.
 * A household gets an opaque reference; only its SHA-256 is stored.
@@ -42,6 +43,7 @@ from app.modules.household.schemas import (
     InterestSubmission,
     PrivacyNoticeView,
     ProcessingPurposeView,
+    ProgramPackageView,
 )
 from app.modules.identity.dependencies import ServicesDep
 
@@ -73,7 +75,7 @@ select id from privacy.consent_notices
    and effective_at <= now() and retired_at is null
 """
 _SUBMIT = """
-select interest_form_id, status from household.submit_interest(
+select interest_form_id, status from household.submit_interest_with_package(
   p_campaign_id => %(campaign_id)s,
   p_public_reference_sha256 => %(reference_sha256)s,
   p_deduplication_key => %(dedup)s,
@@ -94,8 +96,15 @@ select interest_form_id, status from household.submit_interest(
   p_notice_id => %(notice_id)s,
   p_consents => %(consents)s,
   p_capture_channel => %(capture)s,
-  p_terms_acknowledged => %(terms)s
+  p_terms_acknowledged => %(terms)s,
+  p_program_package_code => %(package)s
 )
+"""
+_PACKAGES = """
+select package_code, name, download_speed_mbps, monthly_price, currency
+  from household.program_packages
+ where active
+ order by sort_order, download_speed_mbps
 """
 _RECEIPT = """
 select r.status, r.submitted_at, r.campaign_slug, v.title, v.mosque_name
@@ -111,7 +120,7 @@ def submission_params(
     phone: str,
     capture_channel: str,
 ) -> tuple[str, dict[str, Any]]:
-    """Encrypt the submission and build the ``household.submit_interest`` parameters."""
+    """Encrypt the submission; build the ``submit_interest_with_package`` parameters."""
     pii = services.pii
     reference = new_public_reference()
     address = body.address
@@ -136,13 +145,14 @@ def submission_params(
         "consents": Jsonb(body.consents),
         "terms": body.campaign_terms_acknowledged,
         "capture": capture_channel,
+        "package": body.program_package_code,
     }
 
 
 async def run_submission(
     conn: AsyncConnection[Row], params: dict[str, Any], notice_version: str
 ) -> Row:
-    """Resolve the notice version and call ``household.submit_interest``."""
+    """Resolve the notice version and call ``household.submit_interest_with_package``."""
     cursor = await conn.execute(
         _NOTICE_BY_VERSION, (INTEREST_NOTICE_CODE, notice_version, NOTICE_LOCALE)
     )
@@ -188,6 +198,26 @@ async def current_notice(services: ServicesDep) -> Envelope[PrivacyNoticeView]:
                 for p in purposes
             ],
         )
+    )
+
+
+@router.get("/public/program-packages")
+async def program_packages(services: ServicesDep) -> Envelope[list[ProgramPackageView]]:
+    """Paid internet packages a household can choose on the interest form (ADR 0006)."""
+    async with services.db.transaction() as conn:
+        cursor = await conn.execute(_PACKAGES)
+        rows = await cursor.fetchall()
+    return envelope(
+        [
+            ProgramPackageView(
+                code=r["package_code"],
+                name=r["name"],
+                download_speed_mbps=r["download_speed_mbps"],
+                monthly_price=r["monthly_price"],
+                currency=r["currency"],
+            )
+            for r in rows
+        ]
     )
 
 

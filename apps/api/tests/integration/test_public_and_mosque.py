@@ -62,6 +62,7 @@ def _interest(
             "program_updates": False,
         },
         "campaign_terms_acknowledged": True,
+        "program_package_code": "HOME-250",
     }
 
 
@@ -161,6 +162,15 @@ async def test_interest_submission_is_encrypted_deduplicated_and_receipted(
     not_digits = await api.post(path, json=_interest(version, phone="+62 812-3456"))
     assert not_digits.status_code == 422
 
+    # The four paid program packages chosen by the owner (ADR 0006).
+    packages = (await api.get("/api/v1/public/program-packages")).json()["data"]
+    assert [(p["code"], p["download_speed_mbps"], p["monthly_price"]) for p in packages] == [
+        ("HOME-100", 100, "219000.00"),
+        ("HOME-250", 250, "229000.00"),
+        ("HOME-300", 300, "239000.00"),
+        ("HOME-400", 400, "299000.00"),
+    ]
+
     created = await api.post(path, json=_interest(version))
     assert created.status_code == 201, created.text
     assert created.json()["data"]["status"] == "valid"
@@ -174,14 +184,17 @@ async def test_interest_submission_is_encrypted_deduplicated_and_receipted(
 
     stored = world.fetch(
         "select c.name_ciphertext, c.phone_ciphertext, a.address_line, a.address_line_ciphertext,"
-        " a.latitude, a.coordinates_ciphertext, f.status from household.interest_forms f"
+        " a.latitude, a.coordinates_ciphertext, f.status, pk.package_code"
+        " from household.interest_forms f"
         " join household.households h on h.id = f.household_id"
+        " join household.program_packages pk on pk.id = f.program_package_id"
         " join household.household_contacts c on c.household_id = h.id"
         " join app.addresses a on a.id = h.address_id"
         " where f.campaign_id = %s",
         (fixture["campaign_id"],),
     )
-    [(name_ct, phone_ct, line, line_ct, latitude, pin_ct, status)] = stored
+    [(name_ct, phone_ct, line, line_ct, latitude, pin_ct, status, package_code)] = stored
+    assert package_code == "HOME-250"
     assert b"Keluarga" not in bytes(name_ct)  # type: ignore[arg-type]
     assert b"0812" not in bytes(phone_ct)  # type: ignore[arg-type]
     assert line is None

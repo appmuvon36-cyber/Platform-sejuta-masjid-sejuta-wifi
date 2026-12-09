@@ -23,7 +23,7 @@ import {
   INVALID_REASONS,
   whatsappUrl,
 } from '@/lib/api/householdLabels';
-import { formatDate, formatDateTime } from '@/lib/api/labels';
+import { formatDate, formatDateTime, formatRupiah } from '@/lib/api/labels';
 import { useAction } from '@/lib/api/useAction';
 import { useDebounced } from '@/lib/api/useDebounced';
 import { usePagedList } from '@/lib/api/usePagedList';
@@ -36,6 +36,7 @@ import {
   getCurrentPrivacyNotice,
   getHouseholdInterest,
   listHouseholdInterests,
+  listProgramPackages,
   listPublicCampaigns,
   updateHouseholdContact,
   type HouseholdInterestDetail,
@@ -229,6 +230,7 @@ export function HouseholdInterests({ canVerify }: { canVerify: boolean }) {
                 <th className="p-3">Nomor</th>
                 <th className="p-3 hidden md:table-cell">Wilayah</th>
                 <th className="p-3 hidden lg:table-cell">Kampanye</th>
+                <th className="p-3 hidden xl:table-cell">Paket</th>
                 <th className="p-3">Status</th>
                 <th className="p-3 hidden sm:table-cell">Masuk</th>
               </tr>
@@ -271,6 +273,14 @@ export function HouseholdInterests({ canVerify }: { canVerify: boolean }) {
                     <td className="p-3 hidden lg:table-cell">
                       <p className="font-semibold">{r.campaign_title ?? '-'}</p>
                       <p className="text-[11px] text-[#5B6474] dark:text-slate-400">{r.mosque_name ?? ''}</p>
+                    </td>
+                    <td className="p-3 hidden xl:table-cell">
+                      <p className="font-semibold">{r.program_package_name ?? '-'}</p>
+                      {r.program_package_monthly_price && (
+                        <p className="text-[11px] text-[#5B6474] dark:text-slate-400 tabular-nums">
+                          {formatRupiah(r.program_package_monthly_price)} / bulan
+                        </p>
+                      )}
                     </td>
                     <td className="p-3">
                       <Badge tone={s.tone}>{s.label}</Badge>
@@ -423,6 +433,11 @@ function InterestDetail({
           </Info>
           <Info label="Kontak yang disukai">{CONTACT_CHANNELS.find((c) => c.value === d.preferred_contact_channel)?.label ?? '-'}</Info>
           <Info label="Kebutuhan">{CONNECTIVITY_NEEDS.find((c) => c.value === d.connectivity_need)?.label ?? '-'}</Info>
+          <Info label="Paket pilihan">
+            {d.program_package_name
+              ? `${d.program_package_name}${d.program_package_monthly_price ? ` — ${formatRupiah(d.program_package_monthly_price)} / bulan` : ''}`
+              : '-'}
+          </Info>
           <Info label="Alamat">
             {[d.address_line, areaText(d), d.province_name, d.postal_code].filter(Boolean).join(', ') || '-'}
           </Info>
@@ -694,8 +709,10 @@ function ContactForm({ detail, onSaved, onCancel }: { detail: HouseholdInterestD
 function AssistedForm({ onCreated }: { onCreated: (interestId: string) => void }) {
   const notice = useResource((signal) => getCurrentPrivacyNotice(signal), []);
   const campaigns = useResource((signal) => listPublicCampaigns({ acceptingOnly: true, limit: 100 }, signal), []);
+  const packages = useResource((signal) => listProgramPackages(signal), []);
   const action = useAction();
   const [campaignId, setCampaignId] = useState('');
+  const [packageCode, setPackageCode] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [channel, setChannel] = useState<InterestSubmission['preferred_contact_channel']>('whatsapp');
@@ -733,6 +750,8 @@ function AssistedForm({ onCreated }: { onCreated: (interestId: string) => void }
         const missing = purposes.filter((p) => p.required && !consents[p.purpose_code]);
         const problem = !campaignId
           ? 'Pilih kampanye.'
+          : !packageCode
+            ? 'Pilih paket internet yang diminati warga.'
           : !payload
             ? 'Lengkapi wilayah sampai kelurahan dan titik rumah di peta.'
             : missing.length > 0
@@ -753,6 +772,7 @@ function AssistedForm({ onCreated }: { onCreated: (interestId: string) => void }
             privacy_notice_version: notice.data!.version,
             consents: Object.fromEntries(purposes.map((p) => [p.purpose_code, Boolean(consents[p.purpose_code])])),
             campaign_terms_acknowledged: terms,
+            program_package_code: packageCode,
           });
           setReference({ ref: created.public_reference, id: created.interest.id });
         }, 'Minat warga ditambahkan.');
@@ -788,6 +808,16 @@ function AssistedForm({ onCreated }: { onCreated: (interestId: string) => void }
             {CONTACT_CHANNELS.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Paket internet berbayar" htmlFor="as-package">
+          <select id="as-package" required value={packageCode} onChange={(e) => setPackageCode(e.target.value)} className={inputClass}>
+            <option value="">{packages.loading ? 'Memuat...' : packages.error ? 'Paket gagal dimuat' : 'Pilih paket'}</option>
+            {packages.data?.map((p) => (
+              <option key={p.code} value={p.code}>
+                {p.download_speed_mbps} Mbps — {formatRupiah(p.monthly_price, p.currency)} / bulan
               </option>
             ))}
           </select>

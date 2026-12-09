@@ -38,6 +38,7 @@ _VALIDATION = {
     "REGION_CODE_INVALID",
     "REGION_CODE_REQUIRED",
     "LEDGER_UNBALANCED",
+    "PACKAGE_NOT_AVAILABLE",
 }
 _CONFLICT = {
     "DUPLICATE_INTEREST",
@@ -59,6 +60,7 @@ _FIELDS = {
     "LOCATION_NOT_ELIGIBLE": "address",
     "LOCATION_PIN_REQUIRED": "address",
     "NOTICE_VERSION_INVALID": "privacy_notice_version",
+    "PACKAGE_NOT_AVAILABLE": "program_package_code",
 }
 _RENAMED = {"CAMPAIGN_NOT_ACCEPTING": "CAMPAIGN_NOT_ACCEPTING_INTEREST"}
 _MESSAGES = {
@@ -68,6 +70,7 @@ _MESSAGES = {
     "CONSENT_REQUIRED": "Required consents were not given.",
     "REGION_CODE_INVALID": "The administrative area codes are not recognised.",
     "LOCATION_PIN_REQUIRED": "The house location pin is required.",
+    "PACKAGE_NOT_AVAILABLE": "The chosen internet package is not available.",
     "PRIVACY_CONFIGURATION_MISSING": "Interest submissions are not open yet.",
     "MOSQUE_NOT_VERIFIED": "The mosque must be verified first.",
     "MOSQUE_REGION_REQUIRED": "The mosque must be assigned to a region first.",

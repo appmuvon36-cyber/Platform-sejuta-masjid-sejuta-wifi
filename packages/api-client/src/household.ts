@@ -12,10 +12,16 @@ import type {
   InterestStatusChange,
   InterestSubmission,
   PrivacyNoticeView,
+  ProgramPackageView,
 } from './generated';
 
 export function getCurrentPrivacyNotice(signal?: AbortSignal): Promise<PrivacyNoticeView> {
   return apiRequest<PrivacyNoticeView>('/privacy/notices/current', { signal });
+}
+
+/** Paid internet packages a household chooses on the interest form (ADR 0006). */
+export function listProgramPackages(signal?: AbortSignal): Promise<ProgramPackageView[]> {
+  return apiRequest<ProgramPackageView[]>('/public/program-packages', { signal });
 }
 
 export function submitHouseholdInterest(campaignId: string, body: InterestSubmission): Promise<InterestReceipt> {

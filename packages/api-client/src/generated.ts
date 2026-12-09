@@ -479,6 +479,7 @@ export interface AssistedInterestCreate {
   privacy_notice_version: string;
   consents: Record<string, unknown>;
   campaign_terms_acknowledged: boolean;
+  program_package_code: string;
   campaign_id: string;
 }
 
@@ -803,6 +804,8 @@ export interface HouseholdInterestDetail {
   status: "submitted" | "valid" | "invalid" | "withdrawn" | "contacted" | "converted" | "closed";
   capture_channel: "web" | "pwa" | "assisted";
   connectivity_need: string | null;
+  program_package_name: string | null;
+  program_package_monthly_price: string | null;
   preferred_contact_channel: "whatsapp" | "sms" | "phone_call" | null;
   household_name: string | null;
   phone: string | null;
@@ -834,6 +837,8 @@ export interface HouseholdInterestRow {
   status: "submitted" | "valid" | "invalid" | "withdrawn" | "contacted" | "converted" | "closed";
   capture_channel: "web" | "pwa" | "assisted";
   connectivity_need: string | null;
+  program_package_name: string | null;
+  program_package_monthly_price: string | null;
   preferred_contact_channel: "whatsapp" | "sms" | "phone_call" | null;
   household_name: string | null;
   phone: string | null;
@@ -913,6 +918,7 @@ export interface InterestSubmission {
   privacy_notice_version: string;
   consents: Record<string, unknown>;
   campaign_terms_acknowledged: boolean;
+  program_package_code: string;
 }
 
 export interface InvoiceInput {
@@ -1427,6 +1433,14 @@ export interface ProcessingPurposeView {
   description: string;
   lawful_basis: string;
   required: boolean;
+}
+
+export interface ProgramPackageView {
+  code: string;
+  name: string;
+  download_speed_mbps: number;
+  monthly_price: string;
+  currency: string;
 }
 
 export interface ProviderCandidateView {

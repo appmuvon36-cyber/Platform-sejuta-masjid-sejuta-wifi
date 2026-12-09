@@ -3,6 +3,7 @@
 import { SmartDiscoveryPanel } from '@/components/integrations/SmartDiscoveryPanel';
 import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { MosqueCard } from '@/components/portal/MosqueCard';
+import { DuaManfaatSection } from '@/components/content/DuaManfaatSection';
 import { LatestPosts } from '@/components/content/LatestPosts';
 import { PublicShell } from '@/components/portal/PublicShell';
 import { useResource } from '@/lib/api/useResource';
@@ -167,6 +168,8 @@ export default function HomePage() {
             ))}
           </section>
         )}
+
+        <DuaManfaatSection />
 
         {/* Search & Quick Actions */}
         <section className="space-y-4">

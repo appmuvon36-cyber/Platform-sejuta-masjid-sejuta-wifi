@@ -61,6 +61,7 @@ select f.id, f.household_id, f.campaign_id, coalesce(c.title, pv.title) as campa
        coalesce(m.name, pv.mosque_name) as mosque_name,
        f.status, f.capture_channel, f.connectivity_need, f.invalid_reason_code,
        f.submitted_at, f.updated_at,
+       pk.name as program_package_name, pk.monthly_price as program_package_monthly_price,
        hc.preferred_contact_channel, hc.name_ciphertext, hc.phone_ciphertext,
        h.anonymized_at is not null as anonymized,
        a.province_code, a.city_code, a.district_code, a.village_code, a.postal_code,
@@ -71,6 +72,7 @@ select f.id, f.household_id, f.campaign_id, coalesce(c.title, pv.title) as campa
   join household.households h on h.id = f.household_id
   left join household.household_contacts hc on hc.household_id = h.id
   join app.addresses a on a.id = h.address_id
+  left join household.program_packages pk on pk.id = f.program_package_id
   left join campaign.campaigns c on c.id = f.campaign_id
   left join mosque.mosques m on m.id = c.mosque_id
   left join analytics.v_campaign_progress_public pv on pv.campaign_id = f.campaign_id
