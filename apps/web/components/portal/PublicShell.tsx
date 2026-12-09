@@ -48,7 +48,7 @@ export function PublicShell({
   backHref?: string;
 }) {
   const pathname = usePathname();
-  const { theme, toggleTheme, householdUser } = useApp();
+  const { theme, toggleTheme } = useApp();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const { unread: unreadCount } = useNotifications();
@@ -58,7 +58,7 @@ export function PublicShell({
     { href: '/direktori', label: 'Direktori', icon: Search },
     { href: '/kampanye', label: 'Kampanye', icon: Send },
     { href: '/program', label: 'Program', icon: Wifi },
-    { href: '/akun', label: 'Akun', icon: User },
+    { href: '/akun', label: 'Saya', icon: User },
   ];
 
   const desktopLinks = [
@@ -225,9 +225,9 @@ export function PublicShell({
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-[#102F60] dark:text-white truncate">
-                      {householdUser.name}
+                      Partisipasi Warga
                     </p>
-                    <p className="text-xs text-[#5B6474] dark:text-slate-400">Kelola partisipasi Anda</p>
+                    <p className="text-xs text-[#5B6474] dark:text-slate-400">Tanpa akun, cukup kode referensi</p>
                   </div>
                 </div>
                 <button

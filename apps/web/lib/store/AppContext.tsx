@@ -74,12 +74,6 @@ interface AppContextValue {
   favoriteMosqueIds: string[];
   toggleFavoriteMosque: (mosqueId: string) => void;
 
-  householdUser: {
-    name: string;
-    email: string;
-    phone: string;
-    loggedIn: boolean;
-  };
   mosqueSession: {
     loggedIn: boolean;
     mosqueId: string;
@@ -93,7 +87,6 @@ interface AppContextValue {
       'id' | 'trackingCode' | 'status' | 'createdAt' | 'updatedAt' | 'consentVersion'
     >
   ) => { interest: HouseholdInterest; duplicate: boolean };
-  updateHouseholdProfile: (updates: { name: string; email: string; phone: string }) => void;
 
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: (scope: NotificationScope) => void;
@@ -267,12 +260,6 @@ export function AppProvider({
   ]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const [householdUser, setHouseholdUser] = useState({
-    name: 'Akun Pemohon Warga',
-    email: 'warga@sejutamasjidwifi.id',
-    phone: '081234567890',
-    loggedIn: true,
-  });
 
 
   const [campaignAudits, setCampaignAudits] = useState<CampaignAuditEvent[]>(SEED_CAMPAIGN_AUDITS);
@@ -481,13 +468,6 @@ export function AppProvider({
 
 
 
-  const updateHouseholdProfile = useCallback(
-    (updates: { name: string; email: string; phone: string }) => {
-      setHouseholdUser((prev) => ({ ...prev, ...updates }));
-      showToast('Profil akun Anda berhasil diperbarui.');
-    },
-    [showToast]
-  );
 
 
 
@@ -1169,10 +1149,8 @@ export function AppProvider({
         tickets,
         favoriteMosqueIds,
         toggleFavoriteMosque,
-        householdUser,
         mosqueSession,
         submitInterest,
-        updateHouseholdProfile,
         markNotificationRead,
         markAllNotificationsRead,
         submitSupportTicket,
