@@ -3,25 +3,19 @@
 import { useAuth } from '@/lib/auth/AuthContext';
 import { derivePortalSessions } from '@/lib/auth/sessions';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import {
-  SEED_CAMPAIGNS,
-  SEED_MOSQUES,
-} from '@/lib/data/seed';
-import {
-  SEED_GEO_ISP_COMPARISONS,
-  SEED_GEO_REGIONS,
-  SEED_NATIONAL_PROGRAMS,
-  SEED_PLATFORM_CONFIG,
-} from '@/lib/data/portalsSeed';
-import type {
-  Campaign,
-  CampaignStatus,
-  GeoIspComparisonRow,
-  GeoRegionMetric,
-  Mosque,
-  PlatformNationalProgram,
-  PlatformSystemConfig,
-} from '@sejuta/schemas';
+
+const FAVORITES_KEY = 'smw-favorite-mosques';
+
+/** Favourite mosques are a per-device preference kept in this browser only. */
+function savedFavorites(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const saved: unknown = JSON.parse(window.localStorage.getItem(FAVORITES_KEY) ?? '[]');
+    return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -32,9 +26,6 @@ interface AppContextValue {
   mapsApiKey: string;
   mapsQuotaExceeded: boolean;
   setMapsQuotaExceeded: (val: boolean) => void;
-
-  mosques: Mosque[];
-  campaigns: Campaign[];
 
   favoriteMosqueIds: string[];
   toggleFavoriteMosque: (mosqueId: string) => void;
@@ -48,10 +39,8 @@ interface AppContextValue {
 
   // 1. Sponsorship & CSR state & actions
   sponsorSession: { loggedIn: boolean; userName: string; roleLabel: string };
-  // 2. Geographic & Network Intelligence state & actions
+  // 2. Geographic & Network Intelligence session
   geoSession: { loggedIn: boolean; analystName: string; email: string; roleLabel: string };
-  geoRegions: GeoRegionMetric[];
-  geoIspComparisons: GeoIspComparisonRow[];
 
   // 3. Finance Management state & actions
   financeSession: { loggedIn: boolean; officerName: string; email: string; roleLabel: string };
@@ -60,10 +49,6 @@ interface AppContextValue {
   supportSession: { loggedIn: boolean; userName: string; unitLabel: string };
   // 5. Super Admin Control Plane state & actions
   adminSession: { loggedIn: boolean; adminName: string; email: string; mfaVerified: boolean };
-  nationalPrograms: PlatformNationalProgram[];
-  platformConfig: PlatformSystemConfig;
-  createNationalProgram: (input: Omit<PlatformNationalProgram, 'id'>) => void;
-  updatePlatformConfig: (updates: Partial<PlatformSystemConfig>, reason: string) => void;
 
   // Campaign Management state & actions
   campaignSession: {
@@ -114,27 +99,8 @@ export function AppProvider({
   });
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState<boolean>(false);
 
-  const [mosques] = useState<Mosque[]>(SEED_MOSQUES);
-  const [campaigns] = useState<Campaign[]>(SEED_CAMPAIGNS);
-  const [favoriteMosqueIds, setFavoriteMosqueIds] = useState<string[]>([
-    'mosque-al-ikhlas',
-    'mosque-agung-bogor',
-  ]);
+  const [favoriteMosqueIds, setFavoriteMosqueIds] = useState<string[]>(savedFavorites);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-
-
-  // 2. Geo & Network state
-  const [geoRegions] = useState<GeoRegionMetric[]>(SEED_GEO_REGIONS);
-  const [geoIspComparisons] = useState<GeoIspComparisonRow[]>(SEED_GEO_ISP_COMPARISONS);
-
-  // 3. Finance state
-
-  // 5. Super Admin Control Plane state
-  const [nationalPrograms, setNationalPrograms] = useState<PlatformNationalProgram[]>(
-    SEED_NATIONAL_PROGRAMS
-  );
-  const [platformConfig, setPlatformConfig] = useState<PlatformSystemConfig>(SEED_PLATFORM_CONFIG);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -146,6 +112,7 @@ export function AppProvider({
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
+
 
   // Case A Quota Exceeded & Maps Auth Error Guard
   useEffect(() => {
@@ -210,36 +177,10 @@ export function AppProvider({
       setFavoriteMosqueIds((prev) => {
         const exists = prev.includes(mosqueId);
         const next = exists ? prev.filter((id) => id !== mosqueId) : [...prev, mosqueId];
+        window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
         showToast(exists ? 'Masjid dihapus dari favorit.' : 'Masjid disimpan ke daftar favorit.');
         return next;
       });
-    },
-    [showToast]
-  );
-
-
-
-
-  // --- 2. Geo & Network Handlers ---
-
-
-  // --- 3. Finance Management Handlers ---
-
-
-  // --- 5. Super Admin Control Plane Handlers ---
-
-  const createNationalProgram = useCallback(
-    (input: Omit<PlatformNationalProgram, 'id'>) => {
-      setNationalPrograms((prev) => [{ ...input, id: `nat-${Date.now()}` }, ...prev]);
-      showToast(`Program nasional ${input.title} berhasil dibuat.`);
-    },
-    [showToast]
-  );
-
-  const updatePlatformConfig = useCallback(
-    (updates: Partial<PlatformSystemConfig>, reason: string) => {
-      setPlatformConfig((prev) => ({ ...prev, ...updates }));
-      showToast('Konfigurasi platform disimpan dan tercatat di log audit.');
     },
     [showToast]
   );
@@ -253,8 +194,6 @@ export function AppProvider({
         mapsApiKey,
         mapsQuotaExceeded,
         setMapsQuotaExceeded,
-        mosques,
-        campaigns,
         favoriteMosqueIds,
         toggleFavoriteMosque,
         mosqueSession,
@@ -262,15 +201,9 @@ export function AppProvider({
         ispSession,
         sponsorSession,
         geoSession,
-        geoRegions,
-        geoIspComparisons,
         financeSession,
         supportSession,
         adminSession,
-        nationalPrograms,
-        platformConfig,
-        createNationalProgram,
-        updatePlatformConfig,
         toastMessage,
         showToast,
       }}

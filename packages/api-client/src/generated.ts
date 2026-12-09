@@ -767,6 +767,22 @@ export interface GeoPoint {
   longitude: number;
 }
 
+export interface GeoRegionMetrics {
+  id: string;
+  code: string;
+  name: string;
+  area_count: number;
+  mosques_total: number;
+  mosques_verified: number;
+  mosques_without_campaign: number;
+  campaigns_collecting: number;
+  campaigns_in_progress: number;
+  campaigns_active: number;
+  target_interests: number;
+  collected_interests: number;
+  valid_interests: number;
+}
+
 export interface HideRequest {
   reason: string;
 }

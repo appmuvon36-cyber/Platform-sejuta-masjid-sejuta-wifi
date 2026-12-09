@@ -7,22 +7,15 @@ import { useApp } from '@/lib/store/AppContext';
 import { BrandLogo } from '@sejuta/ui/BrandLogo';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
 import {
-  Activity,
   ArrowLeft,
   BarChart3,
   Bell,
-  Compass,
-  Download,
   Globe,
   Home,
-  Layers,
   LogOut,
   Map,
-  MapPin,
   Menu,
   Moon,
-  Radio,
-  Sparkles,
   Sun,
   Target,
   User,
@@ -55,24 +48,18 @@ function GeoShellContent({
   const bottomNav = [
     { href: '/geo/dashboard', label: 'Beranda', icon: Home },
     { href: '/geo/map', label: 'Peta', icon: Map },
-    { href: '/geo/feasibility', label: 'Analisis', icon: Activity },
-    { href: '/geo/priorities', label: 'Wilayah', icon: MapPin },
+    { href: '/geo/priorities', label: 'Prioritas', icon: Target },
     { href: '/geo/reports', label: 'Laporan', icon: BarChart3 },
+    { href: '/geo/account', label: 'Akun', icon: User },
   ];
 
   const sideLinks = [
-    { href: '/geo/dashboard', label: 'Ringkasan Nasional', sub: 'Overview geospasial Indonesia', icon: Home },
-    { href: '/geo/map', label: 'Peta Sebaran Masjid', sub: 'Google Maps & masjid terdekat', icon: Map },
-    { href: '/geo/coverage', label: 'Cakupan Jaringan', sub: 'Internet, ISP, Fiber & Seluler', icon: Layers },
-    { href: '/geo/feasibility', label: 'Analisis Kelayakan', sub: 'Skor & indikator kesiapan lokasi', icon: Activity },
-    { href: '/geo/priorities', label: 'Potensi & Prioritas', sub: 'Peringkat wilayah P1/P2/P3', icon: Target },
-    { href: '/geo/isp-comparison', label: 'Perbandingan ISP', sub: 'Cakupan & rentang kecepatan', icon: Radio },
-    { href: '/geo/needs', label: 'Analisis Kebutuhan', sub: 'Gap coverage & estimasi titik', icon: Compass },
-    { href: '/geo/recommendations', label: 'Rekomendasi Program', sub: 'Rencana perluasan & CSR', icon: Sparkles },
-    { href: '/geo/reports', label: 'Laporan & Insight', sub: 'Target vs realisasi wilayah', icon: BarChart3 },
-    { href: '/geo/export', label: 'Ekspor & Unduh Data', sub: 'Dataset agregat non-PII', icon: Download },
-    { href: '/geo/notifications', label: 'Notifikasi', sub: 'Pembaruan cakupan & prioritas', icon: Bell },
-    { href: '/geo/account', label: 'Akun & Pengaturan', sub: 'Tim analitik & preferensi', icon: User },
+    { href: '/geo/dashboard', label: 'Ringkasan Wilayah', sub: 'Metrik kesiapan per wilayah', icon: Home },
+    { href: '/geo/map', label: 'Peta Sebaran Masjid', sub: 'Masjid terverifikasi & kampanye', icon: Map },
+    { href: '/geo/priorities', label: 'Potensi & Prioritas', sub: 'Peringkat perluasan wilayah', icon: Target },
+    { href: '/geo/reports', label: 'Laporan & Ekspor', sub: 'Cetak & unduh CSV agregat', icon: BarChart3 },
+    { href: '/geo/notifications', label: 'Notifikasi', sub: 'Pembaruan sistem & akun', icon: Bell },
+    { href: '/geo/account', label: 'Akun & Pengaturan', sub: 'Profil & tema', icon: User },
   ];
 
   return (

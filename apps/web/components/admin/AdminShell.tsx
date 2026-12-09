@@ -13,12 +13,10 @@ import {
   Bell,
   Building2,
   Compass,
-  FolderKanban,
   Globe,
   Handshake,
   Home,
   HousePlus,
-  Layers,
   LogOut,
   Menu,
   Moon,
@@ -60,7 +58,7 @@ function AdminShellContent({
 
   const bottomNav = [
     { href: '/admin/dashboard', label: 'Beranda', icon: Home },
-    { href: '/admin/programs', label: 'Modul', icon: Layers },
+    { href: '/admin/minat-warga', label: 'Minat', icon: HousePlus },
     { href: '/admin/campaigns', label: 'Data', icon: Send },
     { href: '/admin/support', label: 'Notif', icon: Bell },
     { href: '/admin/settings', label: 'Akun', icon: Settings },
@@ -71,7 +69,6 @@ function AdminShellContent({
     { href: '/admin/users', label: 'Pengguna & Akses', sub: 'Role, RBAC & eskalasi MFA', icon: Users },
     { href: '/admin/organizations', label: 'Organisasi', sub: 'Masjid, ISP & Sponsor', icon: Building2 },
     { href: '/admin/minat-warga', label: 'Master Data Minat Warga', sub: 'Seleksi, CRUD & kontak WhatsApp', icon: HousePlus },
-    { href: '/admin/programs', label: 'Manajemen Program', sub: 'Program nasional & target', icon: FolderKanban },
     { href: '/admin/allocations', label: 'Orkestrasi ISP', sub: 'Auto-assign & penugasan manual', icon: Network },
     { href: '/admin/campaigns', label: 'Kampanye & Aktivasi', sub: 'Pengesahan WiFi 12 bulan', icon: Send },
     { href: '/admin/geo', label: 'Peta & Jaringan', sub: 'Geospatial & cakupan ISP', icon: Compass },
@@ -82,7 +79,7 @@ function AdminShellContent({
     { href: '/admin/operations', label: 'Monitoring Operasional', sub: 'Kesehatan API & trafik', icon: Activity },
     { href: '/admin/reports', label: 'Laporan & Analitik', sub: 'Statistik pertumbuhan & PDF', icon: BarChart3 },
     { href: '/admin/audit', label: 'Audit & Keamanan', sub: 'Jejak log & kepatuhan', icon: ShieldAlert },
-    { href: '/admin/settings', label: 'Pengaturan Control Plane', sub: 'Konfigurasi sistem global', icon: Settings },
+    { href: '/admin/settings', label: 'Pengaturan Control Plane', sub: 'Profil, keamanan & tema', icon: Settings },
   ];
 
   return (

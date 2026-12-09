@@ -6,6 +6,7 @@ import type {
   CampaignDecision,
   CampaignDetailView,
   DocumentReview,
+  GeoRegionMetrics,
   MosqueDecision,
   RegionAreaCreate,
   RegionCreate,
@@ -42,6 +43,11 @@ export function reviewMosqueDocument(mosqueId: string, documentId: string, body:
 
 export function listAdminRegions(signal?: AbortSignal): Promise<AdminRegionView[]> {
   return apiRequest('/admin/regions', { signal });
+}
+
+/** Aggregate readiness per published region the actor may read (no household data). */
+export function listGeoRegionMetrics(signal?: AbortSignal): Promise<GeoRegionMetrics[]> {
+  return apiRequest('/admin/geo/regions', { signal });
 }
 
 export function createRegion(body: RegionCreate): Promise<AdminRegionView> {

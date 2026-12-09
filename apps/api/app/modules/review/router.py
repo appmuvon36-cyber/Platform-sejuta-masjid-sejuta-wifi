@@ -34,6 +34,7 @@ from app.modules.review.schemas import (
     CampaignDecision,
     CampaignStatus,
     DocumentReview,
+    GeoRegionMetrics,
     MosqueDecision,
     MosqueRegionChange,
     MosqueStatus,
@@ -99,6 +100,45 @@ _REGIONS = """
 select r.id, r.code, r.name, r.status, r.published_at,
        (select count(*) from mosque.mosques m where m.region_id = r.id) as mosque_count
   from app.regions r
+"""
+
+# Per published region: mosques and campaigns visible to the actor (RLS) and the
+# public progress counters only. Collecting = open for interest (target and
+# collected refer to these); in progress = target reached through activation;
+# active = service running or renewing; live = published and not ended.
+_GEO_REGIONS = """
+with c as (
+  select m.region_id, m.id as mosque_id, c.status, c.target_interest_count as target,
+         c.public_progress_count as progress,
+         c.status in ('published', 'collecting', 'paused') as collecting,
+         c.status not in ('draft', 'under_review', 'changes_required', 'approved',
+                          'rejected', 'cancelled', 'expired') as live
+    from campaign.campaigns c join mosque.mosques m on m.id = c.mosque_id
+)
+select r.id, r.code, r.name,
+       (select count(*) from app.region_areas ra where ra.region_id = r.id) as area_count,
+       (select count(*) from mosque.mosques m where m.region_id = r.id) as mosques_total,
+       (select count(*) from mosque.mosques m
+         where m.region_id = r.id and m.verification_status = 'verified') as mosques_verified,
+       (select count(*) from mosque.mosques m
+         where m.region_id = r.id and m.verification_status = 'verified'
+           and not exists (select 1 from c where c.mosque_id = m.id and c.live))
+         as mosques_without_campaign,
+       (select count(*) from c where c.region_id = r.id and c.collecting) as campaigns_collecting,
+       (select count(*) from c where c.region_id = r.id and c.status in ('target_reached',
+          'isp_validation', 'customer_confirmation', 'installation', 'activation_pending'))
+         as campaigns_in_progress,
+       (select count(*) from c where c.region_id = r.id
+           and c.status in ('active', 'renewal_review', 'renewed')) as campaigns_active,
+       (select coalesce(sum(c.target), 0) from c where c.region_id = r.id and c.collecting)::int
+         as target_interests,
+       (select coalesce(sum(c.progress), 0) from c where c.region_id = r.id and c.collecting)::int
+         as collected_interests,
+       (select coalesce(sum(c.progress), 0) from c where c.region_id = r.id and c.live)::int
+         as valid_interests
+  from app.regions r
+ where r.status = 'published'
+ order by r.name
 """
 
 # Mosque verification: decision -> allowed current statuses (DB guard agrees).
@@ -399,6 +439,28 @@ async def list_regions(
     await ensure_permission(services, request, actor, "region.manage")
     async with services.db.transaction(actor.token.claims) as conn:
         return envelope(await _regions(conn, None))
+
+
+@router.get("/geo/regions")
+async def geo_regions(
+    request: Request, services: ServicesDep, actor: ActorDep
+) -> Envelope[list[GeoRegionMetrics]]:
+    """Regional readiness metrics for the geo dashboard: only regions in which the
+    actor may read both mosques and campaigns (so no count is silently cut by RLS),
+    and only aggregate counts (no household data)."""
+    await _require_any(services, request, actor, "mosque.read_scoped")
+    await _require_any(services, request, actor, "campaign.read_scoped")
+    async with services.db.transaction(actor.token.claims) as conn:
+        cursor = await conn.execute(_GEO_REGIONS)
+        rows = await cursor.fetchall()
+    return envelope(
+        [
+            GeoRegionMetrics.model_validate(r)
+            for r in rows
+            if actor.has_permission("mosque.read_scoped", region_id=r["id"])
+            and actor.has_permission("campaign.read_scoped", region_id=r["id"])
+        ]
+    )
 
 
 @router.post("/regions", status_code=status.HTTP_201_CREATED)

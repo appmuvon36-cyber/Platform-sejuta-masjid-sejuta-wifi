@@ -5892,6 +5892,26 @@
         "title": "Envelope[list[GalleryItemView]]",
         "type": "object"
       },
+      "Envelope_list_GeoRegionMetrics__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/GeoRegionMetrics"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[list[GeoRegionMetrics]]",
+        "type": "object"
+      },
       "Envelope_list_HouseholdInterestRow__": {
         "properties": {
           "data": {
@@ -6991,6 +7011,81 @@
           "longitude"
         ],
         "title": "GeoPoint",
+        "type": "object"
+      },
+      "GeoRegionMetrics": {
+        "description": "Aggregate, non-PII readiness figures for one published region.",
+        "properties": {
+          "area_count": {
+            "title": "Area Count",
+            "type": "integer"
+          },
+          "campaigns_active": {
+            "title": "Campaigns Active",
+            "type": "integer"
+          },
+          "campaigns_collecting": {
+            "title": "Campaigns Collecting",
+            "type": "integer"
+          },
+          "campaigns_in_progress": {
+            "title": "Campaigns In Progress",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "collected_interests": {
+            "title": "Collected Interests",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mosques_total": {
+            "title": "Mosques Total",
+            "type": "integer"
+          },
+          "mosques_verified": {
+            "title": "Mosques Verified",
+            "type": "integer"
+          },
+          "mosques_without_campaign": {
+            "title": "Mosques Without Campaign",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "target_interests": {
+            "title": "Target Interests",
+            "type": "integer"
+          },
+          "valid_interests": {
+            "title": "Valid Interests",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "area_count",
+          "mosques_total",
+          "mosques_verified",
+          "mosques_without_campaign",
+          "campaigns_collecting",
+          "campaigns_in_progress",
+          "campaigns_active",
+          "target_interests",
+          "collected_interests",
+          "valid_interests"
+        ],
+        "title": "GeoRegionMetrics",
         "type": "object"
       },
       "HideRequest": {
@@ -27051,6 +27146,168 @@
         "summary": "Reconcile Transaction",
         "tags": [
           "finance"
+        ]
+      }
+    },
+    "/api/v1/admin/geo/regions": {
+      "get": {
+        "description": "Regional readiness metrics for the geo dashboard: only regions in which the\nactor may read both mosques and campaigns (so no count is silently cut by RLS),\nand only aggregate counts (no household data).",
+        "operationId": "geo_regions_api_v1_admin_geo_regions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_GeoRegionMetrics__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Locked"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Precondition Required"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Geo Regions",
+        "tags": [
+          "review"
         ]
       }
     },
