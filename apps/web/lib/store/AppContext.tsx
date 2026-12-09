@@ -7,7 +7,6 @@ import {
   SEED_CAMPAIGN_AUDITS,
   SEED_CAMPAIGNS,
   SEED_INTERESTS,
-  SEED_ISP_COVERAGE,
   SEED_ISP_JOBS,
   SEED_ISP_PARTNERS,
   SEED_ISP_SETTLEMENTS,
@@ -15,20 +14,8 @@ import {
   SEED_NOTIFICATIONS,
 } from '@/lib/data/seed';
 import {
-  SEED_ADMIN_AUDITS,
-  SEED_ADMIN_ORGS,
-  SEED_ADMIN_USERS,
-  SEED_AD_PLACEMENTS,
   SEED_ANNOUNCEMENTS,
-  SEED_DSR_REQUESTS,
   SEED_EXTRA_NOTIFICATIONS,
-  SEED_FINANCE_AUDIT,
-  SEED_FINANCE_BUDGETS,
-  SEED_FINANCE_CONTRACTS,
-  SEED_FINANCE_INVOICES,
-  SEED_FINANCE_PAYOUTS,
-  SEED_FINANCE_RECONCILIATIONS,
-  SEED_FINANCE_TRANSACTIONS,
   SEED_GEO_ISP_COMPARISONS,
   SEED_GEO_REGIONS,
   SEED_NATIONAL_PROGRAMS,
@@ -40,43 +27,26 @@ import {
   SEED_SYSTEM_SERVICES,
 } from '@/lib/data/portalsSeed';
 import type {
-  AdminControlAuditLog,
   Campaign,
   CampaignAuditEvent,
   CampaignStatus,
-  FinanceAuditEntry,
-  FinanceBudget,
-  FinanceInvoice,
-  FinancePartnerContract,
-  FinancePayout,
-  FinanceReconciliation,
-  FinanceTransaction,
   GeoIspComparisonRow,
   GeoRegionMetric,
   HouseholdInterest,
   InterestStatus,
-  IspAssignedLead,
-  IspCoverageZone,
   IspDocument,
   IspJob,
-  IspJobEvidence,
-  IspJobStage,
-  IspPackage,
   IspPartner,
   IspSettlement,
   IspTeamMember,
   Mosque,
   NotificationItem,
   NotificationScope,
-  PlatformAdPlacement,
   PlatformAnnouncement,
   PlatformNationalProgram,
-  PlatformOrganizationRecord,
   PlatformSystemConfig,
-  PlatformUserAccount,
   PortalSupportMessage,
   PortalSupportTicket,
-  PrivacyDsrRequest,
   SponsorOrganization,
   SponsorProgram,
   SupportFeedbackEntry,
@@ -171,34 +141,6 @@ interface AppContextValue {
 
   // 3. Finance Management state & actions
   financeSession: { loggedIn: boolean; officerName: string; email: string; roleLabel: string };
-  financeTransactions: FinanceTransaction[];
-  financeBudgets: FinanceBudget[];
-  financePayouts: FinancePayout[];
-  financeInvoices: FinanceInvoice[];
-  financeContracts: FinancePartnerContract[];
-  financeReconciliations: FinanceReconciliation[];
-  financeAudits: FinanceAuditEntry[];
-  recordFinanceTransaction: (input: Omit<FinanceTransaction, 'id' | 'timestamp' | 'referenceCode'>) => FinanceTransaction;
-  reverseFinanceTransaction: (trxId: string, reason: string) => void;
-  createFinanceBudget: (input: {
-    programTitle: string;
-    period: string;
-    allocatedIdr: number;
-    status: FinanceBudget['status'];
-  }) => void;
-  createFinancePayout: (input: {
-    partnerName: string;
-    partnerType: 'ISP' | 'Vendor';
-    description: string;
-    mosqueCount: number;
-    amountIdr: number;
-    activationEvidenceVerified: boolean;
-  }) => void;
-  approveFinancePayout: (payoutId: string, approverName: string) => void;
-  uploadFinanceInvoice: (input: Omit<FinanceInvoice, 'id'>) => void;
-  approveFinanceInvoice: (invoiceId: string) => void;
-  addFinanceContract: (input: Omit<FinancePartnerContract, 'id'>) => void;
-  runFinanceReconciliation: (sourceType: FinanceReconciliation['sourceType'], period: string) => void;
 
   // 4. Notification & Support state & actions
   supportSession: { loggedIn: boolean; userName: string; unitLabel: string };
@@ -221,45 +163,9 @@ interface AppContextValue {
 
   // 5. Super Admin Control Plane state & actions
   adminSession: { loggedIn: boolean; adminName: string; email: string; mfaVerified: boolean };
-  adminUsers: PlatformUserAccount[];
-  adminOrgs: PlatformOrganizationRecord[];
   nationalPrograms: PlatformNationalProgram[];
-  adminAudits: AdminControlAuditLog[];
   platformConfig: PlatformSystemConfig;
-  adPlacements: PlatformAdPlacement[];
-  dsrRequests: PrivacyDsrRequest[];
-  addAdminUser: (input: Omit<PlatformUserAccount, 'id' | 'lastActive'>) => void;
-  updateAdminUserRole: (userId: string, role: PlatformUserAccount['role'], reason: string) => void;
-  bulkUpdateAdminUsers: (
-    userIds: string[],
-    status: PlatformUserAccount['status'],
-    reason: string
-  ) => void;
-  updateAdminOrgStatus: (
-    orgId: string,
-    status: PlatformOrganizationRecord['status'],
-    reason: string
-  ) => void;
-  bulkUpdateAdminOrgs: (
-    orgIds: string[],
-    status: PlatformOrganizationRecord['status'],
-    reason: string
-  ) => void;
-  addAdminOrg: (input: Omit<PlatformOrganizationRecord, 'id' | 'registeredAt'>) => void;
   createNationalProgram: (input: Omit<PlatformNationalProgram, 'id'>) => void;
-  approveCampaignActivationByAdmin: (campaignId: string, reason: string) => void;
-  updateCampaignStatusByAdmin: (campaignId: string, status: CampaignStatus, reason: string) => void;
-  updateAdPlacementStatus: (
-    adId: string,
-    status: PlatformAdPlacement['status'],
-    reason: string
-  ) => void;
-  resolveDsrRequest: (
-    dsrId: string,
-    status: PrivacyDsrRequest['status'],
-    reason: string
-  ) => void;
-  recordAdminAuditExport: (scopeLabel: string, format: 'CSV' | 'PDF', reason: string) => void;
   updatePlatformConfig: (updates: Partial<PlatformSystemConfig>, reason: string) => void;
 
   // Campaign Management state & actions
@@ -307,43 +213,12 @@ interface AppContextValue {
     operatorName: string;
     operatorRole: string;
   };
-  ispCoverage: IspCoverageZone[];
   ispJobs: IspJob[];
   ispSettlements: IspSettlement[];
-  registerIspPartner: (input: {
-    companyName: string;
-    businessType: string;
-    nibNumber: string;
-    email: string;
-    coverageRegions: string[];
-    serviceTypes: string[];
-    monthlyCapacityLabel: string;
-    documents: IspDocument[];
-  }) => IspPartner;
   updateIspPartnerProfile: (ispId: string, updates: Partial<IspPartner>) => void;
   updateIspDocument: (ispId: string, docId: string, updates: Partial<IspDocument>) => void;
-  addIspCoverageZone: (zone: Omit<IspCoverageZone, 'id'>) => void;
-  updateIspCoverageZoneStatus: (
-    zoneId: string,
-    status: IspCoverageZone['status'],
-    notes?: string
-  ) => void;
-  addIspPackage: (ispId: string, pkg: Omit<IspPackage, 'id'>) => void;
   addIspTeamMember: (ispId: string, member: Omit<IspTeamMember, 'id'>) => void;
   toggleIspTeamActive: (ispId: string, memberId: string) => void;
-  updateIspJobStage: (
-    jobId: string,
-    stage: IspJobStage,
-    developmentNotes: string,
-    newEvidence?: Omit<IspJobEvidence, 'id' | 'uploadedAt'>
-  ) => void;
-  updateIspLeadCoverage: (
-    jobId: string,
-    leadId: string,
-    coverageResult: IspAssignedLead['coverageResult'],
-    sendOffer?: boolean,
-    packagePreference?: string
-  ) => void;
 
   toastMessage: string | null;
   showToast: (msg: string) => void;
@@ -403,7 +278,6 @@ export function AppProvider({
   const [campaignAudits, setCampaignAudits] = useState<CampaignAuditEvent[]>(SEED_CAMPAIGN_AUDITS);
 
   const [ispPartners, setIspPartners] = useState<IspPartner[]>(SEED_ISP_PARTNERS);
-  const [ispCoverage, setIspCoverage] = useState<IspCoverageZone[]>(SEED_ISP_COVERAGE);
   const [ispJobs, setIspJobs] = useState<IspJob[]>(SEED_ISP_JOBS);
   const [ispSettlements] = useState<IspSettlement[]>(SEED_ISP_SETTLEMENTS);
 
@@ -416,19 +290,6 @@ export function AppProvider({
   const [geoIspComparisons] = useState<GeoIspComparisonRow[]>(SEED_GEO_ISP_COMPARISONS);
 
   // 3. Finance state
-  const [financeTransactions, setFinanceTransactions] = useState<FinanceTransaction[]>(
-    SEED_FINANCE_TRANSACTIONS
-  );
-  const [financeBudgets, setFinanceBudgets] = useState<FinanceBudget[]>(SEED_FINANCE_BUDGETS);
-  const [financePayouts, setFinancePayouts] = useState<FinancePayout[]>(SEED_FINANCE_PAYOUTS);
-  const [financeInvoices, setFinanceInvoices] = useState<FinanceInvoice[]>(SEED_FINANCE_INVOICES);
-  const [financeContracts, setFinanceContracts] = useState<FinancePartnerContract[]>(
-    SEED_FINANCE_CONTRACTS
-  );
-  const [financeReconciliations, setFinanceReconciliations] = useState<FinanceReconciliation[]>(
-    SEED_FINANCE_RECONCILIATIONS
-  );
-  const [financeAudits, setFinanceAudits] = useState<FinanceAuditEntry[]>(SEED_FINANCE_AUDIT);
 
   // 4. Notification & Support state
   const [supportTickets, setSupportTickets] = useState<PortalSupportTicket[]>(SEED_SUPPORT_TICKETS);
@@ -455,15 +316,10 @@ export function AppProvider({
   const [supportFeedbacks, setSupportFeedbacks] = useState<SupportFeedbackEntry[]>([]);
 
   // 5. Super Admin Control Plane state
-  const [adminUsers, setAdminUsers] = useState<PlatformUserAccount[]>(SEED_ADMIN_USERS);
-  const [adminOrgs, setAdminOrgs] = useState<PlatformOrganizationRecord[]>(SEED_ADMIN_ORGS);
   const [nationalPrograms, setNationalPrograms] = useState<PlatformNationalProgram[]>(
     SEED_NATIONAL_PROGRAMS
   );
-  const [adminAudits, setAdminAudits] = useState<AdminControlAuditLog[]>(SEED_ADMIN_AUDITS);
   const [platformConfig, setPlatformConfig] = useState<PlatformSystemConfig>(SEED_PLATFORM_CONFIG);
-  const [adPlacements, setAdPlacements] = useState<PlatformAdPlacement[]>(SEED_AD_PLACEMENTS);
-  const [dsrRequests, setDsrRequests] = useState<PrivacyDsrRequest[]>(SEED_DSR_REQUESTS);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -905,59 +761,6 @@ export function AppProvider({
   // --- ISP Partner Management Handlers ---
 
 
-  const registerIspPartner = useCallback(
-    (input: {
-      companyName: string;
-      businessType: string;
-      nibNumber: string;
-      email: string;
-      coverageRegions: string[];
-      serviceTypes: string[];
-      monthlyCapacityLabel: string;
-      documents: IspDocument[];
-    }) => {
-      const id = `isp-${Date.now()}`;
-      const newPartner: IspPartner = {
-        id,
-        companyName: input.companyName,
-        businessType: input.businessType,
-        nibNumber: input.nibNumber,
-        email: input.email,
-        phone: '+62 21 0000 0000',
-        verificationStatus: 'UNDER_REVIEW',
-        coverageRegions: input.coverageRegions,
-        serviceTypes: input.serviceTypes,
-        monthlyCapacityLabel: input.monthlyCapacityLabel,
-        slaPercent: 100,
-        documents: input.documents,
-        packages: [
-          {
-            id: `pkg-${Date.now()}`,
-            name: 'Paket Standar Rumah 20 Mbps',
-            speedMbps: 20,
-            monthlyPriceIdr: 185000,
-            installFeeIdr: 0,
-            serviceType: 'FTTH',
-          },
-        ],
-        teamMembers: [
-          {
-            id: `it-${Date.now()}`,
-            name: 'Admin Pendaftar ISP',
-            role: 'ISP Admin',
-            phone: '+62 812-0000-0000',
-            email: input.email,
-            active: true,
-          },
-        ],
-      };
-      setIspPartners((prev) => [newPartner, ...prev]);
-      showToast('Pendaftaran Mitra ISP berhasil dikirim dan berstatus Menunggu Verifikasi (maks. 3x24 jam).');
-      return newPartner;
-    },
-    [showToast]
-  );
-
   const updateIspPartnerProfile = useCallback(
     (ispId: string, updates: Partial<IspPartner>) => {
       setIspPartners((prev) => prev.map((p) => (p.id === ispId ? { ...p, ...updates } : p)));
@@ -979,42 +782,6 @@ export function AppProvider({
         )
       );
       showToast('Dokumen legalitas ISP berhasil diperbarui.');
-    },
-    [showToast]
-  );
-
-  const addIspCoverageZone = useCallback(
-    (zone: Omit<IspCoverageZone, 'id'>) => {
-      setIspCoverage((prev) => [{ ...zone, id: `cov-${Date.now()}` }, ...prev]);
-      showToast('Wilayah cakupan layanan ISP berhasil disimpan.');
-    },
-    [showToast]
-  );
-
-  const updateIspCoverageZoneStatus = useCallback(
-    (zoneId: string, status: IspCoverageZone['status'], notes?: string) => {
-      setIspCoverage((prev) =>
-        prev.map((z) =>
-          z.id === zoneId
-            ? { ...z, status, notes: notes !== undefined ? notes : z.notes }
-            : z
-        )
-      );
-      showToast('Status zona cakupan layanan berhasil diperbarui.');
-    },
-    [showToast]
-  );
-
-  const addIspPackage = useCallback(
-    (ispId: string, pkg: Omit<IspPackage, 'id'>) => {
-      setIspPartners((prev) =>
-        prev.map((p) =>
-          p.id === ispId
-            ? { ...p, packages: [{ ...pkg, id: `pkg-${Date.now()}` }, ...p.packages] }
-            : p
-        )
-      );
-      showToast('Paket layanan internet ISP ditambahkan.');
     },
     [showToast]
   );
@@ -1047,132 +814,6 @@ export function AppProvider({
       )
     );
   }, []);
-
-  const updateIspJobStage = useCallback(
-    (
-      jobId: string,
-      stage: IspJobStage,
-      developmentNotes: string,
-      newEvidence?: Omit<IspJobEvidence, 'id' | 'uploadedAt'>
-    ) => {
-      const stageOrder: IspJobStage[] = [
-        'VERIFIKASI_PENUGASAN',
-        'SURVEY_LOKASI',
-        'PERSIAPAN_INSTALASI',
-        'INSTALASI_PERANGKAT',
-        'UJI_COBA_AKTIVASI',
-        'LAYANAN_AKTIF',
-      ];
-      const targetIdx = stageOrder.indexOf(stage);
-      const pctMap: Record<IspJobStage, number> = {
-        VERIFIKASI_PENUGASAN: 20,
-        SURVEY_LOKASI: 38,
-        PERSIAPAN_INSTALASI: 58,
-        INSTALASI_PERANGKAT: 78,
-        UJI_COBA_AKTIVASI: 92,
-        LAYANAN_AKTIF: 100,
-      };
-      const nowLabel = new Date().toLocaleDateString('id-ID', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      });
-
-      setIspJobs((prev) =>
-        prev.map((job) => {
-          if (job.id !== jobId) return job;
-          const nextEvidence = newEvidence
-            ? [
-                {
-                  ...newEvidence,
-                  id: `ev-${Date.now()}`,
-                  uploadedAt: new Date().toISOString().slice(0, 10),
-                },
-                ...job.evidenceFiles,
-              ]
-            : job.evidenceFiles;
-
-          const nextTimeline = job.timeline.map((step, idx) => ({
-            ...step,
-            done: idx < targetIdx || (stage === 'LAYANAN_AKTIF' && idx === targetIdx),
-            active: idx === targetIdx && stage !== 'LAYANAN_AKTIF',
-            timestamp:
-              idx < targetIdx
-                ? step.timestamp || nowLabel
-                : idx === targetIdx
-                ? stage === 'LAYANAN_AKTIF'
-                  ? nowLabel
-                  : 'Dalam proses'
-                : step.timestamp,
-          }));
-
-          return {
-            ...job,
-            stage,
-            status: stage === 'LAYANAN_AKTIF' ? 'SELESAI' : 'BERJALAN',
-            progressPct: pctMap[stage],
-            developmentNotes,
-            evidenceFiles: nextEvidence,
-            timeline: nextTimeline,
-          };
-        })
-      );
-
-      setNotifications((prev) => [
-        {
-          id: `not-isp-upd-${Date.now()}`,
-          scope: 'ISP',
-          category: 'Penugasan',
-          title: 'Progres Instalasi Diperbarui',
-          message: `Tahap pekerjaan diperbarui (${developmentNotes.slice(0, 60)}).`,
-          timeLabel: 'Baru saja',
-          group: 'Hari ini',
-          read: false,
-          href: `/partner/installations/${jobId}`,
-        },
-        ...prev,
-      ]);
-
-      showToast('Update progres & dokumentasi instalasi berhasil disimpan.');
-    },
-    [showToast]
-  );
-
-  const updateIspLeadCoverage = useCallback(
-    (
-      jobId: string,
-      leadId: string,
-      coverageResult: IspAssignedLead['coverageResult'],
-      sendOffer = false,
-      packagePreference?: string
-    ) => {
-      setIspJobs((prev) =>
-        prev.map((job) =>
-          job.id === jobId
-            ? {
-                ...job,
-                assignedLeads: job.assignedLeads.map((lead) =>
-                  lead.id === leadId
-                    ? {
-                        ...lead,
-                        coverageResult,
-                        packagePreference: packagePreference || lead.packagePreference,
-                        offerSent: sendOffer ? true : lead.offerSent,
-                      }
-                    : lead
-                ),
-              }
-            : job
-        )
-      );
-      showToast(
-        sendOffer
-          ? 'Hasil coverage disimpan dan penawaran paket resmi dikirim melalui alur platform.'
-          : 'Hasil pengecekan coverage rumah tangga diperbarui.'
-      );
-    },
-    [showToast]
-  );
 
   // --- 1. Sponsorship & CSR Handlers ---
 
@@ -1390,205 +1031,6 @@ export function AppProvider({
   // --- 3. Finance Management Handlers ---
 
 
-  const recordFinanceTransaction = useCallback(
-    (input: Omit<FinanceTransaction, 'id' | 'timestamp' | 'referenceCode'>) => {
-      const refPrefix = input.kind === 'PENERIMAAN' ? 'SPN' : 'PAY';
-      const created: FinanceTransaction = {
-        ...input,
-        id: `trx-${Date.now()}`,
-        timestamp: `${input.dateLabel}, ${new Date().toTimeString().slice(0, 5)}`,
-        referenceCode: `${refPrefix}-2026-${Math.floor(100 + Math.random() * 900)}`,
-      };
-      setFinanceTransactions((prev) => [created, ...prev]);
-      setFinanceAudits((prev) => [
-        {
-          id: `fa-${Date.now()}`,
-          category: 'Log Aktivitas',
-          title: `Entri Ledger ${input.kind === 'PENERIMAAN' ? 'Penerimaan' : 'Penyaluran'} ${created.referenceCode}`,
-          actor: financeSession.officerName,
-          detail: `${input.partyName} — Rp ${input.amountIdr.toLocaleString('id-ID')}`,
-          timestamp: 'Baru saja',
-          status: 'Terverifikasi',
-        },
-        ...prev,
-      ]);
-      showToast(`Transaksi ${created.referenceCode} dicatat ke ledger.`);
-      return created;
-    },
-    [financeSession.officerName, showToast]
-  );
-
-  const reverseFinanceTransaction = useCallback(
-    (trxId: string, reason: string) => {
-      const orig = financeTransactions.find((t) => t.id === trxId);
-      if (!orig) return;
-      const rev: FinanceTransaction = {
-        id: `trx-rev-${Date.now()}`,
-        kind: orig.kind === 'PENERIMAAN' ? 'PENYALURAN' : 'PENERIMAAN',
-        category: orig.category,
-        partyName: `Koreksi/Reversal: ${orig.partyName}`,
-        description: `Reversal atas ${orig.referenceCode}: ${reason}`,
-        amountIdr: orig.amountIdr,
-        dateLabel: 'Hari ini',
-        timestamp: new Date().toISOString().slice(0, 16).replace('T', ' '),
-        method: orig.method,
-        destinationAccount: orig.destinationAccount,
-        referenceCode: `REV-${orig.referenceCode}`,
-        programId: orig.programId,
-        status: 'Reversal',
-      };
-      setFinanceTransactions((prev) => [rev, ...prev]);
-      setFinanceAudits((prev) => [
-        {
-          id: `fa-rev-${Date.now()}`,
-          category: 'Jejak Persetujuan',
-          title: `Jurnal Penyesuaian (Reversal) ${orig.referenceCode}`,
-          actor: financeSession.officerName,
-          detail: `Catatan append-only tanpa menghapus entri asli. Alasan: ${reason}`,
-          timestamp: 'Baru saja',
-          status: 'Terverifikasi',
-        },
-        ...prev,
-      ]);
-      showToast(`Jurnal reversal untuk ${orig.referenceCode} dicatat tanpa menghapus baris asli.`);
-    },
-    [financeSession.officerName, financeTransactions, showToast]
-  );
-
-  const createFinanceBudget = useCallback(
-    (input: {
-      programTitle: string;
-      period: string;
-      allocatedIdr: number;
-      status: FinanceBudget['status'];
-    }) => {
-      const created: FinanceBudget = {
-        id: `bud-${Date.now()}`,
-        programTitle: input.programTitle,
-        period: input.period,
-        allocatedIdr: input.allocatedIdr,
-        realizedIdr: 0,
-        realizationPct: 0,
-        status: input.status,
-        imageUrl: '/images/mosque_banner_program.jpg',
-        lineItems: [
-          {
-            id: `li-${Date.now()}`,
-            label: 'Alokasi Utama Program & Instalasi',
-            plannedIdr: input.allocatedIdr,
-            spentIdr: 0,
-          },
-        ],
-      };
-      setFinanceBudgets((prev) => [created, ...prev]);
-      showToast(`Anggaran "${input.programTitle}" berhasil ditambahkan.`);
-    },
-    [showToast]
-  );
-
-  const createFinancePayout = useCallback(
-    (input: {
-      partnerName: string;
-      partnerType: 'ISP' | 'Vendor';
-      description: string;
-      mosqueCount: number;
-      amountIdr: number;
-      activationEvidenceVerified: boolean;
-    }) => {
-      const created: FinancePayout = {
-        id: `pay-${Date.now()}`,
-        ...input,
-        status: 'Menunggu',
-        requestedBy: financeSession.officerName,
-        approvedBy: null,
-        requestedAt: 'Baru saja',
-      };
-      setFinancePayouts((prev) => [created, ...prev]);
-      showToast('Pengajuan payout mitra dibuat (menunggu persetujuan lapis kedua).');
-    },
-    [financeSession.officerName, showToast]
-  );
-
-  const approveFinancePayout = useCallback(
-    (payoutId: string, approverName: string) => {
-      setFinancePayouts((prev) =>
-        prev.map((p) => {
-          if (p.id !== payoutId) return p;
-          if (!p.activationEvidenceVerified) return p;
-          return {
-            ...p,
-            status: p.status === 'Menunggu' ? 'Diproses' : 'Selesai',
-            approvedBy: approverName,
-          };
-        })
-      );
-      setFinanceAudits((prev) => [
-        {
-          id: `fa-pay-${Date.now()}`,
-          category: 'Jejak Persetujuan',
-          title: `Persetujuan Payout Dual-Control (${payoutId})`,
-          actor: approverName,
-          detail: 'Checker terpisah memverifikasi bukti aktivasi sebelum pencairan.',
-          timestamp: 'Baru saja',
-          status: 'Terverifikasi',
-        },
-        ...prev,
-      ]);
-      showToast('Payout disetujui melalui kontrol lapis kedua.');
-    },
-    [showToast]
-  );
-
-  const uploadFinanceInvoice = useCallback(
-    (input: Omit<FinanceInvoice, 'id'>) => {
-      setFinanceInvoices((prev) => [{ ...input, id: `inv-${Date.now()}` }, ...prev]);
-      showToast(`Invoice ${input.invoiceNumber} berhasil diunggah.`);
-    },
-    [showToast]
-  );
-
-  const approveFinanceInvoice = useCallback(
-    (invoiceId: string) => {
-      setFinanceInvoices((prev) =>
-        prev.map((inv) => (inv.id === invoiceId ? { ...inv, status: 'Lunas' } : inv))
-      );
-      showToast('Status invoice diperbarui menjadi Lunas.');
-    },
-    [showToast]
-  );
-
-  const addFinanceContract = useCallback(
-    (input: Omit<FinancePartnerContract, 'id'>) => {
-      setFinanceContracts((prev) => [{ ...input, id: `con-${Date.now()}` }, ...prev]);
-      showToast(`Kontrak mitra ${input.name} ditambahkan.`);
-    },
-    [showToast]
-  );
-
-  const runFinanceReconciliation = useCallback(
-    (sourceType: FinanceReconciliation['sourceType'], period: string) => {
-      const bankTotal = financeTransactions
-        .filter((t) => t.kind === 'PENERIMAAN' && t.status !== 'Reversal')
-        .reduce((a, b) => a + b.amountIdr, 0);
-      setFinanceReconciliations((prev) => [
-        {
-          id: `rec-${Date.now()}`,
-          period,
-          sourceType,
-          status: 'Selesai',
-          matchedCount: financeTransactions.length + 118,
-          bankTotalIdr: bankTotal || 2000000000,
-          systemTotalIdr: bankTotal || 2000000000,
-          varianceIdr: 0,
-          lastRunAt: 'Baru saja',
-        },
-        ...prev,
-      ]);
-      showToast(`Rekonsiliasi ${sourceType} (${period}) selesai dengan selisih Rp 0.`);
-    },
-    [financeTransactions, showToast]
-  );
-
   // --- 4. Notification & Support Handlers ---
 
 
@@ -1695,81 +1137,6 @@ export function AppProvider({
 
   // --- 5. Super Admin Control Plane Handlers ---
 
-
-  const addAdminUser = useCallback(
-    (input: Omit<PlatformUserAccount, 'id' | 'lastActive'>) => {
-      setAdminUsers((prev) => [
-        { ...input, id: `usr-${Date.now()}`, lastActive: 'Baru ditambahkan' },
-        ...prev,
-      ]);
-      setAdminAudits((prev) => [
-        {
-          id: `adm-u-${Date.now()}`,
-          domain: 'Audit',
-          action: `Tambah Pengguna: ${input.name} (${input.role})`,
-          actor: adminSession.adminName,
-          reason: `Pemberian peran awal di ${input.organization}`,
-          timestamp: 'Baru saja',
-          severity: 'Sensitif',
-        },
-        ...prev,
-      ]);
-      showToast(`Pengguna ${input.name} berhasil ditambahkan.`);
-    },
-    [adminSession.adminName, showToast]
-  );
-
-  const updateAdminUserRole = useCallback(
-    (userId: string, role: PlatformUserAccount['role'], reason: string) => {
-      setAdminUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role } : u)));
-      setAdminAudits((prev) => [
-        {
-          id: `adm-r-${Date.now()}`,
-          domain: 'Keamanan',
-          action: `Perubahan Role Pengguna -> ${role}`,
-          actor: adminSession.adminName,
-          reason,
-          timestamp: 'Baru saja',
-          severity: 'Sensitif',
-        },
-        ...prev,
-      ]);
-      showToast('Perubahan role pengguna disimpan & dicatat di audit log.');
-    },
-    [adminSession.adminName, showToast]
-  );
-
-  const updateAdminOrgStatus = useCallback(
-    (orgId: string, status: PlatformOrganizationRecord['status'], reason: string) => {
-      setAdminOrgs((prev) => prev.map((o) => (o.id === orgId ? { ...o, status } : o)));
-      setAdminAudits((prev) => [
-        {
-          id: `adm-o-${Date.now()}`,
-          domain: 'Kepatuhan',
-          action: `Status Organisasi (${orgId}) -> ${status}`,
-          actor: adminSession.adminName,
-          reason,
-          timestamp: 'Baru saja',
-          severity: 'Peringatan',
-        },
-        ...prev,
-      ]);
-      showToast(`Status organisasi diperbarui menjadi ${status}.`);
-    },
-    [adminSession.adminName, showToast]
-  );
-
-  const addAdminOrg = useCallback(
-    (input: Omit<PlatformOrganizationRecord, 'id' | 'registeredAt'>) => {
-      setAdminOrgs((prev) => [
-        { ...input, id: `org-${Date.now()}`, registeredAt: 'Hari ini' },
-        ...prev,
-      ]);
-      showToast(`Organisasi ${input.name} ditambahkan ke direktori platform.`);
-    },
-    [showToast]
-  );
-
   const createNationalProgram = useCallback(
     (input: Omit<PlatformNationalProgram, 'id'>) => {
       setNationalPrograms((prev) => [{ ...input, id: `nat-${Date.now()}` }, ...prev]);
@@ -1778,187 +1145,12 @@ export function AppProvider({
     [showToast]
   );
 
-  const approveCampaignActivationByAdmin = useCallback(
-    (campaignId: string, reason: string) => {
-      const today = new Date().toISOString().slice(0, 10);
-      const nextYear = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
-      setCampaigns((prev) =>
-        prev.map((c) =>
-          c.id === campaignId
-            ? {
-                ...c,
-                status: 'ACTIVE',
-                wifiServiceStatus: 'ACTIVE',
-                activatedAt: today,
-                expiresAt: nextYear,
-              }
-            : c
-        )
-      );
-      setAdminAudits((prev) => [
-        {
-          id: `adm-act-${Date.now()}`,
-          domain: 'Audit',
-          action: `Aktivasi WiFi Masjid 12 Bulan (${campaignId})`,
-          actor: adminSession.adminName,
-          reason,
-          timestamp: 'Baru saja',
-          severity: 'Info',
-        },
-        ...prev,
-      ]);
-      showToast('Bukti instalasi disahkan. Layanan WiFi gratis 12 bulan kini Aktif.');
-    },
-    [adminSession.adminName, showToast]
-  );
-
-  const bulkUpdateAdminUsers = useCallback(
-    (userIds: string[], status: PlatformUserAccount['status'], reason: string) => {
-      setAdminUsers((prev) =>
-        prev.map((u) => (userIds.includes(u.id) ? { ...u, status } : u))
-      );
-      setAdminAudits((prev) => [
-        {
-          id: `adm-bu-${Date.now()}`,
-          domain: 'Keamanan',
-          action: `Aksi Massal ${userIds.length} Pengguna -> ${status}`,
-          actor: adminSession.adminName,
-          reason,
-          timestamp: 'Baru saja',
-          severity: status === 'Ditangguhkan' ? 'Sensitif' : 'Peringatan',
-        },
-        ...prev,
-      ]);
-      showToast(`${userIds.length} akun pengguna diperbarui ke status ${status}.`);
-    },
-    [adminSession.adminName, showToast]
-  );
-
-  const bulkUpdateAdminOrgs = useCallback(
-    (orgIds: string[], status: PlatformOrganizationRecord['status'], reason: string) => {
-      setAdminOrgs((prev) =>
-        prev.map((o) => (orgIds.includes(o.id) ? { ...o, status } : o))
-      );
-      setAdminAudits((prev) => [
-        {
-          id: `adm-bo-${Date.now()}`,
-          domain: 'Kepatuhan',
-          action: `Aksi Massal ${orgIds.length} Organisasi -> ${status}`,
-          actor: adminSession.adminName,
-          reason,
-          timestamp: 'Baru saja',
-          severity: 'Peringatan',
-        },
-        ...prev,
-      ]);
-      showToast(`${orgIds.length} organisasi diperbarui menjadi ${status}.`);
-    },
-    [adminSession.adminName, showToast]
-  );
-
-  const updateCampaignStatusByAdmin = useCallback(
-    (campaignId: string, status: CampaignStatus, reason: string) => {
-      setCampaigns((prev) =>
-        prev.map((c) => (c.id === campaignId ? { ...c, status } : c))
-      );
-      setAdminAudits((prev) => [
-        {
-          id: `adm-cs-${Date.now()}`,
-          domain: 'Audit',
-          action: `Status Kampanye (${campaignId}) -> ${status}`,
-          actor: adminSession.adminName,
-          reason,
-          timestamp: 'Baru saja',
-          severity: 'Peringatan',
-        },
-        ...prev,
-      ]);
-      showToast(`Status kampanye diperbarui menjadi ${status}.`);
-    },
-    [adminSession.adminName, showToast]
-  );
-
-  const updateAdPlacementStatus = useCallback(
-    (adId: string, status: PlatformAdPlacement['status'], reason: string) => {
-      setAdPlacements((prev) =>
-        prev.map((ad) => (ad.id === adId ? { ...ad, status } : ad))
-      );
-      setAdminAudits((prev) => [
-        {
-          id: `adm-ad-${Date.now()}`,
-          domain: 'Kepatuhan',
-          action: `Moderasi Penempatan Sponsor/Iklan (${adId}) -> ${status}`,
-          actor: adminSession.adminName,
-          reason,
-          timestamp: 'Baru saja',
-          severity: 'Info',
-        },
-        ...prev,
-      ]);
-      showToast(`Status slot sponsor/iklan diperbarui menjadi ${status}.`);
-    },
-    [adminSession.adminName, showToast]
-  );
-
-  const resolveDsrRequest = useCallback(
-    (dsrId: string, status: PrivacyDsrRequest['status'], reason: string) => {
-      setDsrRequests((prev) =>
-        prev.map((d) => (d.id === dsrId ? { ...d, status } : d))
-      );
-      setAdminAudits((prev) => [
-        {
-          id: `adm-dsr-${Date.now()}`,
-          domain: 'Kepatuhan',
-          action: `Penanganan Permintaan Privasi DSR (${dsrId}) -> ${status}`,
-          actor: adminSession.adminName,
-          reason,
-          timestamp: 'Baru saja',
-          severity: 'Sensitif',
-        },
-        ...prev,
-      ]);
-      showToast(`Permintaan privasi DSR diperbarui menjadi ${status}.`);
-    },
-    [adminSession.adminName, showToast]
-  );
-
-  const recordAdminAuditExport = useCallback(
-    (scopeLabel: string, format: 'CSV' | 'PDF', reason: string) => {
-      setAdminAudits((prev) => [
-        {
-          id: `adm-exp-${Date.now()}`,
-          domain: 'Kepatuhan',
-          action: `Ekspor Log Audit Terkendali (${scopeLabel} • ${format})`,
-          actor: adminSession.adminName,
-          reason,
-          timestamp: 'Baru saja',
-          severity: 'Sensitif',
-        },
-        ...prev,
-      ]);
-      showToast(`Ekspor log audit ${format} (${scopeLabel}) disahkan dan dicatat.`);
-    },
-    [adminSession.adminName, showToast]
-  );
-
   const updatePlatformConfig = useCallback(
     (updates: Partial<PlatformSystemConfig>, reason: string) => {
       setPlatformConfig((prev) => ({ ...prev, ...updates }));
-      setAdminAudits((prev) => [
-        {
-          id: `adm-cfg-${Date.now()}`,
-          domain: 'Kepatuhan',
-          action: 'Pembaruan Konfigurasi Sistem Global',
-          actor: adminSession.adminName,
-          reason,
-          timestamp: 'Baru saja',
-          severity: 'Sensitif',
-        },
-        ...prev,
-      ]);
       showToast('Konfigurasi platform disimpan dan tercatat di log audit.');
     },
-    [adminSession.adminName, showToast]
+    [showToast]
   );
 
   return (
@@ -1992,19 +1184,12 @@ export function AppProvider({
         updateInterestStatusByCampaignAdmin,
         ispPartners,
         ispSession,
-        ispCoverage,
         ispJobs,
         ispSettlements,
-        registerIspPartner,
         updateIspPartnerProfile,
         updateIspDocument,
-        addIspCoverageZone,
-        updateIspCoverageZoneStatus,
-        addIspPackage,
         addIspTeamMember,
         toggleIspTeamActive,
-        updateIspJobStage,
-        updateIspLeadCoverage,
         sponsorSession,
         sponsorOrg,
         sponsorPrograms,
@@ -2018,22 +1203,6 @@ export function AppProvider({
         geoRegions,
         geoIspComparisons,
         financeSession,
-        financeTransactions,
-        financeBudgets,
-        financePayouts,
-        financeInvoices,
-        financeContracts,
-        financeReconciliations,
-        financeAudits,
-        recordFinanceTransaction,
-        reverseFinanceTransaction,
-        createFinanceBudget,
-        createFinancePayout,
-        approveFinancePayout,
-        uploadFinanceInvoice,
-        approveFinanceInvoice,
-        addFinanceContract,
-        runFinanceReconciliation,
         supportSession,
         supportTickets,
         supportLiveChat,
@@ -2047,25 +1216,9 @@ export function AppProvider({
         updateSupportPrefs,
         submitPlatformFeedback,
         adminSession,
-        adminUsers,
-        adminOrgs,
         nationalPrograms,
-        adminAudits,
         platformConfig,
-        adPlacements,
-        dsrRequests,
-        addAdminUser,
-        updateAdminUserRole,
-        bulkUpdateAdminUsers,
-        updateAdminOrgStatus,
-        bulkUpdateAdminOrgs,
-        addAdminOrg,
         createNationalProgram,
-        approveCampaignActivationByAdmin,
-        updateCampaignStatusByAdmin,
-        updateAdPlacementStatus,
-        resolveDsrRequest,
-        recordAdminAuditExport,
         updatePlatformConfig,
         toastMessage,
         showToast,

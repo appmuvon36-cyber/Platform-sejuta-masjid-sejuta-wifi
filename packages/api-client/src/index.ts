@@ -10,6 +10,7 @@ export * from './mosque';
 export * from './notifications';
 export * from './operations';
 export * from './public';
+export * from './review';
 export * from './sponsorship';
 export * from './support';
 export { ApiError, newIdempotencyKey } from './http';

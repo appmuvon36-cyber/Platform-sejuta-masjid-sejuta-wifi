@@ -2,7 +2,6 @@ import type {
   Campaign,
   CampaignAuditEvent,
   HouseholdInterest,
-  IspCoverageZone,
   IspJob,
   IspPartner,
   IspSettlement,
@@ -559,13 +558,6 @@ export const SEED_ISP_PARTNERS: IspPartner[] = [
       { id: 'it-jc-1', name: 'Asep Sunandar', role: 'ISP Admin', phone: '+62 812-8877-6611', email: 'asep@jabarconnect.id', active: true },
     ],
   },
-];
-
-export const SEED_ISP_COVERAGE: IspCoverageZone[] = [
-  { id: 'cov-1', ispId: 'isp-nusantara', city: 'Kota Bogor', district: 'Bogor Tengah', status: 'AKTIF', serviceTypes: ['FTTH', 'FWA'], lat: -6.5971, lng: 106.806, notes: 'ODP fiber tersedia di radius 150m seluruh kelurahan Babakan & Sempur.' },
-  { id: 'cov-2', ispId: 'isp-nusantara', city: 'Kota Bogor', district: 'Tanah Sareal', status: 'AKTIF', serviceTypes: ['FTTH', 'FWA'], lat: -6.5618, lng: 106.7874, notes: 'Jaringan aktif di Kedungbadak & sekitarnya.' },
-  { id: 'cov-3', ispId: 'isp-nusantara', city: 'Kabupaten Bogor', district: 'Bogor Barat / Dramaga', status: 'EKSPANSI', serviceTypes: ['FWA'], lat: -6.5655, lng: 106.7335, notes: 'Rencana ekspansi FTTH Q1 2027, FWA siap survei.' },
-  { id: 'cov-4', ispId: 'isp-nusantara', city: 'Kota Bekasi', district: 'Bekasi Timur', status: 'BELUM_TERSEDIA', serviceTypes: ['FTTH'], lat: -6.2474, lng: 107.0189, notes: 'Belum tersedia jalur backbone terdekat.' },
 ];
 
 export const SEED_ISP_JOBS: IspJob[] = [

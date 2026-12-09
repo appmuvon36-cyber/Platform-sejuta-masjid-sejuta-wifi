@@ -17,17 +17,10 @@ import {
   type MosqueDocumentView,
   type MosqueProfile,
 } from '@sejuta/api-client';
+import { DOCUMENT_TYPE_LABELS } from '@/lib/api/reviewLabels';
 import { CheckCircle2, Clock, Download, FileText, Plus, ShieldCheck, X, XCircle } from 'lucide-react';
 import { useState } from 'react';
 
-const TYPE_LABELS: Record<MosqueDocumentType, string> = {
-  registration_certificate: 'Akta / Tanda Daftar Masjid',
-  takmir_decree: 'SK Pengurus (Takmir/DKM)',
-  land_certificate: 'Sertifikat / Bukti Status Tanah',
-  domicile_letter: 'Surat Keterangan Domisili',
-  chairperson_identity: 'Identitas Ketua Pengurus',
-  other: 'Dokumen Pendukung Lainnya',
-};
 
 function sizeLabel(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -144,7 +137,7 @@ function DocumentsBody({ mosque }: { mosque: MosqueProfile }) {
                   <FileText className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-[#102F60] dark:text-white truncate">{TYPE_LABELS[doc.document_type]}</p>
+                  <p className="text-sm font-bold text-[#102F60] dark:text-white truncate">{DOCUMENT_TYPE_LABELS[doc.document_type]}</p>
                   <p className="text-xs text-[#5B6474] dark:text-slate-300 truncate">
                     {doc.original_filename} • {sizeLabel(doc.file_size_bytes)} • {formatDate(doc.created_at)}
                   </p>
@@ -203,9 +196,9 @@ function DocumentsBody({ mosque }: { mosque: MosqueProfile }) {
                 onChange={(e) => setDocType(e.target.value as MosqueDocumentType)}
                 className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F5F7FA] dark:bg-[#0F1F3A] px-3 text-sm"
               >
-                {(Object.keys(TYPE_LABELS) as MosqueDocumentType[]).map((t) => (
+                {(Object.keys(DOCUMENT_TYPE_LABELS) as MosqueDocumentType[]).map((t) => (
                   <option key={t} value={t}>
-                    {TYPE_LABELS[t]}
+                    {DOCUMENT_TYPE_LABELS[t]}
                   </option>
                 ))}
               </select>
