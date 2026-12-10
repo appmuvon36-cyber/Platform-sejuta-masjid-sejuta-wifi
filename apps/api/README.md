@@ -114,7 +114,9 @@ POST agar method GET tetap bebas efek samping.
 
 `Dockerfile` (dibangun dari `apps/api`) menjalankan uvicorn sebagai user non-root
 tanpa header server dan tanpa proxy header (alamat klien dihitung aplikasi dari
-`SMSW_TRUSTED_PROXY_COUNT`). Healthcheck Railway tetap memakai
+`SMSW_TRUSTED_PROXY_COUNT`). Domain publik `sejutamasjidsejutawifi.web.id` lewat
+Cloudflare (proxy); `SMSW_CDN_PROXY_NETWORKS` berisi rentang IP Cloudflare sehingga
+`CF-Connecting-IP` dipakai hanya bila hop tepercaya adalah edge Cloudflare. Healthcheck Railway tetap memakai
 `/api/v1/health/live`; readiness aplikasi menggunakan
 `/api/v1/health/ready`. Semua konfigurasi dari env `SMSW_*` (lihat
 `.env.example`); login database mengikuti

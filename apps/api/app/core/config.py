@@ -10,6 +10,7 @@ import base64
 import binascii
 import re
 from functools import lru_cache
+from ipaddress import IPv4Network, IPv6Network, ip_network
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
@@ -68,6 +69,10 @@ class Settings(BaseSettings):
     allowed_hosts: Annotated[tuple[str, ...], NoDecode]
     # Number of reverse proxies in front of the API whose X-Forwarded-For is trusted.
     trusted_proxy_count: int = Field(default=0, ge=0, le=5)
+    # CDN edge ranges (Cloudflare's published IPv4/IPv6 lists) in front of the
+    # trusted proxies. When the trusted hop is one of them, CF-Connecting-IP is
+    # the visitor. Empty means no CDN header is ever trusted.
+    cdn_proxy_networks: Annotated[tuple[IPv4Network | IPv6Network, ...], NoDecode] = ()
 
     max_request_body_bytes: int = Field(default=1_048_576, ge=1_024, le=10_485_760)
 
@@ -122,6 +127,23 @@ class Settings(BaseSettings):
         if not items:
             raise ValueError("at least one value is required")
         return tuple(items)
+
+    @field_validator("cdn_proxy_networks", mode="before")
+    @classmethod
+    def _split_networks(cls, value: object) -> tuple[IPv4Network | IPv6Network, ...]:
+        if isinstance(value, str):
+            items = [item.strip() for item in value.split(",") if item.strip()]
+        elif isinstance(value, (list, tuple)):
+            items = [str(item).strip() for item in value]
+        else:
+            raise ValueError("expected a comma separated string")
+        networks: list[IPv4Network | IPv6Network] = []
+        for item in items:
+            try:
+                networks.append(ip_network(item, strict=True))
+            except ValueError as exc:
+                raise ValueError(f"invalid network: {item!r}") from exc
+        return tuple(networks)
 
     @field_validator("ad_landing_allowed_hosts", mode="before")
     @classmethod

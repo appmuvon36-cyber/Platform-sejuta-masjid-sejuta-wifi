@@ -36,7 +36,12 @@ class Services:
 
     def client_ip(self, request: Request) -> str:
         peer = request.client.host if request.client else None
-        return client_ip(request.scope.get("headers", []), peer, self.settings.trusted_proxy_count)
+        return client_ip(
+            request.scope.get("headers", []),
+            peer,
+            self.settings.trusted_proxy_count,
+            self.settings.cdn_proxy_networks,
+        )
 
     def ip_hash(self, request: Request) -> str:
         """Pseudonymous, keyed digest of the client address (never store raw IPs)."""

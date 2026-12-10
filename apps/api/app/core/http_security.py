@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterable
+from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network, ip_address
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -176,14 +177,49 @@ class RequestGuardMiddleware:
         await self.app(scope, limited_receive, guarded_send)
 
 
-def client_ip(scope_headers: Iterable[tuple[bytes, bytes]], peer: str | None, trusted: int) -> str:
-    """Resolve the client address, trusting only the configured number of proxies."""
-    if trusted > 0:
-        forwarded: list[str] = []
-        for name, value in scope_headers:
-            if name == b"x-forwarded-for":
-                forwarded.extend(part.strip() for part in value.decode("latin-1").split(","))
-        forwarded = [item for item in forwarded if item]
-        if len(forwarded) >= trusted:
-            return forwarded[-trusted]
-    return peer or "unknown"
+def client_ip(
+    scope_headers: Iterable[tuple[bytes, bytes]],
+    peer: str | None,
+    trusted: int,
+    cdn_networks: tuple[IPv4Network | IPv6Network, ...] = (),
+) -> str:
+    """Resolve the client address, trusting only the configured number of proxies.
+
+    When the hop the trusted proxies saw is a configured CDN edge (Cloudflare),
+    the CDN's ``CF-Connecting-IP`` header names the visitor. The header is used
+    only then, so a request that bypasses the CDN cannot spoof it.
+    """
+    if trusted <= 0:
+        return peer or "unknown"
+    forwarded: list[str] = []
+    connecting: str | None = None
+    for name, value in scope_headers:
+        if name == b"x-forwarded-for":
+            forwarded.extend(part.strip() for part in value.decode("latin-1").split(","))
+        elif name == b"cf-connecting-ip":
+            connecting = value.decode("latin-1").strip()
+    forwarded = [item for item in forwarded if item]
+    if len(forwarded) < trusted:
+        return peer or "unknown"
+    hop = forwarded[-trusted]
+    if cdn_networks and connecting and _in_networks(hop, cdn_networks):
+        visitor = _parse_ip(connecting)
+        if visitor is not None:
+            return str(visitor)
+    return hop
+
+
+def _parse_ip(value: str) -> IPv4Address | IPv6Address | None:
+    try:
+        return ip_address(value)
+    except ValueError:
+        return None
+
+
+def _in_networks(value: str, networks: tuple[IPv4Network | IPv6Network, ...]) -> bool:
+    address = _parse_ip(value)
+    if address is None:
+        return False
+    if isinstance(address, IPv6Address) and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped
+    return any(address.version == net.version and address in net for net in networks)
