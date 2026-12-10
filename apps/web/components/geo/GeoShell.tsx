@@ -1,6 +1,7 @@
 'use client';
 
 import { ContentBoundary } from '@/components/portal/ContentBoundary';
+import { PortalReturnBar, PortalSwitchList } from '@/components/portal/PortalSwitcher';
 import { PortalGuard } from '@/components/auth/PortalGuard';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useNotifications } from '@/lib/notifications/NotificationsContext';
@@ -124,6 +125,7 @@ function GeoShellContent({
           </div>
         </div>
       </header>
+      <PortalReturnBar current="geo" />
 
       <div className="flex-1 w-full max-w-[1200px] mx-auto px-3 sm:px-4 py-4 sm:py-5 flex gap-6">
         <aside className="hidden md:flex flex-col w-64 shrink-0 gap-2">
@@ -157,6 +159,7 @@ function GeoShellContent({
               );
             })}
           </nav>
+          <PortalSwitchList current="geo" variant="sidebar" />
         </aside>
 
         <main className="flex-1 min-w-0"><ContentBoundary>{children}</ContentBoundary></main>
@@ -232,6 +235,7 @@ function GeoShellContent({
               </div>
             </div>
             <div className="p-4 border-t border-[#E2E8F0] dark:border-[#1E3A5F] space-y-2 bg-white dark:bg-[#0F1F3A] text-[#172033] dark:text-white">
+              <PortalSwitchList current="geo" onNavigate={() => setMenuOpen(false)} />
               <Link
                 href="/"
                 onClick={() => setMenuOpen(false)}

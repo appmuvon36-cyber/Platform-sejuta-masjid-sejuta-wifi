@@ -60,7 +60,7 @@ export async function signInWithWorkspace(): Promise<{ user: User; accessToken: 
   const auth = await initWorkspaceAuth();
   if (!auth) {
     throw new Error(
-      'Konfigurasi Google Workspace OAuth belum aktif pada proyek ini. Selesaikan persetujuan OAuth di AI Studio terlebih dahulu.'
+      'Integrasi Google Workspace belum diaktifkan untuk platform ini. Hubungi Team Official Sejuta Masjid Sejuta Wifi.'
     );
   }
   const provider = new GoogleAuthProvider();

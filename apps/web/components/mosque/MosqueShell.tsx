@@ -1,6 +1,7 @@
 'use client';
 
 import { ContentBoundary } from '@/components/portal/ContentBoundary';
+import { PortalReturnBar, PortalSwitchList } from '@/components/portal/PortalSwitcher';
 import { PortalGuard } from '@/components/auth/PortalGuard';
 import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { useMosqueWorkspace } from '@/components/mosque/MosqueWorkspace';
@@ -141,6 +142,7 @@ function MosqueShellContent({
           </div>
         </div>
       </header>
+      <PortalReturnBar current="mosque" />
 
       <div className="flex-1 w-full max-w-[1200px] mx-auto px-3 sm:px-4 py-4 sm:py-5 flex gap-6">
         {/* Desktop Sidebar */}
@@ -175,6 +177,7 @@ function MosqueShellContent({
               );
             })}
           </nav>
+          <PortalSwitchList current="mosque" variant="sidebar" />
         </aside>
 
         <main className="flex-1 min-w-0">
@@ -251,6 +254,7 @@ function MosqueShellContent({
             </div>
 
             <div className="p-4 border-t border-white/15 space-y-2 bg-white dark:bg-[#0F1F3A] text-[#172033] dark:text-white">
+              <PortalSwitchList current="mosque" onNavigate={() => setMenuOpen(false)} />
               <Link
                 href="/"
                 onClick={() => setMenuOpen(false)}

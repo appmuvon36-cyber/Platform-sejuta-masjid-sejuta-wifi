@@ -3,6 +3,7 @@
 import { useAuth } from '@/lib/auth/AuthContext';
 import { mfaPending, PORTALS, portalAccess, type PortalKey } from '@/lib/auth/portals';
 import { Loader2, ShieldAlert, WifiOff } from 'lucide-react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useEffect } from 'react';
 
@@ -45,11 +46,15 @@ export function PortalGuard({ portal, children }: { portal: PortalKey; children:
   }
 
   if (!portalAccess(me, portal).allowed) {
+    const ownPortals = (Object.keys(PORTALS) as PortalKey[])
+      .filter((key) => key !== portal && portalAccess(me, key).allowed)
+      .map((key) => ({ href: PORTALS[key].homePath, label: `Buka ${PORTALS[key].dashboardLabel}` }));
     return (
       <GuardMessage
         icon={<ShieldAlert className="w-8 h-8 text-[#B91C1C]" aria-hidden="true" />}
         title={`Akun Anda tidak memiliki akses ke ${rule.label}`}
         body="Hubungi admin organisasi Anda bila akses ini seharusnya diberikan."
+        links={[...ownPortals, { href: '/', label: 'Kembali ke Portal Publik' }]}
         action={{
           label: 'Keluar',
           onClick: () => void logout().then(() => router.replace(rule.loginPath)),
@@ -66,11 +71,13 @@ function GuardMessage({
   title,
   body,
   action,
+  links = [],
 }: {
   icon: React.ReactNode;
   title: string;
   body: string;
   action: { label: string; onClick: () => void };
+  links?: { href: string; label: string }[];
 }) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F5F7FA] dark:bg-[#0A1628] p-4">
@@ -78,6 +85,15 @@ function GuardMessage({
         <div className="flex justify-center">{icon}</div>
         <h1 className="text-lg font-extrabold text-[#102F60] dark:text-white">{title}</h1>
         <p className="text-sm text-[#5B6474] dark:text-slate-300">{body}</p>
+        {links.map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-[#102F60] dark:text-white font-bold text-sm flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800"
+          >
+            {link.label}
+          </Link>
+        ))}
         <button
           type="button"
           onClick={action.onClick}

@@ -23,12 +23,6 @@ export async function POST(req: NextRequest) {
       config: {
         tools: [{ googleSearch: {} }],
       },
-      // @ts-expect-error custom request headers supported by SDK transport
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        },
-      },
     });
 
     const candidate = response.candidates?.[0];

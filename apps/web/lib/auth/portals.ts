@@ -9,6 +9,8 @@ export type PortalKey = 'admin' | 'campaign' | 'finance' | 'geo' | 'support' | '
 
 interface PortalRule {
   label: string;
+  /** Name of the portal's home screen, used by the portal switcher and return bar. */
+  dashboardLabel: string;
   loginPath: string;
   homePath: string;
   platformRoles: readonly string[];
@@ -21,6 +23,7 @@ interface PortalRule {
 export const PORTALS: Record<PortalKey, PortalRule> = {
   admin: {
     label: 'Control Plane',
+    dashboardLabel: 'Dashboard Control Plane',
     loginPath: '/admin/login',
     homePath: '/admin/dashboard',
     platformRoles: [
@@ -38,24 +41,28 @@ export const PORTALS: Record<PortalKey, PortalRule> = {
   },
   campaign: {
     label: 'Manajemen Kampanye',
+    dashboardLabel: 'Dashboard Kampanye',
     loginPath: '/campaign/login',
     homePath: '/campaign/dashboard',
     platformRoles: ['campaign_operator', 'regional_operator'],
   },
   finance: {
     label: 'Keuangan',
+    dashboardLabel: 'Dashboard Keuangan',
     loginPath: '/finance/login',
     homePath: '/finance/dashboard',
     platformRoles: ['finance_operator', 'finance_approver', 'auditor'],
   },
   geo: {
     label: 'Geo & Jaringan',
+    dashboardLabel: 'Dashboard Geo & Jaringan',
     loginPath: '/geo/login',
     homePath: '/geo/dashboard',
     platformRoles: ['regional_operator', 'allocation_operator'],
   },
   support: {
     label: 'Dukungan',
+    dashboardLabel: 'Pusat Bantuan & Tiket',
     loginPath: '/support/login',
     homePath: '/support/dashboard',
     platformRoles: ['support_operator'],
@@ -63,6 +70,7 @@ export const PORTALS: Record<PortalKey, PortalRule> = {
   },
   mosque: {
     label: 'Pengelolaan Masjid',
+    dashboardLabel: 'Dashboard Masjid',
     loginPath: '/mosque/login',
     homePath: '/mosque/dashboard',
     platformRoles: [],
@@ -71,6 +79,7 @@ export const PORTALS: Record<PortalKey, PortalRule> = {
   },
   isp: {
     label: 'Mitra ISP',
+    dashboardLabel: 'Dashboard Mitra ISP',
     loginPath: '/partner/login',
     homePath: '/partner/dashboard',
     platformRoles: [],
@@ -79,6 +88,7 @@ export const PORTALS: Record<PortalKey, PortalRule> = {
   },
   sponsor: {
     label: 'Sponsor & CSR',
+    dashboardLabel: 'Dashboard Sponsor',
     loginPath: '/sponsor/login',
     homePath: '/sponsor/dashboard',
     platformRoles: [],

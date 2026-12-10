@@ -29,11 +29,11 @@ interface CalendarPreview {
 }
 
 export function GoogleWorkspacePanel({
-  contextTitle = 'Integrasi Google Workspace (Gmail & Calendar)',
-  defaultMosqueName = 'Masjid Al-Ikhlas',
+  contextTitle,
+  defaultMosqueName,
 }: {
-  contextTitle?: string;
-  defaultMosqueName?: string;
+  contextTitle: string;
+  defaultMosqueName: string;
 }) {
   const { showToast } = useApp();
   const [user, setUser] = useState<User | null>(null);
@@ -56,7 +56,7 @@ export function GoogleWorkspacePanel({
   // Create calendar event form + mandatory confirmation modal
   const [eventTitle, setEventTitle] = useState(`Sosialisasi Sejuta WiFi — ${defaultMosqueName}`);
   const [eventLocation, setEventLocation] = useState(defaultMosqueName);
-  const [eventDate, setEventDate] = useState('2026-12-10T09:00');
+  const [eventDate, setEventDate] = useState('');
   const [confirmCreateEvent, setConfirmCreateEvent] = useState(false);
 
   useEffect(() => {
@@ -200,7 +200,7 @@ export function GoogleWorkspacePanel({
           </p>
         </div>
 
-        {!user ? (
+        {configured && !user ? (
           <button
             type="button"
             onClick={handleConnect}
@@ -234,7 +234,7 @@ export function GoogleWorkspacePanel({
               </span>
             </div>
           </button>
-        ) : (
+        ) : user ? (
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -253,12 +253,12 @@ export function GoogleWorkspacePanel({
               Putuskan
             </button>
           </div>
-        )}
+        ) : null}
       </div>
 
       {configured === false && (
         <div className="rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 p-3 text-xs text-[#102F60] dark:text-sky-200">
-          OAuth Google Workspace menunggu konfigurasi aktif di panel AI Studio. Setelah disetujui dan file konfigurasi tersedia, tombol di atas langsung menghubungkan Gmail dan Google Calendar Anda.
+          Integrasi Gmail dan Google Calendar belum diaktifkan untuk platform ini. Setelah Team Official Sejuta Masjid Sejuta Wifi mengaktifkannya, tombol Masuk dengan Google akan muncul di sini. Sementara itu, gunakan menu Pengurus Masjid atau Tiket Bantuan untuk berkoordinasi.
         </div>
       )}
 
@@ -378,7 +378,7 @@ export function GoogleWorkspacePanel({
               </div>
               <button
                 type="button"
-                disabled={!eventTitle.trim()}
+                disabled={!eventTitle.trim() || !eventDate}
                 onClick={() => setConfirmCreateEvent(true)}
                 className="min-h-[44px] w-full rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
