@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AppProviders } from '@/components/AppProviders';
+import { siteOrigin } from '@/lib/security/siteOrigin';
 
 
 // The per-request CSP nonce (middleware.ts) requires dynamic rendering.
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
+const metadata: Metadata = {
   title: 'Sejuta Masjid, Sejuta WiFi',
   description:
     'Platform ekosistem internet komunitas berbasis gotong royong — Dari Umat, Untuk Umat.',
@@ -33,6 +34,12 @@ export const metadata: Metadata = {
       'Platform ekosistem internet komunitas berbasis gotong royong — Dari Umat, Untuk Umat.',
   },
 };
+
+export function generateMetadata(): Metadata {
+  const origin = siteOrigin();
+  if (!origin) return metadata;
+  return { ...metadata, metadataBase: origin, openGraph: { ...metadata.openGraph, url: '/' } };
+}
 
 export const viewport: Viewport = {
   themeColor: '#102F60',
