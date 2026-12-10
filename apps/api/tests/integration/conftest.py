@@ -138,7 +138,14 @@ class World:
             " on conflict do nothing"
         )
 
-    def public_campaign(self, *, owner: uuid.UUID, verifier: uuid.UUID) -> dict[str, object]:
+    def public_campaign(
+        self,
+        *,
+        owner: uuid.UUID,
+        verifier: uuid.UUID,
+        title: str = "Internet untuk Sarijadi",
+        target: int = 20,
+    ) -> dict[str, object]:
         """A verified, public mosque with a published campaign covering Sukasari."""
         suffix = uuid.uuid4().hex[:6]
         with psycopg.connect(self.owner_dsn, autocommit=True) as conn:
@@ -178,10 +185,10 @@ class World:
             ).fetchone()
             assert mosque
             campaign = conn.execute(
-                "insert into campaign.campaigns (mosque_id, slug, title, summary, created_by)"
-                " values (%s, %s, 'Internet untuk Sarijadi', 'Kumpulkan minat warga sekitar.',"
-                " %s) returning id",
-                (mosque[0], f"kampanye-uji-{suffix}", owner),
+                "insert into campaign.campaigns (mosque_id, slug, title, summary,"
+                " target_interest_count, created_by)"
+                " values (%s, %s, %s, 'Kumpulkan minat warga sekitar.', %s, %s) returning id",
+                (mosque[0], f"kampanye-uji-{suffix}", title, target, owner),
             ).fetchone()
             assert campaign
             conn.execute(
