@@ -48787,6 +48787,7 @@
     },
     "/api/v1/public/campaigns": {
       "get": {
+        "description": "``sort=closest_to_target`` ranks campaigns by how few valid interests\nthey still need (home page catalogue); ``newest`` is the default.",
         "operationId": "list_campaigns_api_v1_public_campaigns_get",
         "parameters": [
           {
@@ -48883,6 +48884,20 @@
               "default": false,
               "title": "Accepting Only",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "enum": [
+                "newest",
+                "closest_to_target"
+              ],
+              "title": "Sort",
+              "type": "string"
             }
           },
           {

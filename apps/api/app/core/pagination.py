@@ -62,6 +62,12 @@ def as_uuid(value: Any) -> uuid.UUID:
     return uuid.UUID(value)
 
 
+def as_int(value: Any) -> int:
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise TypeError("expected an integer")
+    return value
+
+
 def as_text(value: Any) -> str:
     if not isinstance(value, str) or len(value) > 300:
         raise TypeError("expected text")

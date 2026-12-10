@@ -69,14 +69,21 @@ select full_name, position_title
  limit 50
 """
 
+# ``closest`` ranks campaigns by how few valid interests they still need
+# (fewest first); campaigns that already reached the target get the int4
+# maximum gap and sort last. Otherwise the newest campaign comes first.
 _CAMPAIGN_SEARCH = """
 select v.campaign_id, v.campaign_slug, v.title, v.summary, v.status, v.target_interest_count,
        v.valid_interest_count, v.published_at, v.collection_deadline, v.target_reached_at,
        v.mosque_id, v.mosque_slug, v.mosque_name, v.region_code, v.region_name, v.province_code,
        p.name as province_name, v.city_code, ct.name as city_name, null::text as district_code,
        null::text as district_name, null::text as village_code,
-       null::text as village_name, cover.cover_path
+       null::text as village_name, cover.cover_path, gap.target_gap
   from analytics.v_campaign_progress_public v
+  cross join lateral (
+    select case when v.valid_interest_count >= v.target_interest_count then 2147483647
+                else v.target_interest_count - v.valid_interest_count end as target_gap
+  ) gap
   left join app.provinces p on p.code = v.province_code
   left join app.cities ct on ct.code = v.city_code
   left join lateral (
@@ -95,8 +102,12 @@ select v.campaign_id, v.campaign_slug, v.title, v.summary, v.status, v.target_in
    and (not %(accepting)s or (v.status in ('published', 'collecting')
         and (v.collection_deadline is null or v.collection_deadline > now())))
    and (%(after_at)s::timestamptz is null
-        or (v.published_at, v.campaign_id) < (%(after_at)s::timestamptz, %(after_id)s::uuid))
- order by v.published_at desc, v.campaign_id desc
+        or (%(closest)s and (gap.target_gap, %(after_at)s::timestamptz, %(after_id)s::uuid)
+                            > (%(after_gap)s::int, v.published_at, v.campaign_id))
+        or (not %(closest)s
+            and (v.published_at, v.campaign_id) < (%(after_at)s::timestamptz, %(after_id)s::uuid)))
+ order by case when %(closest)s then gap.target_gap else 0 end,
+          v.published_at desc, v.campaign_id desc
  limit %(limit)s
 """
 
@@ -203,6 +214,8 @@ class CampaignQuery:
     city_code: str | None
     region_code: str | None
     accepting_only: bool
+    closest_to_target: bool
+    after_gap: int | None
     after: tuple[datetime, uuid.UUID] | None
     limit: int
 
@@ -215,6 +228,8 @@ async def search_campaigns(conn: AsyncConnection[Row], query: CampaignQuery) -> 
         "city": query.city_code,
         "region": query.region_code,
         "accepting": query.accepting_only,
+        "closest": query.closest_to_target,
+        "after_gap": query.after_gap,
         "after_at": query.after[0] if query.after else None,
         "after_id": query.after[1] if query.after else None,
         "limit": query.limit + 1,

@@ -1,13 +1,13 @@
 'use client';
 
-import { SmartDiscoveryPanel } from '@/components/integrations/SmartDiscoveryPanel';
+import { NearTargetCatalog } from '@/components/campaign/NearTargetCatalog';
 import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { MosqueCard } from '@/components/portal/MosqueCard';
 import { DuaManfaatSection } from '@/components/content/DuaManfaatSection';
 import { LatestPosts } from '@/components/content/LatestPosts';
 import { PublicShell } from '@/components/portal/PublicShell';
 import { useResource } from '@/lib/api/useResource';
-import { getPlatformStats, listProvinces, listPublicCampaigns, listPublicMosques } from '@sejuta/api-client';
+import { getPlatformStats, listPublicCampaigns, listPublicMosques } from '@sejuta/api-client';
 import { CampaignProgress } from '@sejuta/ui/CampaignProgress';
 import { PWAInstallButton } from '@sejuta/ui/PWAInstallButton';
 import {
@@ -15,7 +15,6 @@ import {
   Building2,
   Compass,
   FileCheck2,
-  MapPin,
   Newspaper,
   Search,
   Send,
@@ -29,20 +28,11 @@ import { useState } from 'react';
 
 export default function HomePage() {
   const router = useRouter();
-  const [provinceCode, setProvinceCode] = useState('');
   const [searchInput, setSearchInput] = useState('');
-  const [showDiscovery, setShowDiscovery] = useState(false);
 
-  const provinces = useResource((signal) => listProvinces(signal), []);
   const stats = useResource((signal) => getPlatformStats(signal), []);
-  const featured = useResource(
-    (signal) => listPublicCampaigns({ acceptingOnly: true, provinceCode: provinceCode || undefined, limit: 1 }, signal),
-    [provinceCode],
-  );
-  const mosques = useResource(
-    (signal) => listPublicMosques({ provinceCode: provinceCode || undefined, limit: 8 }, signal),
-    [provinceCode],
-  );
+  const featured = useResource((signal) => listPublicCampaigns({ acceptingOnly: true, limit: 1 }, signal), []);
+  const mosques = useResource((signal) => listPublicMosques({ limit: 8 }, signal), []);
   const featuredCampaign = featured.data?.items[0];
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -53,40 +43,6 @@ export default function HomePage() {
   return (
     <PublicShell>
       <div className="space-y-7">
-        {/* Region Selector */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="inline-flex items-center gap-2 max-w-full bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl px-3 py-2 shadow-xs">
-            <MapPin className="w-4 h-4 text-[#15803D] shrink-0" />
-            <label htmlFor="region-select" className="sr-only">
-              Pilih Wilayah
-            </label>
-            <select
-              id="region-select"
-              value={provinceCode}
-              onChange={(e) => setProvinceCode(e.target.value)}
-              className="bg-transparent max-w-[200px] sm:max-w-none truncate text-xs sm:text-sm font-semibold text-[#102F60] dark:text-white focus:outline-none"
-            >
-              <option value="" className="text-[#172033]">
-                Seluruh Indonesia
-              </option>
-              {(provinces.data ?? []).map((p) => (
-                <option key={p.code} value={p.code} className="text-[#172033]">
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowDiscovery((prev) => !prev)}
-            className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold text-[#1769C2] dark:text-[#56B8E8] inline-flex items-center gap-1.5 hover:bg-slate-50"
-          >
-            <Compass className="w-4 h-4 shrink-0" />
-            <span>{showDiscovery ? 'Tutup Pencarian Lokasi' : 'Cari Lokasi'}</span>
-          </button>
-        </div>
-
         {/* Hero Section */}
         <motion.section
           initial={{ opacity: 0, y: 12 }}
@@ -156,8 +112,6 @@ export default function HomePage() {
           </div>
         </motion.section>
 
-        {showDiscovery && <SmartDiscoveryPanel />}
-
         {stats.data && (
           <section className="grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label="Statistik program">
             {[
@@ -178,6 +132,8 @@ export default function HomePage() {
             ))}
           </section>
         )}
+
+        <NearTargetCatalog />
 
         <DuaManfaatSection />
 
@@ -313,7 +269,7 @@ export default function HomePage() {
           ) : mosques.loading ? (
             <LoadingPanel label="Memuat masjid..." />
           ) : (mosques.data?.items.length ?? 0) === 0 ? (
-            <EmptyPanel title="Belum ada masjid terverifikasi di wilayah ini." />
+            <EmptyPanel title="Belum ada masjid terverifikasi." />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {mosques.data?.items.map((mosque) => <MosqueCard key={mosque.id} mosque={mosque} />)}

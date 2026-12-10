@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Path, Query, Request
 from pydantic import BaseModel
@@ -20,6 +20,7 @@ from app.core.pagination import (
     DEFAULT_LIMIT,
     MAX_LIMIT,
     as_datetime,
+    as_int,
     as_text,
     as_uuid,
     decode_cursor,
@@ -39,6 +40,7 @@ SearchTerm = Annotated[str | None, Query(min_length=2, max_length=80)]
 Limit = Annotated[int, Query(ge=1, le=MAX_LIMIT)]
 Cursor = Annotated[str | None, Query(max_length=512)]
 Ref = Annotated[str, Path(pattern=RESOURCE_REF, max_length=140)]
+CampaignSort = Literal["newest", "closest_to_target"]
 
 
 class PlatformStats(BaseModel):
@@ -277,6 +279,8 @@ async def mosque_detail(
                 city_code=None,
                 region_code=None,
                 accepting_only=False,
+                closest_to_target=False,
+                after_gap=None,
                 after=None,
                 limit=20,
             ),
@@ -309,12 +313,20 @@ async def list_campaigns(
     city_code: Annotated[str | None, Query(pattern=CITY_CODE)] = None,
     region_code: Annotated[str | None, Query(pattern=_REGION_CODE)] = None,
     accepting_only: bool = False,
+    sort: CampaignSort = "newest",
     limit: Limit = DEFAULT_LIMIT,
     cursor: Cursor = None,
 ) -> Envelope[list[CampaignSummary]]:
+    """``sort=closest_to_target`` ranks campaigns by how few valid interests
+    they still need (home page catalogue); ``newest`` is the default."""
     await _throttle(services, request)
+    closest = sort == "closest_to_target"
+    after_gap = None
     after = None
-    if cursor:
+    if cursor and closest:
+        after_gap, published_at, campaign_id = decode_cursor(cursor, (as_int, as_datetime, as_uuid))
+        after = (published_at, campaign_id)
+    elif cursor:
         published_at, campaign_id = decode_cursor(cursor, (as_datetime, as_uuid))
         after = (published_at, campaign_id)
     query = repo.CampaignQuery(
@@ -324,16 +336,21 @@ async def list_campaigns(
         city_code=city_code,
         region_code=region_code,
         accepting_only=accepting_only,
+        closest_to_target=closest,
+        after_gap=after_gap,
         after=after,
         limit=limit,
     )
     async with services.db.transaction() as conn:
         rows = await repo.search_campaigns(conn, query)
+    keys = (
+        ("target_gap", "published_at", "campaign_id")
+        if closest
+        else ("published_at", "campaign_id")
+    )
     return envelope(
         [_campaign_summary(services, r) for r in rows[:limit]],
-        Pagination(
-            limit=limit, next_cursor=next_cursor(rows, limit, ("published_at", "campaign_id"))
-        ),
+        Pagination(limit=limit, next_cursor=next_cursor(rows, limit, keys)),
     )
 
 

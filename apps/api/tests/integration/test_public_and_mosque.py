@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 import psycopg
 
+from app.core.pagination import encode_cursor
 from tests.integration.conftest import World, pytestmark  # noqa: F401
 
 SUKASARI = {
@@ -121,6 +122,57 @@ async def test_public_catalogue_exposes_only_public_records(
     stats = await api.get("/api/v1/public/platform")
     assert stats.json()["data"]["verified_mosques"] >= 1
     assert (await api.get("/api/v1/public/mosques/tidak-ada")).status_code == 404
+
+
+async def test_campaigns_rank_by_interests_still_needed(
+    api: httpx.AsyncClient, world: World
+) -> None:
+    world.geography()
+    _, _, owner = world.user()
+    _, _, verifier = world.user()
+    title = f"Peringkat {uuid.uuid4().hex[:8]}"
+    far = world.public_campaign(owner=owner, verifier=verifier, title=title, target=20)
+    near = world.public_campaign(owner=owner, verifier=verifier, title=title, target=5)
+    middle = world.public_campaign(owner=owner, verifier=verifier, title=title, target=12)
+    path = "/api/v1/public/campaigns"
+
+    newest = await api.get(path, params={"q": title})
+    assert [c["id"] for c in newest.json()["data"]] == [
+        str(middle["campaign_id"]),
+        str(near["campaign_id"]),
+        str(far["campaign_id"]),
+    ]
+
+    ranked: list[str] = []
+    cursor: str | None = None
+    while True:
+        params: dict[str, Any] = {
+            "q": title,
+            "sort": "closest_to_target",
+            "accepting_only": True,
+            "limit": 1,
+        }
+        if cursor:
+            params["cursor"] = cursor
+        page = await api.get(path, params=params)
+        assert page.status_code == 200, page.text
+        ranked += [c["id"] for c in page.json()["data"]]
+        cursor = page.json()["meta"]["pagination"]["next_cursor"]
+        if cursor is None:
+            break
+    assert ranked == [
+        str(near["campaign_id"]),
+        str(middle["campaign_id"]),
+        str(far["campaign_id"]),
+    ]
+
+    bad_sort = await api.get(path, params={"sort": "random"})
+    assert bad_sort.status_code == 422
+    # A newest-order cursor (two keys) is rejected by the ranked order (three keys).
+    first = newest.json()["data"][0]
+    stale = encode_cursor([first["published_at"], first["id"]])
+    rejected = await api.get(path, params={"sort": "closest_to_target", "cursor": stale})
+    assert rejected.status_code == 422
 
 
 async def test_interest_submission_is_encrypted_deduplicated_and_receipted(

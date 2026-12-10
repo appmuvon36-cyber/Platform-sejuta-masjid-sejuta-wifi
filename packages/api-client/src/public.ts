@@ -43,6 +43,8 @@ export function getPublicMosque(ref: string, signal?: AbortSignal): Promise<Mosq
 export interface CampaignFilter extends AreaFilter {
   mosqueId?: string;
   acceptingOnly?: boolean;
+  /** `closest_to_target` ranks campaigns by fewest valid interests still needed. */
+  sort?: 'newest' | 'closest_to_target';
 }
 
 export function listPublicCampaigns(
@@ -57,6 +59,7 @@ export function listPublicCampaigns(
       city_code: filter.cityCode,
       region_code: filter.regionCode,
       accepting_only: filter.acceptingOnly,
+      sort: filter.sort,
       limit: filter.limit,
       cursor: filter.cursor,
     })}`,
