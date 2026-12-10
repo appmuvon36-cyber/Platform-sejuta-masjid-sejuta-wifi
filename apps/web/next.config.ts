@@ -28,8 +28,7 @@ const SECURITY_HEADERS = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), payment=(), usb=(), geolocation=(self)' },
-  // Firebase Google sign-in uses a popup, which needs opener access.
-  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
 ];
 
@@ -55,7 +54,7 @@ export default function createNextConfig(phase: string): NextConfig {
     },
     output: 'standalone',
     outputFileTracingRoot: path.join(__dirname, '../..'),
-    transpilePackages: ['motion', '@sejuta/api-client', '@sejuta/ui', '@sejuta/schemas', '@sejuta/design-tokens', '@sejuta/auth'],
+    transpilePackages: ['motion', '@sejuta/api-client', '@sejuta/ui', '@sejuta/schemas', '@sejuta/design-tokens'],
     webpack: (config, { dev }) => {
       if (dev && process.env.DISABLE_HMR === 'true') {
         config.watchOptions = {

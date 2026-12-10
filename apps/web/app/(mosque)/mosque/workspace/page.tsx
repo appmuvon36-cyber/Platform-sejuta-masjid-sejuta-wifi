@@ -1,6 +1,5 @@
 'use client';
 
-import { GoogleWorkspacePanel } from '@/components/integrations/GoogleWorkspacePanel';
 import { MosqueShell } from '@/components/mosque/MosqueShell';
 import { useMosqueWorkspace } from '@/components/mosque/MosqueWorkspace';
 import { useAuth } from '@/lib/auth/AuthContext';
@@ -76,12 +75,6 @@ function WorkspaceBody() {
           );
         })}
       </section>
-
-      {/* Real Google Workspace Integration for Mosque Managers */}
-      <GoogleWorkspacePanel
-        contextTitle={`Koordinasi Pengurus ${mosqueName} (Gmail & Google Calendar)`}
-        defaultMosqueName={mosqueName}
-      />
     </div>
   );
 }

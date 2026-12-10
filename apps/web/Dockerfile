@@ -13,7 +13,6 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json bun.lock bunfig.toml ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages/api-client/package.json packages/api-client/package.json
-COPY packages/auth/package.json packages/auth/package.json
 COPY packages/design-tokens/package.json packages/design-tokens/package.json
 COPY packages/schemas/package.json packages/schemas/package.json
 COPY packages/ui/package.json packages/ui/package.json

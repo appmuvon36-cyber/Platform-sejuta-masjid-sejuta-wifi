@@ -1,5 +1,6 @@
 'use client';
 
+import { AccountSecurityPanel } from '@/components/auth/AccountSecurityPanel';
 import { SupportShell } from '@/components/support/SupportShell';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
@@ -8,7 +9,6 @@ import { ModalCard } from '@sejuta/ui/ModalCard';
 import {
   Bell,
   ChevronRight,
-  Globe,
   Info,
   LogOut,
   Palette,
@@ -19,7 +19,7 @@ import React, { useState } from 'react';
 
 export default function SupportAccountPage() {
   const router = useRouter();
-  const { supportSession, theme, toggleTheme, showToast } = useApp();
+  const { supportSession, theme, toggleTheme } = useApp();
   const { logout, me } = useAuth();
   const [modalKey, setModalKey] = useState<'PROFIL' | 'TENTANG' | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -50,12 +50,6 @@ export default function SupportAccountPage() {
               onClick: () => router.push('/support/notifications'),
             },
             {
-              label: 'Bahasa',
-              value: 'Indonesia',
-              icon: Globe,
-              onClick: () => showToast('Bahasa aktif: Indonesia'),
-            },
-            {
               label: 'Tema Tampilan',
               value: theme === 'dark' ? 'Gelap' : 'Terang',
               icon: Palette,
@@ -83,6 +77,8 @@ export default function SupportAccountPage() {
             );
           })}
         </div>
+
+        <AccountSecurityPanel />
 
         <button
           type="button"

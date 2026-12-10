@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Building2, CheckCircle2, Globe, Wifi } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Globe, Wifi } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
 
@@ -41,23 +41,8 @@ export default function CampaignSplashPage() {
           </p>
         </div>
 
-        <div className="w-full rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm p-4 space-y-3 text-left">
-          <div className="flex items-center justify-between text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold">
-              <Building2 className="w-4 h-4 text-[#56B8E8]" />
-              Kesiapan Modul Kampanye
-            </span>
-            <span className="font-bold text-emerald-300 tabular-nums">100%</span>
-          </div>
-          <div className="h-2 rounded-full bg-white/20 overflow-hidden">
-            <motion.div
-              initial={{ width: '25%' }}
-              animate={{ width: '100%' }}
-              transition={{ duration: 0.9, ease: 'easeOut' }}
-              className="h-full rounded-full bg-gradient-to-r from-[#56B8E8] to-emerald-400"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-[11px] text-white/85 pt-1">
+        <div className="w-full rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm p-4 text-left">
+          <div className="grid grid-cols-2 gap-2 text-[11px] text-white/85">
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
               Target 20 RT / Masjid

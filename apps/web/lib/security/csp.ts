@@ -12,26 +12,22 @@ export function buildContentSecurityPolicy(nonce: string, isDev: boolean): strin
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     'script-src': ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(isDev ? ["'unsafe-eval'"] : [])],
-    'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+    'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': [
       "'self'",
       'data:',
       'blob:',
-      // Google account profile photos (Firebase sign-in).
-      'https://*.googleusercontent.com',
       // Published images from the Supabase Storage public-media bucket.
       'https://*.supabase.co',
     ],
-    'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+    'font-src': ["'self'", 'data:'],
     'connect-src': [
       "'self'",
       // Map style, vector tiles, sprites and glyphs (lib/maps/geo.ts MAP_TILE_ORIGIN).
       MAP_TILE_ORIGIN,
-      'https://*.googleapis.com',
-      'https://*.firebaseapp.com',
       ...(isDev ? ['ws:'] : []),
     ],
-    'frame-src': ['https://*.firebaseapp.com', 'https://accounts.google.com', 'https://apis.google.com'],
+    'frame-src': ["'none'"],
     'worker-src': ["'self'", 'blob:'],
     'manifest-src': ["'self'"],
     'object-src': ["'none'"],

@@ -20,7 +20,6 @@ import {
   Search,
   Send,
   ShieldCheck,
-  Sparkles,
   Wifi,
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -83,8 +82,8 @@ export default function HomePage() {
             onClick={() => setShowDiscovery((prev) => !prev)}
             className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold text-[#1769C2] dark:text-[#56B8E8] inline-flex items-center gap-1.5 hover:bg-slate-50"
           >
-            <Sparkles className="w-4 h-4 shrink-0" />
-            <span>{showDiscovery ? 'Tutup Pencarian Cerdas' : 'Cari Info & Lokasi'}</span>
+            <Compass className="w-4 h-4 shrink-0" />
+            <span>{showDiscovery ? 'Tutup Pencarian Lokasi' : 'Cari Lokasi'}</span>
           </button>
         </div>
 

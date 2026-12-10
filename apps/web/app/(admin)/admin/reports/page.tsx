@@ -1,104 +1,69 @@
 'use client';
 
 import { AdminShell } from '@/components/admin/AdminShell';
-import { useApp } from '@/lib/store/AppContext';
-import { GroupedBarChart } from '@sejuta/ui/PortalCharts';
-import { Download } from 'lucide-react';
-import React, { useState } from 'react';
+import { RegionMetricsTable } from '@/components/geo/RegionMetricsTable';
+import { downloadRegionMetricsCsv, useGeoRegions } from '@/components/geo/regionMetrics';
+import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
+import { secondaryButton, Stat } from '@/components/portal/Controls';
+import { useResource } from '@/lib/api/useResource';
+import { getPlatformStats } from '@sejuta/api-client';
+import { FileSpreadsheet, Printer } from 'lucide-react';
 
+const nf = new Intl.NumberFormat('id-ID');
+
+/** National program figures (GET /public/platform) and per-region readiness (GET /admin/geo/regions). */
 export default function AdminReportsPage() {
-  const { showToast } = useApp();
-  const [period, setPeriod] = useState('Okt 2026');
-  const [tab, setTab] = useState<'RINGKASAN' | 'PROGRAM' | 'KEUANGAN'>('RINGKASAN');
-
-  const chartData = [
-    { label: 'Jun', primary: 680, secondary: 520 },
-    { label: 'Jul', primary: 920, secondary: 740 },
-    { label: 'Agt', primary: 1180, secondary: 980 },
-    { label: 'Sep', primary: 1490, secondary: 1320 },
-    { label: 'Okt', primary: 1820, secondary: 1820 },
-  ];
+  const stats = useResource((signal) => getPlatformStats(signal), []);
+  const regions = useGeoRegions();
+  const rows = regions.data ?? [];
 
   return (
     <AdminShell title="Laporan & Analitik" showBack backHref="/admin/dashboard">
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-bold text-[#5B6474] dark:text-slate-300">Periode</span>
-          <select
-            value={period}
-            onChange={(e) => setPeriod(e.target.value)}
-            className="min-h-[40px] px-3 rounded-xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold"
-          >
-            <option value="Okt 2026">Okt 2026</option>
-            <option value="Sep 2026">Sep 2026</option>
-            <option value="Tahunan 2026">Tahunan 2026</option>
-          </select>
-        </div>
-
-        <div className="inline-flex rounded-xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-1 gap-1 w-full sm:w-auto">
-          {[
-            { id: 'RINGKASAN', label: 'Ringkasan' },
-            { id: 'PROGRAM', label: 'Program' },
-            { id: 'KEUANGAN', label: 'Keuangan' },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id as 'RINGKASAN' | 'PROGRAM' | 'KEUANGAN')}
-              className={`flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold ${
-                tab === t.id ? 'bg-[#15803D] text-white' : 'text-[#5B6474] dark:text-slate-300'
-              }`}
-            >
-              {t.label}
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-lg sm:text-xl font-extrabold text-[#102F60] dark:text-white">Laporan Program Nasional</h1>
+            <p className="text-xs text-[#5B6474] dark:text-slate-300">
+              Data agregat non-PII, dihitung langsung dari basis data platform per{' '}
+              {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}.
+            </p>
+          </div>
+          <div className="flex gap-2 print:hidden">
+            <button type="button" onClick={() => window.print()} disabled={!stats.data} className={secondaryButton}>
+              <Printer className="w-4 h-4" />
+              Cetak
             </button>
-          ))}
-        </div>
-
-        <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F] text-xs">
-          <div className="py-2 flex justify-between">
-            <span className="text-[#5B6474] dark:text-slate-300">Masjid Terlayani</span>
-            <span className="font-extrabold text-[#102F60] dark:text-white tabular-nums">
-              1.820 <span className="text-[#15803D]">(+12%)</span>
-            </span>
-          </div>
-          <div className="py-2 flex justify-between">
-            <span className="text-[#5B6474] dark:text-slate-300">WiFi Aktif</span>
-            <span className="font-extrabold text-[#102F60] dark:text-white tabular-nums">
-              1.820 <span className="text-[#15803D]">(+10%)</span>
-            </span>
-          </div>
-          <div className="py-2 flex justify-between">
-            <span className="text-[#5B6474] dark:text-slate-300">Rumah Tangga</span>
-            <span className="font-extrabold text-[#102F60] dark:text-white tabular-nums">
-              28.400 <span className="text-[#15803D]">(+15%)</span>
-            </span>
+            <button type="button" onClick={() => downloadRegionMetricsCsv(rows)} disabled={rows.length === 0} className={secondaryButton}>
+              <FileSpreadsheet className="w-4 h-4" />
+              Unduh CSV Wilayah
+            </button>
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 space-y-3">
-          <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">
-            Pertumbuhan Ekosistem ({period})
-          </h2>
-          <GroupedBarChart
-            data={chartData}
-            primaryLabel="Masjid Terdaftar"
-            secondaryLabel="WiFi Aktif"
-            primaryColor="#1769C2"
-            secondaryColor="#15803D"
-          />
-        </div>
+        {stats.error ? (
+          <ApiErrorPanel error={stats.error} onRetry={stats.reload} />
+        ) : !stats.data ? (
+          <LoadingPanel label="Memuat ringkasan program..." />
+        ) : (
+          <section className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            <Stat label="Masjid Terverifikasi" value={nf.format(stats.data.verified_mosques)} tone="green" />
+            <Stat label="Kampanye Terbuka" value={nf.format(stats.data.open_campaigns)} tone="amber" />
+            <Stat label="Target Tercapai" value={nf.format(stats.data.campaigns_target_reached)} />
+            <Stat label="Minat Valid" value={nf.format(stats.data.valid_interests)} />
+            <Stat label="Layanan WiFi Aktif" value={nf.format(stats.data.active_services)} tone="green" />
+          </section>
+        )}
 
-        <button
-          type="button"
-          onClick={() => {
-            showToast(`Laporan Platform ${period} (PDF) disiapkan untuk diunduh.`);
-            if (typeof window !== 'undefined') window.print();
-          }}
-          className="w-full min-h-[48px] rounded-xl bg-[#102F60] hover:bg-[#133E82] text-white font-bold text-sm inline-flex items-center justify-center gap-2"
-        >
-          <Download className="w-4 h-4" />
-          Unduh Laporan (PDF)
-        </button>
+        <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Kesiapan per Wilayah</h2>
+        {regions.error ? (
+          <ApiErrorPanel error={regions.error} onRetry={regions.reload} />
+        ) : regions.loading && !regions.data ? (
+          <LoadingPanel label="Menyusun metrik wilayah..." />
+        ) : rows.length === 0 ? (
+          <EmptyPanel title="Belum ada wilayah operasional" />
+        ) : (
+          <RegionMetricsTable rows={rows} />
+        )}
       </div>
     </AdminShell>
   );

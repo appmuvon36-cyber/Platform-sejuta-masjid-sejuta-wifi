@@ -1,5 +1,6 @@
 'use client';
 
+import { AccountSecurityPanel } from '@/components/auth/AccountSecurityPanel';
 import { FinanceShell } from '@/components/finance/FinanceShell';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
@@ -8,22 +9,19 @@ import { ModalCard } from '@sejuta/ui/ModalCard';
 import {
   Bell,
   ChevronRight,
-  Globe,
   Info,
-  Lock,
   LogOut,
   Palette,
   User,
-  Users,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
 export default function FinanceAccountPage() {
   const router = useRouter();
-  const { financeSession, theme, toggleTheme, showToast } = useApp();
+  const { financeSession, theme, toggleTheme } = useApp();
   const { logout } = useAuth();
-  const [modalKey, setModalKey] = useState<'PROFIL' | 'PENGGUNA' | 'KEAMANAN' | 'TENTANG' | null>(null);
+  const [modalKey, setModalKey] = useState<'PROFIL' | 'TENTANG' | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
 
   return (
@@ -48,33 +46,15 @@ export default function FinanceAccountPage() {
           {[
             { label: 'Profil Saya', icon: User, onClick: () => setModalKey('PROFIL') },
             {
-              label: 'Manajemen Pengguna',
-              sub: 'Kelola akses dan peran',
-              icon: Users,
-              onClick: () => setModalKey('PENGGUNA'),
-            },
-            {
               label: 'Preferensi Notifikasi',
               icon: Bell,
               onClick: () => router.push('/finance/notifications'),
-            },
-            {
-              label: 'Bahasa',
-              value: 'Indonesia',
-              icon: Globe,
-              onClick: () => showToast('Bahasa aktif: Indonesia'),
             },
             {
               label: 'Tema',
               value: theme === 'dark' ? 'Gelap' : 'Terang',
               icon: Palette,
               onClick: toggleTheme,
-            },
-            {
-              label: 'Keamanan Akun',
-              sub: 'Ubah kata sandi & 2FA',
-              icon: Lock,
-              onClick: () => setModalKey('KEAMANAN'),
             },
             {
               label: 'Tentang Aplikasi',
@@ -109,6 +89,8 @@ export default function FinanceAccountPage() {
           })}
         </div>
 
+        <AccountSecurityPanel />
+
         <button
           type="button"
           onClick={() => setLogoutOpen(true)}
@@ -125,10 +107,6 @@ export default function FinanceAccountPage() {
         title={
           modalKey === 'PROFIL'
             ? 'Profil Petugas Keuangan'
-            : modalKey === 'PENGGUNA'
-            ? 'Manajemen Pengguna & Peran'
-            : modalKey === 'KEAMANAN'
-            ? 'Keamanan Akun & 2FA'
             : 'Tentang Aplikasi'
         }
       >
@@ -143,35 +121,6 @@ export default function FinanceAccountPage() {
             <p>
               <strong>Unit:</strong> {financeSession.roleLabel}
             </p>
-          </div>
-        )}
-        {modalKey === 'PENGGUNA' && (
-          <div className="text-xs space-y-2">
-            <div className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] flex justify-between">
-              <span>Staf Keuangan A</span>
-              <strong className="text-[#1769C2]">Maker</strong>
-            </div>
-            <div className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] flex justify-between">
-              <span>Manajer Keuangan B</span>
-              <strong className="text-[#15803D]">Checker / Approver</strong>
-            </div>
-          </div>
-        )}
-        {modalKey === 'KEAMANAN' && (
-          <div className="text-xs space-y-2">
-            <p className="leading-relaxed">
-              Autentikasi Dua Faktor (2FA) wajib aktif untuk seluruh aksi pencatatan payout, persetujuan invoice, dan koreksi buku besar.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                showToast('Verifikasi 2FA terkonfirmasi aktif.');
-                setModalKey(null);
-              }}
-              className="min-h-[42px] px-4 rounded-xl bg-[#15803D] text-white font-bold"
-            >
-              Perbarui Kunci Keamanan
-            </button>
           </div>
         )}
         {modalKey === 'TENTANG' && (

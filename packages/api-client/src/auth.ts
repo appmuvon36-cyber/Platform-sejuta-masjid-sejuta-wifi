@@ -7,6 +7,7 @@ import type {
   MeView,
   ProfileUpdate,
   SessionEstablished,
+  SessionView,
   StepUpState,
 } from './generated';
 
@@ -80,4 +81,14 @@ export function createAccount(input: AccountCreateRequest): Promise<AccountCreat
 /** The signed-in user changes their own display name. */
 export function updateMyProfile(body: ProfileUpdate): Promise<MeView> {
   return apiRequest<MeView>('/auth/me/profile', { method: 'PATCH', body });
+}
+
+/** The signed-in user's active sessions across devices. */
+export function listMySessions(signal?: AbortSignal): Promise<SessionView[]> {
+  return apiRequest<SessionView[]>('/auth/sessions', { signal });
+}
+
+/** End one of the signed-in user's other sessions (audited server-side). */
+export function revokeMySession(sessionId: string): Promise<null> {
+  return apiRequest<null>(`/auth/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
 }

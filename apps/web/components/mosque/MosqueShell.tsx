@@ -77,7 +77,7 @@ function MosqueShellContent({
     { href: '/mosque/gallery', label: 'Galeri Kegiatan', icon: ImageIcon },
     { href: '/mosque/notifications', label: 'Notifikasi', icon: Bell },
     { href: '/mosque/settings', label: 'Pengaturan', icon: Settings },
-    { href: '/mosque/workspace', label: 'Akun & Google Workspace', icon: User },
+    { href: '/mosque/workspace', label: 'Akun & Workspace', icon: User },
   ];
 
   return (

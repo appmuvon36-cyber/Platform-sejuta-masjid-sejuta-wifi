@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, CheckCircle2, Globe, Radio, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Globe, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
 
@@ -37,27 +37,12 @@ export default function IspSplashPage() {
           </h1>
           <p className="text-base font-bold text-emerald-200">ISP Partner</p>
           <p className="text-xs text-white/80 max-w-xs mx-auto leading-relaxed">
-            Kelola penugasan kampanye, validasi kelayakan jaringan FTTH/FWA, progres instalasi, serta laporan SLA &amp; komisi.
+            Kelola penugasan kampanye, validasi kelayakan jaringan FTTH/FWA, progres instalasi, serta bukti instalasi.
           </p>
         </div>
 
-        <div className="w-full rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm p-4 space-y-3 text-left">
-          <div className="flex items-center justify-between text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold">
-              <Radio className="w-4 h-4 text-[#56B8E8]" />
-              Kesiapan Portal Mitra ISP
-            </span>
-            <span className="font-bold text-emerald-300 tabular-nums">100%</span>
-          </div>
-          <div className="h-2 rounded-full bg-white/20 overflow-hidden">
-            <motion.div
-              initial={{ width: '30%' }}
-              animate={{ width: '100%' }}
-              transition={{ duration: 0.9, ease: 'easeOut' }}
-              className="h-full rounded-full bg-gradient-to-r from-[#56B8E8] to-emerald-400"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-[11px] text-white/85 pt-1">
+        <div className="w-full rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm p-4 text-left">
+          <div className="grid grid-cols-2 gap-2 text-[11px] text-white/85">
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
               Penugasan Terkontrol

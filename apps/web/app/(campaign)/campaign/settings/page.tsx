@@ -1,5 +1,6 @@
 'use client';
 
+import { AccountSecurityPanel } from '@/components/auth/AccountSecurityPanel';
 import { CampaignShell } from '@/components/campaign/CampaignShell';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
@@ -104,6 +105,8 @@ export default function CampaignSettingsPage() {
             <ChevronRight className="w-4 h-4 text-[#5B6474] shrink-0" />
           </button>
         </section>
+
+        <AccountSecurityPanel />
 
         <button
           type="button"

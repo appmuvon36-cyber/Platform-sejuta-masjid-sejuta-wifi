@@ -1,5 +1,6 @@
 'use client';
 
+import { AccountSecurityPanel } from '@/components/auth/AccountSecurityPanel';
 import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { Badge, Field, FormError, inputClass, successButton } from '@/components/portal/Controls';
 import { SponsorShell } from '@/components/sponsor/SponsorShell';
@@ -16,22 +17,20 @@ import {
   Bell,
   Building2,
   ChevronRight,
-  Globe,
   Info,
   LogOut,
   Palette,
-  Shield,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
 export default function SponsorAccountPage() {
   const router = useRouter();
-  const { theme, toggleTheme, showToast } = useApp();
-  const { logout, me } = useAuth();
+  const { theme, toggleTheme } = useApp();
+  const { logout } = useAuth();
   const member = useSponsorMember();
   const organization = useResource((signal) => getSponsorOrganization(signal), [], member);
-  const [modalKey, setModalKey] = useState<'PROFIL' | 'KEAMANAN' | 'TENTANG' | null>(null);
+  const [modalKey, setModalKey] = useState<'PROFIL' | 'TENTANG' | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const org = organization.data;
   const verification = org ? SPONSOR_VERIFICATION[org.verification_status] : undefined;
@@ -65,18 +64,11 @@ export default function SponsorAccountPage() {
               onClick: () => router.push('/sponsor/notifications'),
             },
             {
-              label: 'Bahasa',
-              value: 'Indonesia',
-              icon: Globe,
-              onClick: () => showToast('Bahasa aktif: Bahasa Indonesia'),
-            },
-            {
               label: 'Tema',
               value: theme === 'dark' ? 'Gelap' : 'Terang',
               icon: Palette,
               onClick: toggleTheme,
             },
-            { label: 'Keamanan Akun', icon: Shield, onClick: () => setModalKey('KEAMANAN') },
             { label: 'Tentang Aplikasi', icon: Info, onClick: () => setModalKey('TENTANG') },
           ].map((row) => {
             const Icon = row.icon;
@@ -100,6 +92,8 @@ export default function SponsorAccountPage() {
           })}
         </div>
 
+        <AccountSecurityPanel />
+
         <button
           type="button"
           onClick={() => setLogoutOpen(true)}
@@ -116,8 +110,6 @@ export default function SponsorAccountPage() {
         title={
           modalKey === 'PROFIL'
             ? 'Profil & Publikasi Sponsor'
-            : modalKey === 'KEAMANAN'
-            ? 'Keamanan Akun & 2FA'
             : 'Tentang Aplikasi Sponsorship & CSR'
         }
       >
@@ -129,13 +121,6 @@ export default function SponsorAccountPage() {
               setModalKey(null);
             }}
           />
-        )}
-        {modalKey === 'KEAMANAN' && (
-          <p className="text-xs leading-relaxed">
-            {me?.mfa.satisfied
-              ? 'Sesi ini sudah terverifikasi dengan autentikasi dua faktor (MFA).'
-              : 'Sesi ini belum terverifikasi MFA. Aksi sensitif akan meminta kode dari aplikasi autentikator Anda.'}
-          </p>
         )}
         {modalKey === 'TENTANG' && (
           <p className="text-xs leading-relaxed">

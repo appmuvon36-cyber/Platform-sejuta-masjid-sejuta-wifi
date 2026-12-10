@@ -20,7 +20,6 @@ from app.core.errors import ServiceUnavailable, UpstreamError
 logger = logging.getLogger("smsw.storage")
 
 DOCUMENTS_BUCKET = "mosque-documents"
-ISP_DOCUMENTS_BUCKET = "isp-documents"
 ISP_DOCUMENT_QUARANTINE_BUCKET = "isp-document-quarantine"
 PUBLIC_MEDIA_BUCKET = "public-media"
 
@@ -44,10 +43,6 @@ class StorageClient:
         self._base = f"{project_url.rstrip('/')}/storage/v1"
         self._key = secret_key
         self._http = http
-
-    @property
-    def enabled(self) -> bool:
-        return bool(self._key)
 
     def _headers(self) -> dict[str, str]:
         if not self._key:

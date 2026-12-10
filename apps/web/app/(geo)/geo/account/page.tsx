@@ -1,5 +1,6 @@
 'use client';
 
+import { AccountSecurityPanel } from '@/components/auth/AccountSecurityPanel';
 import { ProfileNameForm } from '@/components/auth/ProfileNameForm';
 import { GeoShell } from '@/components/geo/GeoShell';
 import { useAuth } from '@/lib/auth/AuthContext';
@@ -39,6 +40,8 @@ export default function GeoAccountPage() {
         <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 shadow-xs">
           <ProfileNameForm />
         </section>
+
+        <AccountSecurityPanel />
 
         <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F] overflow-hidden shadow-xs">
           {rows.map((row) => {

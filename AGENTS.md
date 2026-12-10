@@ -93,7 +93,6 @@ packages/
   ui/           Komponen UI bersama (@sejuta/ui).
   design-tokens/Token desain dan tokens.css (@sejuta/design-tokens).
   schemas/      Tipe kontrak bersama (@sejuta/schemas); kelak diturunkan dari OpenAPI.
-  auth/         Helper auth klien saja, tanpa logika privileged (@sejuta/auth).
   api-client/   Klien API bertipe dari OpenAPI FastAPI.
 infra/
   supabase/     migrations/, tests/, README. Satu-satunya tempat skema database.
@@ -219,6 +218,14 @@ angka grafik karangan, `SAMPLE_EVIDENCE_URLS`/`INITIAL_DOCS`, dan remotePattern
 `picsum.photos` sudah dihapus. `lib/store/AppContext.tsx` kini hanya memegang
 preferensi perangkat (tema, favorit masjid di localStorage, status kuota Maps,
 toast) dan view sesi yang diturunkan dari `GET /auth/me`.
+
+Audit 10 Desember 2026: sisa Google AI Studio dihapus (rute `/api/ai/search`
+Gemini tanpa autentikasi, panel Google Workspace + Firebase + `/api/workspace/*`,
+paket `@sejuta/auth`, `metadata.json`), begitu pula `/admin/reports` berangka
+karangan (kini `GET /public/platform` + `GET /admin/geo/regions`), tombol "2FA"
+dan daftar pengguna palsu di akun Finance, preferensi notifikasi/bahasa yang
+hanya tersimpan di memori, serta indikator "Kesiapan 100%" di splash portal.
+Halaman akun setiap portal memakai `AccountSecurityPanel` (`GET/DELETE /auth/sessions`).
 
 Bila menemukan sisa data statis/mock baru, hapus di PR yang sama dan catat di sini.
 

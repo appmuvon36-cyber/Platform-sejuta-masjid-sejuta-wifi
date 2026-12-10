@@ -78,7 +78,7 @@ const CSV_COLUMNS: [keyof GeoRegionMetrics, string][] = [
 ];
 
 /** Aggregate (non-PII) CSV of the region metrics, for download. */
-export function regionMetricsCsv(rows: GeoRegionMetrics[]): string {
+function regionMetricsCsv(rows: GeoRegionMetrics[]): string {
   const escape = (value: string | number) => {
     const text = String(value);
     // Neutralise spreadsheet formulas and quote every field.

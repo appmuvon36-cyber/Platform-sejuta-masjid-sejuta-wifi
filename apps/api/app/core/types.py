@@ -12,7 +12,6 @@ PROVINCE_CODE = r"^[0-9]{2}$"
 CITY_CODE = r"^[0-9]{2}\.[0-9]{2}$"
 DISTRICT_CODE = r"^[0-9]{2}\.[0-9]{2}\.[0-9]{2}$"
 VILLAGE_CODE = r"^[0-9]{2}\.[0-9]{2}\.[0-9]{2}\.[0-9]{4}$"
-SLUG = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 # Either a UUID or a slug: public pages address mosques/campaigns by slug.
 RESOURCE_REF = r"^([0-9a-fA-F-]{36}|[a-z0-9]+(-[a-z0-9]+)*)$"
 
