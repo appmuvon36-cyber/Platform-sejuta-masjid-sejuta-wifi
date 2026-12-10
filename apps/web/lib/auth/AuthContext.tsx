@@ -5,6 +5,7 @@ import {
   createSession,
   deleteSession,
   getMe,
+  hasSessionCookie,
   refreshSession,
   type MeView,
   type SessionEstablished,
@@ -27,6 +28,8 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 async function loadActor(signal?: AbortSignal): Promise<MeView | null> {
+  // Anonymous visitors skip the two round trips that could only answer 401.
+  if (!hasSessionCookie()) return null;
   try {
     return await getMe(signal);
   } catch (error) {

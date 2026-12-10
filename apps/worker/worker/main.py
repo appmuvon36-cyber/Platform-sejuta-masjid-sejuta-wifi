@@ -7,6 +7,7 @@ import hashlib
 import json
 import logging
 import signal
+import sys
 import uuid
 from contextlib import suppress
 from typing import Any
@@ -21,6 +22,7 @@ from worker.scanner import MalwareFound, ScanUnavailable, scan_with_clamav
 from worker.storage import PrivateStorage, StorageNotFound
 
 logging.basicConfig(
+    stream=sys.stdout,
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(name)s %(message)s",
 )
@@ -70,7 +72,8 @@ class WorkerDatabase:
         await conn.execute("SET LOCAL ROLE worker_runtime")
         cur = await conn.execute(
             "select current_user as current_role, session_user as login_role, "
-            "(select rolbypassrls from pg_catalog.pg_roles where rolname = current_user) as bypass_rls"
+            "(select rolbypassrls from pg_catalog.pg_roles where rolname = current_user)"
+            " as bypass_rls"
         )
         row = await cur.fetchone()
         if (
@@ -85,7 +88,8 @@ class WorkerDatabase:
         async with self.pool.connection() as conn, conn.transaction():
             await self.activate(conn)
             cur = await conn.execute(
-                "select * from integration.claim_isp_document_scan_events(%s, %s, (%s || ' seconds')::interval)",
+                "select * from integration.claim_isp_document_scan_events("
+                "%s, %s, (%s || ' seconds')::interval)",
                 (worker_id, limit, lease_seconds),
             )
             return list(await cur.fetchall())
@@ -105,9 +109,7 @@ class WorkerDatabase:
     async def mosque_document(self, document_id: uuid.UUID) -> dict[str, Any] | None:
         async with self.pool.connection() as conn, conn.transaction():
             await self.activate(conn)
-            cur = await conn.execute(
-                "select * from mosque.document_for_scan(%s)", (document_id,)
-            )
+            cur = await conn.execute("select * from mosque.document_for_scan(%s)", (document_id,))
             return await cur.fetchone()
 
     async def settle_mosque(
@@ -217,8 +219,13 @@ class WorkerDatabase:
             )
 
     async def settle_error(
-        self, worker_id: str, event_id: uuid.UUID, code: str, *,
-        document_id: uuid.UUID | None = None, terminal: bool = False,
+        self,
+        worker_id: str,
+        event_id: uuid.UUID,
+        code: str,
+        *,
+        document_id: uuid.UUID | None = None,
+        terminal: bool = False,
     ) -> None:
         async with self.pool.connection() as conn, conn.transaction():
             await self.activate(conn)
@@ -257,13 +264,19 @@ class DocumentProcessor:
         self.worker_id = worker_id
 
     async def _settle_failure(
-        self, event: dict[str, Any], event_id: uuid.UUID, code: str,
+        self,
+        event: dict[str, Any],
+        event_id: uuid.UUID,
+        code: str,
         document_id: uuid.UUID | None = None,
     ) -> None:
         terminal = event["attempts"] >= event["max_attempts"]
         await self.db.settle_error(
-            self.worker_id, event_id, code,
-            document_id=document_id, terminal=terminal,
+            self.worker_id,
+            event_id,
+            code,
+            document_id=document_id,
+            terminal=terminal,
         )
 
     async def process(self, event: dict[str, Any]) -> None:
@@ -282,9 +295,7 @@ class DocumentProcessor:
 
         document = await self.db.document(document_id)
         if document is None or document["scan_status"] in {"clean", "infected", "failed"}:
-            await self.db.settle(
-                self.worker_id, event_id, success=True
-            )
+            await self.db.settle(self.worker_id, event_id, success=True)
             return
         if document["mime_type"] not in ALLOWED_MIME:
             await self._settle_failure(event, event_id, "UNSUPPORTED_DOCUMENT_MIME", document_id)
@@ -315,9 +326,7 @@ class DocumentProcessor:
             if sniff(data) != document["mime_type"]:
                 raise ValueError("DOCUMENT_MIME_MISMATCH")
 
-            await scan_with_clamav(
-                self.settings.clamav_host, self.settings.clamav_port, data
-            )
+            await scan_with_clamav(self.settings.clamav_host, self.settings.clamav_port, data)
             if not already_promoted:
                 await self.storage.promote(
                     QUARANTINE_BUCKET,
@@ -349,7 +358,9 @@ class DocumentProcessor:
             await self._settle_failure(event, event_id, code, document_id)
         except Exception:
             logger.exception("document scan processing failed", extra={"event_id": str(event_id)})
-            await self._settle_failure(event, event_id, "DOCUMENT_SCAN_PROCESSING_FAILED", document_id)
+            await self._settle_failure(
+                event, event_id, "DOCUMENT_SCAN_PROCESSING_FAILED", document_id
+            )
 
 
 class MosqueDocumentProcessor:
@@ -439,9 +450,7 @@ async def run() -> None:
         timeout=httpx.Timeout(60, connect=10),
         limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
     ) as http:
-        storage = PrivateStorage(
-            settings.supabase_url, settings.supabase_secret_key, http
-        )
+        storage = PrivateStorage(settings.supabase_url, settings.supabase_secret_key, http)
         worker_id = f"{settings.worker_id[:50]}-{uuid.uuid4().hex[:12]}"
         processor = DocumentProcessor(settings, db, storage, worker_id)
         mosque_processor = MosqueDocumentProcessor(settings, db, storage, worker_id)
@@ -451,14 +460,10 @@ async def run() -> None:
             while not stop.is_set():
                 events = await db.claim(
                     worker_id, settings.batch_size, settings.lease_seconds
-                ) + await db.claim_mosque(
-                    worker_id, settings.batch_size, settings.lease_seconds
-                )
+                ) + await db.claim_mosque(worker_id, settings.batch_size, settings.lease_seconds)
                 if not events:
-                    try:
+                    with suppress(asyncio.TimeoutError):
                         await asyncio.wait_for(stop.wait(), timeout=settings.poll_seconds)
-                    except asyncio.TimeoutError:
-                        pass
                     continue
                 if stop.is_set():
                     break

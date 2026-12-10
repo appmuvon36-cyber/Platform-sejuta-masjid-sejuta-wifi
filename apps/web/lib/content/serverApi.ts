@@ -1,4 +1,4 @@
-import type { PostDetail, PostKind, PostSummary } from '@sejuta/api-client';
+import type { MosqueDetail, PostDetail, PostKind, PostSummary, PublicArticleView } from '@sejuta/api-client';
 
 /**
  * Server-side reads of public API endpoints (server components, sitemap,
@@ -23,7 +23,7 @@ async function read<T>(path: string): Promise<ServerRead<T>> {
     });
     if (response.status === 404) return { status: 'missing' };
     if (!response.ok) return { status: 'unavailable' };
-    const payload = (await response.json()) as { data: T; meta?: { pagination?: { next_cursor?: string | null } } };
+    const payload = (await response.json()) as { data: T };
     return { status: 'ok', data: payload.data };
   } catch {
     return { status: 'unavailable' };
@@ -32,6 +32,15 @@ async function read<T>(path: string): Promise<ServerRead<T>> {
 
 export function readPublishedPost(slug: string): Promise<ServerRead<PostDetail>> {
   return read<PostDetail>(`/public/posts/${encodeURIComponent(slug)}`);
+}
+
+export function readPublicMosque(slug: string): Promise<ServerRead<MosqueDetail>> {
+  return read<MosqueDetail>(`/public/mosques/${encodeURIComponent(slug)}`);
+}
+
+/** Published FAQ entries for every audience (GET /public/help/articles?kind=faq). */
+export function readPublishedFaqs(): Promise<ServerRead<PublicArticleView[]>> {
+  return read<PublicArticleView[]>('/public/help/articles?kind=faq');
 }
 
 /** Every published post of one kind, newest first (bounded to keep the sitemap fast). */

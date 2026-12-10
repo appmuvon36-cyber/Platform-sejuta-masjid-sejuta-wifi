@@ -25,13 +25,19 @@ class Settings:
     max_document_bytes: int
 
     @classmethod
-    def from_env(cls) -> "Settings":
+    def from_env(cls) -> Settings:
         database_url = os.environ["SMSW_WORKER_DATABASE_URL"]
         supabase_url = os.environ["SMSW_SUPABASE_URL"].rstrip("/")
         secret = os.environ["SMSW_SUPABASE_SECRET_KEY"]
         clamav_host = os.environ["SMSW_CLAMAV_HOST"]
         parts = urlsplit(supabase_url)
-        if parts.scheme != "https" or not parts.hostname or parts.path or parts.query or parts.fragment:
+        if (
+            parts.scheme != "https"
+            or not parts.hostname
+            or parts.path
+            or parts.query
+            or parts.fragment
+        ):
             raise ValueError("SMSW_SUPABASE_URL must be an HTTPS project origin")
         if not _HOST.fullmatch(clamav_host):
             raise ValueError("SMSW_CLAMAV_HOST must be a hostname or IP address")

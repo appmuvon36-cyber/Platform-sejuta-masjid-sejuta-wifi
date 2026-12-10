@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import struct
 
 
@@ -27,15 +28,13 @@ async def scan_with_clamav(host: str, port: int, data: bytes) -> None:
         await asyncio.wait_for(writer.drain(), timeout=30)
         response = await asyncio.wait_for(reader.readuntil(b"\0"), timeout=60)
         result = response.decode("ascii", errors="replace").strip("\0")
-    except (OSError, asyncio.TimeoutError, asyncio.IncompleteReadError) as exc:
+    except (TimeoutError, OSError, asyncio.IncompleteReadError) as exc:
         raise ScanUnavailable() from exc
     finally:
         if writer is not None:
             writer.close()
-            try:
+            with contextlib.suppress(OSError):
                 await writer.wait_closed()
-            except OSError:
-                pass
     if result.endswith(": OK"):
         return
     if " FOUND" in result:

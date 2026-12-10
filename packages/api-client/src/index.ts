@@ -13,7 +13,7 @@ export * from './public';
 export * from './review';
 export * from './sponsorship';
 export * from './support';
-export { ApiError, newIdempotencyKey } from './http';
+export { ApiError, hasSessionCookie, newIdempotencyKey } from './http';
 export type { Envelope, Page } from './http';
 export { safeRedirectPath } from './redirect';
 export * from './partner';

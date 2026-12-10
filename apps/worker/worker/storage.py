@@ -83,8 +83,13 @@ class PrivateStorage:
             response.raise_for_status()
 
     async def promote(
-        self, source_bucket: str, source: str, destination_bucket: str, destination: str,
-        max_bytes: int, expected_sha256: str,
+        self,
+        source_bucket: str,
+        source: str,
+        destination_bucket: str,
+        destination: str,
+        max_bytes: int,
+        expected_sha256: str,
     ) -> None:
         # Recover safely when a previous attempt copied the destination but
         # failed before deleting the quarantine source.

@@ -40,6 +40,12 @@ def configure_logging(settings: Settings) -> None:
     root = logging.getLogger()
     root.handlers = [handler]
     root.setLevel(logging.INFO if settings.is_production_like else logging.DEBUG)
+    # Uvicorn installs its own stderr handlers, which Railway reports as errors;
+    # route its lifecycle messages through the JSON stdout handler instead.
+    for name in ("uvicorn", "uvicorn.error"):
+        server_logger = logging.getLogger(name)
+        server_logger.handlers = []
+        server_logger.propagate = True
     # Access logs include full URLs; keep them but never query strings with secrets
     # (none are accepted by design: API_CONTRACTS §1.2).
     logging.getLogger("httpx").setLevel(logging.WARNING)

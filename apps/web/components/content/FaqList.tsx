@@ -4,13 +4,28 @@ import { RichText } from '@/components/content/RichText';
 import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { HELP_TOPIC_LABELS } from '@/lib/api/contentLabels';
 import { useResource } from '@/lib/api/useResource';
-import { listHelpArticles, type ArticleAudience, type ArticleTopic } from '@sejuta/api-client';
+import { listHelpArticles, type ArticleAudience, type ArticleTopic, type PublicArticleView } from '@sejuta/api-client';
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 
-/** Published FAQ entries (GET /public/help/articles?kind=faq) as an accordion. */
-export function FaqList({ audience, limit, showTopics = true }: { audience?: ArticleAudience; limit?: number; showTopics?: boolean }) {
-  const faqs = useResource((signal) => listHelpArticles({ kind: 'faq', audience }, signal), [audience]);
+/**
+ * Published FAQ entries (GET /public/help/articles?kind=faq) as an accordion.
+ * `initial` is the list the server already read for the same filter; answers
+ * are then in the HTML (closed entries stay hidden) and no request repeats.
+ */
+export function FaqList({
+  audience,
+  limit,
+  showTopics = true,
+  initial,
+}: {
+  audience?: ArticleAudience;
+  limit?: number;
+  showTopics?: boolean;
+  initial?: PublicArticleView[];
+}) {
+  const loaded = useResource((signal) => listHelpArticles({ kind: 'faq', audience }, signal), [audience], !initial);
+  const faqs = { ...loaded, data: initial ?? loaded.data };
   const [topic, setTopic] = useState<ArticleTopic | null>(null);
   const [openSlug, setOpenSlug] = useState<string | null>(null);
 
@@ -59,11 +74,9 @@ export function FaqList({ audience, limit, showTopics = true }: { audience?: Art
                 <span className="text-sm font-bold text-[#102F60] dark:text-white">{item.title}</span>
                 <ChevronDown className={`w-4 h-4 text-[#5B6474] shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
               </button>
-              {isOpen && (
-                <div className="px-4 pb-4 border-t border-[#E2E8F0] dark:border-[#1E3A5F] pt-3">
-                  <RichText body={item.body} compact />
-                </div>
-              )}
+              <div hidden={!isOpen} className="px-4 pb-4 border-t border-[#E2E8F0] dark:border-[#1E3A5F] pt-3">
+                <RichText body={item.body} compact />
+              </div>
             </div>
           );
         })}

@@ -1,7 +1,7 @@
 import type { ErrorDetail, ErrorEnvelope, Pagination } from './generated';
 
 /** Same-origin base path; Next.js rewrites /api/v1/* to the FastAPI origin. */
-export const API_BASE = '/api/v1';
+const API_BASE = '/api/v1';
 
 const CSRF_COOKIE = '__Host-smsw-csrf';
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -44,6 +44,15 @@ function isErrorEnvelope(value: unknown): value is ErrorEnvelope {
     'error' in value &&
     typeof (value as ErrorEnvelope).error?.code === 'string'
   );
+}
+
+/**
+ * Whether this browser may hold a session. The API sets the readable CSRF
+ * cookie with every session (same lifetime as the refresh cookie) and clears
+ * it on logout, so without it there is nothing to load or refresh.
+ */
+export function hasSessionCookie(): boolean {
+  return readCookie(CSRF_COOKIE) !== null;
 }
 
 export interface RequestOptions {

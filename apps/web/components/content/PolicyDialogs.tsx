@@ -8,7 +8,7 @@ import { ApiError, getCurrentPrivacyNotice, getHelpArticle } from '@sejuta/api-c
 import { X } from 'lucide-react';
 
 /** Slug of the published guide that holds the programme terms. */
-export const TERMS_ARTICLE_SLUG = 'syarat-dan-ketentuan';
+const TERMS_ARTICLE_SLUG = 'syarat-dan-ketentuan';
 
 function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
