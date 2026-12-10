@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import './globals.css';
 import { AppProviders } from '@/components/AppProviders';
 import { siteOrigin } from '@/lib/security/siteOrigin';
@@ -89,13 +90,23 @@ function SiteStructuredData() {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />;
 }
 
+/**
+ * Chrome, Edge and Samsung Internet fire `beforeinstallprompt` once, often
+ * before the app's script chunks have run. This inline listener keeps that
+ * event on `window` so the install buttons (packages/ui/usePWAInstall.ts) can
+ * open the browser's install dialog whenever they mount.
+ */
+const CAPTURE_INSTALL_PROMPT =
+  "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__smswInstallPrompt=e;});";
+
 export const viewport: Viewport = {
   themeColor: '#102F60',
   width: 'device-width',
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
     <html
       lang="id"
@@ -105,6 +116,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       } as React.CSSProperties}
       suppressHydrationWarning
     >
+      <head>
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: CAPTURE_INSTALL_PROMPT }} />
+      </head>
       <body className="min-h-screen antialiased selection:bg-[#1769C2]/20" suppressHydrationWarning>
         <SiteStructuredData />
         <AppProviders>{children}</AppProviders>
