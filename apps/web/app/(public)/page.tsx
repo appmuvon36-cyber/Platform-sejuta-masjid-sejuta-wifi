@@ -253,7 +253,7 @@ export default function HomePage() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-lg sm:text-xl font-extrabold text-[#102F60] dark:text-white">
-                Masjid Terdekat & Kampanye Aktif
+                Masjid Terverifikasi & Kampanye Aktif
               </h2>
               <p className="text-xs text-[#5B6474] dark:text-slate-400">
                 Hanya masjid terverifikasi yang ditampilkan beserta progres minat rumah tangga valid.

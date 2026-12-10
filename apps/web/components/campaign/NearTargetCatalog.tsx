@@ -29,7 +29,7 @@ export function NearTargetCatalog() {
       <div className="flex items-end justify-between gap-3">
         <div>
           <h2 id="near-target-heading" className="text-lg sm:text-xl font-extrabold text-[#102F60] dark:text-white">
-            Hampir Mencapai Target
+            Dukung Masjid Mendapat Free WiFi
           </h2>
           <p className="text-xs text-[#5B6474] dark:text-slate-400">
             Kampanye diurutkan dari yang paling sedikit membutuhkan formulir minat lagi.
