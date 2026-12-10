@@ -202,7 +202,11 @@ def client_ip(
     if len(forwarded) < trusted:
         return peer or "unknown"
     hop = forwarded[-trusted]
-    if cdn_networks and connecting and _in_networks(hop, cdn_networks):
+    # Railway's edge records 0.0.0.0 for some connections from the CDN (seen
+    # in its HTTP logs for Cloudflare-proxied requests); that hop names nobody.
+    hop_address = _parse_ip(hop)
+    unspecified = hop_address is not None and hop_address.is_unspecified
+    if cdn_networks and connecting and (unspecified or _in_networks(hop, cdn_networks)):
         visitor = _parse_ip(connecting)
         if visitor is not None:
             return str(visitor)

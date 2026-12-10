@@ -53,3 +53,16 @@ def test_cdn_networks_parsed_from_csv() -> None:
 def test_invalid_cdn_networks_rejected(value: str) -> None:
     with pytest.raises(ValidationError):
         make_settings(cdn_proxy_networks=value)
+
+
+UNSPECIFIED = ".".join(["0"] * 4)  # the address Railway logs for some CDN connections
+
+
+def test_unspecified_hop_uses_cf_connecting_ip() -> None:
+    scope = headers(x_forwarded_for=UNSPECIFIED, cf_connecting_ip="203.0.113.9")
+    assert client_ip(scope, "10.0.0.2", 1, CDN) == "203.0.113.9"
+
+
+def test_unspecified_hop_without_cdn_config_is_kept() -> None:
+    scope = headers(x_forwarded_for=UNSPECIFIED, cf_connecting_ip="203.0.113.9")
+    assert client_ip(scope, "10.0.0.2", 1) == UNSPECIFIED
