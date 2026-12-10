@@ -5,6 +5,7 @@ import type {
   ChallengeView,
   EnrollView,
   MeView,
+  PasswordStatus,
   ProfileUpdate,
   SessionEstablished,
   SessionView,
@@ -91,4 +92,41 @@ export function listMySessions(signal?: AbortSignal): Promise<SessionView[]> {
 /** End one of the signed-in user's other sessions (audited server-side). */
 export function revokeMySession(sessionId: string): Promise<null> {
   return apiRequest<null>(`/auth/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
+}
+
+/** Ask for a password recovery email (same answer whether or not the account exists). */
+export function requestPasswordRecovery(email: string): Promise<PasswordStatus> {
+  return apiRequest<PasswordStatus>('/auth/password/recovery', { method: 'POST', body: { email } });
+}
+
+/** Set a new password with the token from the recovery email link. */
+export function resetPassword(input: {
+  recoveryToken: string;
+  password: string;
+  passwordConfirmation: string;
+}): Promise<PasswordStatus> {
+  return apiRequest<PasswordStatus>('/auth/password/reset', {
+    method: 'POST',
+    body: {
+      recovery_token: input.recoveryToken,
+      password: input.password,
+      password_confirmation: input.passwordConfirmation,
+    },
+  });
+}
+
+/** The signed-in user changes their password; other sessions are ended. */
+export function changeMyPassword(input: {
+  currentPassword: string;
+  password: string;
+  passwordConfirmation: string;
+}): Promise<PasswordStatus> {
+  return apiRequest<PasswordStatus>('/auth/me/password', {
+    method: 'PUT',
+    body: {
+      current_password: input.currentPassword,
+      password: input.password,
+      password_confirmation: input.passwordConfirmation,
+    },
+  });
 }

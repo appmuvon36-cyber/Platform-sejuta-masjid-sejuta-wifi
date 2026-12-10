@@ -27,6 +27,10 @@ from app.modules.identity.schemas import (
     EnrollRequest,
     EnrollView,
     MeView,
+    PasswordChangeRequest,
+    PasswordRecoveryRequest,
+    PasswordResetRequest,
+    PasswordStatus,
     ProfileUpdate,
     RoleView,
     SessionCreateRequest,
@@ -46,6 +50,30 @@ async def create_account(
 ) -> Envelope[AccountCreated]:
     """Self-registration (mosque or ISP applicants). Confirmation is by email."""
     return envelope(await service.create_account(services, request, body))
+
+
+@router.post("/password/recovery", status_code=status.HTTP_202_ACCEPTED)
+async def request_password_recovery(
+    body: PasswordRecoveryRequest, request: Request, services: ServicesDep
+) -> Envelope[PasswordStatus]:
+    """Email a recovery link. The answer is the same whether or not the account exists."""
+    return envelope(await service.request_password_recovery(services, request, body))
+
+
+@router.post("/password/reset")
+async def reset_password(
+    body: PasswordResetRequest, request: Request, services: ServicesDep
+) -> Envelope[PasswordStatus]:
+    """Set a new password with the token from the recovery link; ends every session."""
+    return envelope(await service.reset_password(services, request, body))
+
+
+@router.put("/me/password")
+async def change_password(
+    body: PasswordChangeRequest, request: Request, services: ServicesDep, actor: ActorDep
+) -> Envelope[PasswordStatus]:
+    """The signed-in user changes their password; other sessions are ended."""
+    return envelope(await service.change_password(services, request, actor, body))
 
 
 @router.post("/session", status_code=status.HTTP_201_CREATED)

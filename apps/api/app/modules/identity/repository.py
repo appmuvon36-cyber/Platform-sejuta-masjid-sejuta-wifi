@@ -235,6 +235,24 @@ async def revoke_session(
     return cursor.rowcount == 1
 
 
+async def revoke_other_sessions(
+    conn: AsyncConnection[Row],
+    *,
+    profile_id: uuid.UUID,
+    keep_session_id: uuid.UUID | None,
+    reason: str,
+) -> int:
+    """Revoke every active session of the profile except ``keep_session_id``."""
+    cursor = await conn.execute(
+        "update app.user_sessions"
+        "   set revoked_at = now(), revoked_reason = %s"
+        " where profile_id = %s and revoked_at is null"
+        "   and (%s::uuid is null or session_id <> %s::uuid)",
+        (reason, profile_id, keep_session_id, keep_session_id),
+    )
+    return cursor.rowcount
+
+
 async def list_roles_with_permissions(conn: AsyncConnection[Row]) -> list[Row]:
     cursor = await conn.execute(
         "select r.key, r.name, r.scope_type, r.requires_mfa,"

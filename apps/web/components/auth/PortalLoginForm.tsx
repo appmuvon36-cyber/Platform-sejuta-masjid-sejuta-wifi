@@ -221,6 +221,12 @@ export function PortalLoginForm({
               {submitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
               Masuk
             </button>
+            <Link
+              href={`/lupa-sandi?kembali=${encodeURIComponent(rule.loginPath)}`}
+              className="block text-center text-xs font-bold text-[#1769C2] hover:underline"
+            >
+              Lupa kata sandi?
+            </Link>
           </form>
         )}
 

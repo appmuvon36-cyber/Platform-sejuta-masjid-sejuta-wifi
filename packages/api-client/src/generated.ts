@@ -1317,6 +1317,27 @@ export interface PartnerView {
   pending_amount: string;
 }
 
+export interface PasswordChangeRequest {
+  current_password: string;
+  password: string;
+  password_confirmation: string;
+}
+
+export interface PasswordRecoveryRequest {
+  email: string;
+}
+
+export interface PasswordResetRequest {
+  recovery_token: string;
+  password: string;
+  password_confirmation: string;
+}
+
+export interface PasswordStatus {
+  status: "recovery_requested" | "password_updated";
+  message: string;
+}
+
 export interface PaymentLink {
   transaction_id: string;
 }

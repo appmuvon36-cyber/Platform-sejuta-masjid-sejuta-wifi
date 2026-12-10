@@ -145,6 +145,24 @@ class SupabaseAuthClient:
     async def logout(self, access_token: str) -> None:
         await self._call("POST", "/logout", access_token=access_token, params={"scope": "local"})
 
+    async def recover(self, email: str, redirect_to: str) -> None:
+        """Ask Supabase to email a password recovery link.
+
+        Supabase answers the same way whether or not the address has an
+        account, so the endpoint cannot be used to discover accounts.
+        """
+        await self._call(
+            "POST", "/recover", params={"redirect_to": redirect_to}, json={"email": email}
+        )
+
+    async def update_password(self, access_token: str, password: str) -> None:
+        await self._call("PUT", "/user", access_token=access_token, json={"password": password})
+
+    async def logout_all(self, access_token: str, *, keep_current: bool) -> None:
+        """End the user's other sessions (``others``) or every session (``global``)."""
+        scope = "others" if keep_current else "global"
+        await self._call("POST", "/logout", access_token=access_token, params={"scope": scope})
+
     async def list_factors(self, access_token: str) -> list[MfaFactor]:
         body = await self._call("GET", "/user", access_token=access_token)
         factors = []
@@ -236,6 +254,13 @@ def _map_error(response: httpx.Response) -> AppError:
         return ValidationFailed(
             "The password is too weak.", details=[{"field": "password", "reason": "WEAK_PASSWORD"}]
         )
+    if error_code == "same_password":
+        return ValidationFailed(
+            "The new password must differ from the current one.",
+            details=[{"field": "password", "reason": "SAME_PASSWORD"}],
+        )
+    if error_code == "reauthentication_needed":
+        return Unauthenticated("Sign in again before changing the password.")
     if error_code in {"email_address_invalid", "email_address_not_authorized"}:
         return ValidationFailed(details=[{"field": "email", "reason": "INVALID_VALUE"}])
     if error_code in {"signup_disabled", "email_provider_disabled"}:

@@ -23,6 +23,10 @@ from app.core.rate_limit import (
     MFA_CHALLENGE_PER_ACTOR,
     MFA_ENROLL_PER_ACTOR,
     MFA_VERIFY_PER_ACTOR,
+    PASSWORD_CHANGE_PER_ACTOR,
+    PASSWORD_RECOVERY_PER_ACCOUNT,
+    PASSWORD_RECOVERY_PER_IP,
+    PASSWORD_RESET_PER_IP,
     SESSION_CREATE_PER_ACCOUNT,
     SESSION_CREATE_PER_IP,
     SESSION_REFRESH_PER_IP,
@@ -37,6 +41,7 @@ from app.modules.identity.dependencies import (
     REFRESH_COOKIE,
     extract_token,
     record_audit,
+    require_recent_mfa,
     resolve_actor,
 )
 from app.modules.identity.schemas import (
@@ -49,6 +54,10 @@ from app.modules.identity.schemas import (
     MembershipView,
     MeView,
     MfaStatus,
+    PasswordChangeRequest,
+    PasswordRecoveryRequest,
+    PasswordResetRequest,
+    PasswordStatus,
     ProfileUpdate,
     RoleAssignmentView,
     SessionCreateRequest,
@@ -566,3 +575,169 @@ async def update_profile(
             ),
         )
     return await build_me(services, replace(actor, display_name=name), access_token)
+
+
+# --- password recovery and change -----------------------------------------------
+
+RECOVERY_PATH = "/atur-ulang-sandi"
+
+
+def _require_confirmation(password: str, confirmation: str) -> None:
+    if confirmation != password:
+        raise ValidationFailed(
+            "The password confirmation does not match.",
+            details=[{"field": "password_confirmation", "reason": "PASSWORD_MISMATCH"}],
+        )
+
+
+def _recovery_redirect(services: Services, request: Request) -> str:
+    """The recovery page on the web origin that made the request.
+
+    ``verify_origin`` has already accepted the Origin header, so it is one of
+    the configured CORS origins; requests without one use the first origin.
+    """
+    allowed = services.settings.cors_allowed_origins
+    origin = request.headers.get("origin")
+    base = origin if origin in allowed else allowed[0]
+    return f"{base}{RECOVERY_PATH}"
+
+
+async def request_password_recovery(
+    services: Services, request: Request, body: PasswordRecoveryRequest
+) -> PasswordStatus:
+    csrf.verify_origin(request.headers.get("origin"), services.settings.cors_allowed_origins)
+    email = str(body.email).lower()
+    await services.limiter.hit(PASSWORD_RECOVERY_PER_IP, services.client_ip(request))
+    await services.limiter.hit(PASSWORD_RECOVERY_PER_ACCOUNT, email)
+    await services.supabase_auth.recover(email, _recovery_redirect(services, request))
+    await record_audit(
+        services,
+        AuditEntry(
+            action="identity.password.recovery_request",
+            resource_type="account",
+            outcome="success",
+            request_id=get_request_id(),
+            ip_hash=services.ip_hash(request),
+            user_agent_summary=user_agent_summary(request),
+        ),
+    )
+    return PasswordStatus(
+        status="recovery_requested",
+        message="Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.",
+    )
+
+
+async def reset_password(
+    services: Services, request: Request, body: PasswordResetRequest
+) -> PasswordStatus:
+    """Set a new password with the token from the recovery email link.
+
+    Only a token minted by the recovery link (amr method ``recovery``) is
+    accepted, so an ordinary session token cannot skip the current password.
+    Every session of the account is ended afterwards.
+    """
+    csrf.verify_origin(request.headers.get("origin"), services.settings.cors_allowed_origins)
+    _require_confirmation(body.password, body.password_confirmation)
+    await services.limiter.hit(PASSWORD_RESET_PER_IP, services.client_ip(request))
+    try:
+        verified = await services.verifier.verify(body.recovery_token)
+    except AppError as exc:
+        raise Unauthenticated("The recovery link is invalid or expired.") from exc
+    if not any(m.method == "recovery" for m in verified.amr):
+        raise Unauthenticated("The recovery link is invalid or expired.")
+
+    await services.supabase_auth.update_password(body.recovery_token, body.password)
+    async with services.db.transaction(verified.claims) as conn:
+        profile = await repo.get_profile(conn, verified.subject)
+        if profile is not None:
+            await repo.revoke_other_sessions(
+                conn, profile_id=profile.id, keep_session_id=None, reason="password_reset"
+            )
+            await insert_event(
+                conn,
+                _entry(
+                    services,
+                    request,
+                    action="identity.password.reset",
+                    outcome="success",
+                    actor_id=profile.id,
+                    resource_type="account",
+                    resource_id=profile.id,
+                ),
+            )
+    with contextlib.suppress(AppError):
+        await services.supabase_auth.logout_all(body.recovery_token, keep_current=False)
+    return PasswordStatus(
+        status="password_updated",
+        message="Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.",
+    )
+
+
+async def change_password(
+    services: Services, request: Request, actor: Actor, body: PasswordChangeRequest
+) -> PasswordStatus:
+    """The signed-in user replaces their password after proving the current one.
+
+    Roles that require MFA also need a recent step-up. Other sessions of the
+    account are ended; the current one stays signed in.
+    """
+    _require_confirmation(body.password, body.password_confirmation)
+    if actor.mfa_required:
+        require_recent_mfa(actor, services.settings.step_up_max_age_seconds)
+    await services.limiter.hit(PASSWORD_CHANGE_PER_ACTOR, str(actor.profile_id))
+    email = _claim_str(actor.token.claims, "email")
+    access_token, _ = extract_token(request)
+    if email is None or access_token is None:
+        raise Unauthenticated()
+
+    try:
+        probe = await services.supabase_auth.password_grant(email, body.current_password)
+    except Unauthenticated as exc:
+        await record_audit(
+            services,
+            _entry(
+                services,
+                request,
+                action="identity.password.change",
+                outcome="failure",
+                actor_id=actor.profile_id,
+                resource_type="account",
+                resource_id=actor.profile_id,
+                reason="INVALID_CURRENT_PASSWORD",
+            ),
+            actor.token.claims,
+        )
+        raise ValidationFailed(
+            "The current password is incorrect.",
+            details=[{"field": "current_password", "reason": "INVALID_CREDENTIALS"}],
+        ) from exc
+    # The check above opened a provider session of its own; close it at once.
+    with contextlib.suppress(AppError):
+        await services.supabase_auth.logout(probe.access_token)
+
+    await services.supabase_auth.update_password(access_token, body.password)
+    async with services.db.transaction(actor.token.claims) as conn:
+        await repo.revoke_other_sessions(
+            conn,
+            profile_id=actor.profile_id,
+            keep_session_id=actor.session_id,
+            reason="password_change",
+        )
+        await insert_event(
+            conn,
+            _entry(
+                services,
+                request,
+                action="identity.password.change",
+                outcome="success",
+                actor_id=actor.profile_id,
+                resource_type="account",
+                resource_id=actor.profile_id,
+            ),
+        )
+    with contextlib.suppress(AppError):
+        await services.supabase_auth.logout_all(access_token, keep_current=True)
+    return PasswordStatus(
+        status="password_updated",
+        message="Kata sandi berhasil diubah. Sesi di perangkat lain telah diakhiri.",
+    )

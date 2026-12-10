@@ -33,6 +33,12 @@ MFA_CHALLENGE_PER_ACTOR = RatePolicy("auth.mfa.challenge.actor", limit=10, windo
 MFA_ENROLL_PER_ACTOR = RatePolicy("auth.mfa.enroll.actor", limit=5, window_seconds=3600)
 AUDIT_SEARCH_PER_ACTOR = RatePolicy("admin.audit.search.actor", limit=60, window_seconds=60)
 ACCOUNT_CREATE_PER_IP = RatePolicy("auth.account.create.ip", limit=5, window_seconds=3600)
+PASSWORD_RECOVERY_PER_IP = RatePolicy("auth.password.recovery.ip", limit=5, window_seconds=3600)
+PASSWORD_RECOVERY_PER_ACCOUNT = RatePolicy(
+    "auth.password.recovery.account", limit=3, window_seconds=3600
+)
+PASSWORD_RESET_PER_IP = RatePolicy("auth.password.reset.ip", limit=10, window_seconds=3600)
+PASSWORD_CHANGE_PER_ACTOR = RatePolicy("auth.password.change.actor", limit=5, window_seconds=900)
 PUBLIC_SEARCH_PER_IP = RatePolicy("public.search.ip", limit=120, window_seconds=60)
 INTEREST_SUBMIT_PER_IP = RatePolicy("public.interest.submit.ip", limit=5, window_seconds=3600)
 INTEREST_SUBMIT_PER_PHONE = RatePolicy(

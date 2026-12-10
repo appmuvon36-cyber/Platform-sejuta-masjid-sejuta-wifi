@@ -45,6 +45,37 @@ class AccountCreateRequest(BaseModel):
     password_confirmation: Annotated[str, Field(min_length=10, max_length=128)]
 
 
+Password = Annotated[str, Field(min_length=10, max_length=128)]
+
+
+class PasswordRecoveryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    email: Annotated[EmailStr, Field(max_length=254)]
+
+
+class PasswordResetRequest(BaseModel):
+    # Passwords and the token are passed through untouched (no stripping).
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    recovery_token: Annotated[str, Field(min_length=20, max_length=4096)]
+    password: Password
+    password_confirmation: Password
+
+
+class PasswordChangeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    current_password: Annotated[str, Field(min_length=8, max_length=128)]
+    password: Password
+    password_confirmation: Password
+
+
+class PasswordStatus(BaseModel):
+    status: Literal["recovery_requested", "password_updated"]
+    message: str
+
+
 class ProfileUpdate(_Strict):
     display_name: DisplayName
 

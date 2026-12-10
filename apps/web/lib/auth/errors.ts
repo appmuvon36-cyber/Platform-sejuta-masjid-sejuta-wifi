@@ -28,3 +28,19 @@ export function authErrorMessage(error: unknown): string {
       return 'Terjadi kesalahan. Silakan coba lagi.';
   }
 }
+
+/** Messages for the password recovery, reset and change forms. */
+export function passwordErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.code === 'VALIDATION_ERROR') {
+    const reasons = new Set(error.details.map((d) => d.reason));
+    const fields = new Set(error.details.map((d) => d.field));
+    if (reasons.has('WEAK_PASSWORD')) return 'Kata sandi terlalu lemah. Gunakan minimal 10 karakter yang sulit ditebak.';
+    if (reasons.has('SAME_PASSWORD')) return 'Kata sandi baru harus berbeda dari kata sandi lama.';
+    if (reasons.has('PASSWORD_MISMATCH')) return 'Konfirmasi kata sandi tidak sama.';
+    if (fields.has('current_password')) return 'Kata sandi saat ini salah.';
+  }
+  if (error instanceof ApiError && error.code === 'UNAUTHENTICATED') {
+    return 'Tautan atur ulang tidak berlaku atau sudah kedaluwarsa. Minta tautan baru.';
+  }
+  return authErrorMessage(error);
+}

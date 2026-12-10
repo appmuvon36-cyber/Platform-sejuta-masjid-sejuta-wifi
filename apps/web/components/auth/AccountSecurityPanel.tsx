@@ -1,20 +1,23 @@
 'use client';
 
 import { ApiErrorPanel, LoadingPanel } from '@/components/portal/ApiStates';
+import { Field, FormError, inputClass, secondaryButton } from '@/components/portal/Controls';
 import { formatDateTime } from '@/lib/api/labels';
 import { apiErrorMessage } from '@/lib/api/messages';
 import { useResource } from '@/lib/api/useResource';
 import { useAuth } from '@/lib/auth/AuthContext';
+import { passwordErrorMessage } from '@/lib/auth/errors';
 import { useApp } from '@/lib/store/AppContext';
-import { listMySessions, revokeMySession, type SessionView } from '@sejuta/api-client';
+import { ApiError, changeMyPassword, listMySessions, revokeMySession, type SessionView } from '@sejuta/api-client';
 import { ConfirmDialog } from '@sejuta/ui/ConfirmDialog';
-import { Laptop, ShieldCheck, ShieldAlert } from 'lucide-react';
-import { useState } from 'react';
+import { KeyRound, Laptop, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
 
 /**
  * Account security for every portal: the session's MFA state from GET /auth/me
  * and the user's active sessions (GET /auth/sessions), each of which except the
- * current one can be ended (DELETE /auth/sessions/{id}, audited by the API).
+ * current one can be ended (DELETE /auth/sessions/{id}, audited by the API),
+ * plus a password change (PUT /auth/me/password) that ends the other sessions.
  */
 export function AccountSecurityPanel() {
   const { me } = useAuth();
@@ -97,6 +100,8 @@ export function AccountSecurityPanel() {
         ))}
       </div>
 
+      <ChangePasswordForm onChanged={sessions.reload} />
+
       <ConfirmDialog
         open={revoking !== null}
         title="Akhiri sesi ini?"
@@ -108,5 +113,93 @@ export function AccountSecurityPanel() {
         onCancel={() => setRevoking(null)}
       />
     </section>
+  );
+}
+
+function ChangePasswordForm({ onChanged }: { onChanged: () => void }) {
+  const { showToast } = useApp();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (next !== confirmation) {
+      setError('Konfirmasi kata sandi tidak sama.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await changeMyPassword({ currentPassword: current, password: next, passwordConfirmation: confirmation });
+      setCurrent('');
+      setNext('');
+      setConfirmation('');
+      showToast('Kata sandi diperbarui. Sesi di perangkat lain telah diakhiri.');
+      onChanged();
+    } catch (err) {
+      setError(
+        err instanceof ApiError && err.code === 'VALIDATION_ERROR'
+          ? passwordErrorMessage(err)
+          : apiErrorMessage(err, 'Kata sandi gagal diperbarui.'),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={(e) => void submit(e)} className="space-y-3 pt-1 border-t border-[#E2E8F0] dark:border-[#1E3A5F]">
+      <div className="flex items-center gap-2 pt-3">
+        <KeyRound className="w-4 h-4 text-[#1769C2]" />
+        <h3 className="text-xs font-bold text-[#102F60] dark:text-white">Ganti Kata Sandi</h3>
+      </div>
+      <Field label="Kata sandi saat ini" htmlFor="current-password">
+        <input
+          id="current-password"
+          type="password"
+          autoComplete="current-password"
+          required
+          maxLength={128}
+          value={current}
+          onChange={(e) => setCurrent(e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <Field label="Kata sandi baru" htmlFor="new-password" hint="Minimal 10 karakter.">
+          <input
+            id="new-password"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={10}
+            maxLength={128}
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Ulangi kata sandi baru" htmlFor="confirm-password">
+          <input
+            id="confirm-password"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={10}
+            maxLength={128}
+            value={confirmation}
+            onChange={(e) => setConfirmation(e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+      </div>
+      <FormError message={error} />
+      <button type="submit" disabled={busy} className={secondaryButton}>
+        {busy ? 'Menyimpan...' : 'Simpan Kata Sandi Baru'}
+      </button>
+    </form>
   );
 }

@@ -38,13 +38,22 @@ class FakeSupabaseAuth:
     logouts: list[uuid.UUID] = field(default_factory=list)
     signups: list[str] = field(default_factory=list)
     signup_metadata: dict[str, dict[str, object]] = field(default_factory=dict)
+    recoveries: list[tuple[str, str]] = field(default_factory=list)
+    logout_scopes: list[str] = field(default_factory=list)
 
     def add_user(self, email: str, password: str, user_id: uuid.UUID) -> None:
         self.users[email] = (password, user_id)
 
-    def _issue(self, session: _Session) -> dict[str, object]:
+    def recovery_token(self, email: str) -> str:
+        """The access token a recovery email link hands to the browser."""
+        _, user_id = self.users[email]
+        session = _Session(user_id, email, uuid.uuid4())
+        self.sessions[session.session_id] = session
+        return str(self._issue(session, method="recovery")["access_token"])
+
+    def _issue(self, session: _Session, method: str = "password") -> dict[str, object]:
         now = int(time.time())
-        amr = [{"method": "password", "timestamp": now}]
+        amr = [{"method": method, "timestamp": now}]
         if session.mfa_at is not None:
             amr.append({"method": "totp", "timestamp": session.mfa_at})
         access = keys.make_token(
@@ -81,6 +90,11 @@ class FakeSupabaseAuth:
             session = _Session(known[1], body["email"], uuid.uuid4())
             self.sessions[session.session_id] = session
             return httpx.Response(200, json=self._issue(session))
+        if path == "/recover":
+            self.recoveries.append(
+                (body.get("email", ""), request.url.params.get("redirect_to", ""))
+            )
+            return httpx.Response(200, json={})
         if path == "/signup":
             if len(body.get("password", "")) < 12:
                 return httpx.Response(422, json={"error_code": "weak_password"})
@@ -99,7 +113,14 @@ class FakeSupabaseAuth:
             return httpx.Response(401, json={"error_code": "bad_jwt"})
         if path == "/logout":
             self.logouts.append(session.session_id)
+            self.logout_scopes.append(request.url.params.get("scope", "local"))
             return httpx.Response(204)
+        if path == "/user" and request.method == "PUT":
+            current = self.users[session.email]
+            if body.get("password") == current[0]:
+                return httpx.Response(422, json={"error_code": "same_password"})
+            self.users[session.email] = (str(body["password"]), current[1])
+            return httpx.Response(200, json={"id": str(session.user_id)})
         if path == "/user":
             mine = [
                 {"id": str(fid), **{k: v for k, v in f.items() if k != "user_id"}}
