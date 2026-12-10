@@ -2,6 +2,7 @@
 
 import { MosqueShell } from '@/components/mosque/MosqueShell';
 import { WithMosque } from '@/components/mosque/MosqueWorkspace';
+import { MosqueWorkflowGuide } from '@/components/mosque/MosqueWorkflowGuide';
 import { ApiErrorPanel } from '@/components/portal/ApiStates';
 import { areaLabel, campaignBadgeStatus, mosqueBadgeStatus } from '@/lib/api/labels';
 import { useResource } from '@/lib/api/useResource';
@@ -33,6 +34,8 @@ function DashboardBody({ mosque }: { mosque: MosqueProfile }) {
           Pengelolaan Masjid{mosque.address ? ` • ${areaLabel(mosque.address.area, 'city')}` : ''}
         </p>
       </section>
+
+      {campaigns.data && <MosqueWorkflowGuide mosque={mosque} campaign={campaign} />}
 
       <section className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 sm:p-5 space-y-3 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
