@@ -2,36 +2,53 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AppProviders } from '@/components/AppProviders';
 import { siteOrigin } from '@/lib/security/siteOrigin';
+import {
+  DEFAULT_OG_IMAGE,
+  ORGANIZATION_LOGO,
+  SITE_DESCRIPTION,
+  SITE_KEYWORDS,
+  SITE_NAME,
+  absoluteUrl,
+  jsonLd,
+} from '@/lib/seo/site';
 
 
 // The per-request CSP nonce (middleware.ts) requires dynamic rendering.
 export const dynamic = 'force-dynamic';
 
 const metadata: Metadata = {
-  title: 'Sejuta Masjid, Sejuta WiFi',
-  description:
-    'Platform ekosistem internet komunitas berbasis gotong royong — Dari Umat, Untuk Umat.',
-  applicationName: 'Sejuta Masjid, Sejuta WiFi',
+  title: { default: `${SITE_NAME} — Gotong Royong WiFi Masjid`, template: `%s | ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  keywords: SITE_KEYWORDS,
+  applicationName: SITE_NAME,
+  authors: [{ name: 'Team Official Sejuta Masjid Sejuta Wifi' }],
+  creator: 'Team Official Sejuta Masjid Sejuta Wifi',
+  publisher: SITE_NAME,
+  category: 'community',
+  formatDetection: { telephone: false },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
     title: 'SejutaWiFi',
   },
   icons: {
-    icon: '/pwa-192x192.png',
+    icon: [{ url: '/favicon.ico', sizes: '48x48' }, { url: '/pwa-192x192.png', type: 'image/png', sizes: '192x192' }],
     apple: '/apple-touch-icon.png',
   },
   openGraph: {
-    title: 'Sejuta Masjid, Sejuta WiFi',
-    description:
-      'Platform ekosistem internet komunitas berbasis gotong royong — Dari Umat, Untuk Umat.',
     type: 'website',
+    locale: 'id_ID',
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    images: [{ ...DEFAULT_OG_IMAGE, alt: SITE_NAME }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Sejuta Masjid, Sejuta WiFi',
-    description:
-      'Platform ekosistem internet komunitas berbasis gotong royong — Dari Umat, Untuk Umat.',
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE.url],
   },
 };
 
@@ -39,6 +56,37 @@ export function generateMetadata(): Metadata {
   const origin = siteOrigin();
   if (!origin) return metadata;
   return { ...metadata, metadataBase: origin, openGraph: { ...metadata.openGraph, url: '/' } };
+}
+
+/** Organization and WebSite structured data, on every page of the official origin. */
+function SiteStructuredData() {
+  const home = absoluteUrl('/');
+  if (!home) return null;
+  const data = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${home}#organization`,
+        name: SITE_NAME,
+        alternateName: 'Sejuta Masjid Sejuta WiFi',
+        url: home,
+        logo: absoluteUrl(ORGANIZATION_LOGO),
+        slogan: 'Dari Umat, Untuk Umat',
+        description: SITE_DESCRIPTION,
+        areaServed: { '@type': 'Country', name: 'Indonesia' },
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${home}#website`,
+        name: SITE_NAME,
+        url: home,
+        inLanguage: 'id-ID',
+        publisher: { '@id': `${home}#organization` },
+      },
+    ],
+  };
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />;
 }
 
 export const viewport: Viewport = {
@@ -58,6 +106,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <body className="min-h-screen antialiased selection:bg-[#1769C2]/20" suppressHydrationWarning>
+        <SiteStructuredData />
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

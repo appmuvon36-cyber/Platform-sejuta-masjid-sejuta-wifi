@@ -139,6 +139,10 @@ export default function HomePage() {
                   src="/images/hero_mosque_bogor.jpg"
                   alt="Masjid program Sejuta Masjid Sejuta WiFi"
                   referrerPolicy="no-referrer"
+                  width={1376}
+                  height={768}
+                  fetchPriority="high"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 to-transparent p-4">

@@ -8,7 +8,7 @@ import { formatDate } from '@/lib/api/labels';
 import { useResource } from '@/lib/api/useResource';
 import { filterProgramArticles, findProgramArticle } from '@/lib/content/programArticles';
 import { useApp } from '@/lib/store/AppContext';
-import { ApiError, getPost, listPosts, type PostKind } from '@sejuta/api-client';
+import { ApiError, getPost, listPosts, type PostDetail, type PostKind } from '@sejuta/api-client';
 import { ArrowLeft, ArrowRight, Calendar, Check, Clock, Share2, User } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -16,13 +16,15 @@ import { useState } from 'react';
 /**
  * One published post with share action, call to action and related posts. A
  * slug the database does not serve falls back to the program article library.
+ * `initial` is the post the server already resolved (rendered into the HTML
+ * for search engines); the browser then skips the duplicate read.
  */
-export function PostDetailView({ slug, kind }: { slug: string; kind: PostKind }) {
+export function PostDetailView({ slug, kind, initial }: { slug: string; kind: PostKind; initial?: PostDetail }) {
   const { showToast } = useApp();
   const [copied, setCopied] = useState(false);
-  const post = useResource((signal) => getPost(slug, signal), [slug]);
+  const post = useResource((signal) => getPost(slug, signal), [slug], !initial);
   const libraryItem = kind === 'article' && post.error ? findProgramArticle(slug) : undefined;
-  const item = post.data ?? libraryItem;
+  const item = initial ?? post.data ?? libraryItem;
   const category = item?.category;
   const related = useResource(
     (signal) => listPosts({ kind, category, limit: 4 }, signal),
@@ -43,7 +45,7 @@ export function PostDetailView({ slug, kind }: { slug: string; kind: PostKind })
     }
   };
 
-  if (post.error && !libraryItem) {
+  if (!initial && post.error && !libraryItem) {
     const missing = post.error instanceof ApiError && post.error.status === 404;
     return missing ? (
       <EmptyPanel title="Tulisan tidak ditemukan atau belum diterbitkan.">
@@ -109,7 +111,7 @@ export function PostDetailView({ slug, kind }: { slug: string; kind: PostKind })
 
       {item.cover_url && (
         <div className="rounded-3xl overflow-hidden border border-[#E2E8F0] dark:border-[#1E3A5F] shadow-sm">
-          <PostCover post={item} className="w-full h-56 sm:h-80 object-cover" />
+          <PostCover post={item} priority className="w-full h-56 sm:h-80 object-cover" />
         </div>
       )}
 

@@ -4,10 +4,20 @@ import type { PostSummary } from '@sejuta/api-client';
 import { BookOpen, Clock, Newspaper } from 'lucide-react';
 import Link from 'next/link';
 
-export function PostCover({ post, className }: { post: PostSummary; className: string }) {
+/**
+ * Cover image. `priority` marks the page's main image (largest contentful
+ * paint): loaded eagerly at high priority and described for image search;
+ * card covers stay lazy and decorative next to their visible title.
+ */
+export function PostCover({ post, className, priority = false }: { post: PostSummary; className: string; priority?: boolean }) {
   if (post.cover_url) {
-    // eslint-disable-next-line @next/next/no-img-element -- Storage images are served as-is
-    return <img src={post.cover_url} alt="" loading="lazy" className={className} />;
+    return priority ? (
+      // eslint-disable-next-line @next/next/no-img-element -- Storage images are served as-is
+      <img src={post.cover_url} alt={post.title} fetchPriority="high" decoding="async" className={className} />
+    ) : (
+      // eslint-disable-next-line @next/next/no-img-element -- Storage images are served as-is
+      <img src={post.cover_url} alt="" loading="lazy" decoding="async" className={className} />
+    );
   }
   const Icon = post.kind === 'news' ? Newspaper : BookOpen;
   return (

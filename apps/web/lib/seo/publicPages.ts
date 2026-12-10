@@ -1,0 +1,20 @@
+/** Public pages listed in the sitemap and llms.txt, with their search priority. */
+export const PUBLIC_PAGES: readonly { path: string; title: string; priority: number }[] = [
+  { path: '/', title: 'Beranda', priority: 1 },
+  { path: '/program', title: 'Tentang Program', priority: 0.9 },
+  { path: '/cara-kerja', title: 'Cara Kerja', priority: 0.9 },
+  { path: '/daftar-minat', title: 'Daftar Minat WiFi Rumah', priority: 0.9 },
+  { path: '/kampanye', title: 'Kampanye Masjid', priority: 0.9 },
+  { path: '/direktori', title: 'Direktori Masjid', priority: 0.8 },
+  { path: '/peta', title: 'Peta Masjid', priority: 0.7 },
+  { path: '/artikel', title: 'Artikel Program', priority: 0.8 },
+  { path: '/berita', title: 'Berita', priority: 0.7 },
+  { path: '/edukasi', title: 'Edukasi', priority: 0.6 },
+  { path: '/faq', title: 'Pertanyaan Umum (FAQ)', priority: 0.7 },
+  { path: '/tentang', title: 'Tentang Kami', priority: 0.6 },
+  { path: '/informasi', title: 'Informasi', priority: 0.5 },
+  { path: '/galeri', title: 'Galeri', priority: 0.5 },
+  { path: '/hubungi', title: 'Hubungi Kami', priority: 0.5 },
+  { path: '/install', title: 'Pasang Aplikasi', priority: 0.4 },
+  { path: '/mosque/register', title: 'Daftarkan Masjid', priority: 0.8 },
+];

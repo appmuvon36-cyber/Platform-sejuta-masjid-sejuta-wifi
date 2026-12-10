@@ -47,7 +47,14 @@ export default function createNextConfig(phase: string): NextConfig {
       unoptimized: false,
     },
     async headers() {
-      return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+      // Public images and icons keep their names when replaced, so browsers and the
+      // Cloudflare edge revalidate weekly instead of caching them forever.
+      const assetCache = [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }];
+      return [
+        { source: '/:path*', headers: SECURITY_HEADERS },
+        { source: '/images/:path*', headers: assetCache },
+        { source: '/:file(logo-icon.png|logo-full.webp|apple-touch-icon.png|pwa-192x192.png|pwa-512x512.png|pwa-maskable-512x512.png)', headers: assetCache },
+      ];
     },
     async rewrites() {
       return [{ source: '/api/v1/:path*', destination: `${apiOrigin()}/api/v1/:path*` }];
