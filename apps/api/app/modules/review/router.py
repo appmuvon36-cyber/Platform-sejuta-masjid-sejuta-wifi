@@ -35,6 +35,7 @@ from app.modules.review.schemas import (
     GeoProvinceMetrics,
     MosqueDecision,
     MosqueStatus,
+    PlatformOverview,
 )
 
 router = APIRouter(prefix="/admin", tags=["review"])
@@ -109,6 +110,25 @@ select p.code, p.name,
   join app.provinces p on p.code = pm.province_code
  group by p.code, p.name
  order by p.name
+"""
+
+# Programme totals for the Super Admin home and reports, over the base tables
+# (under RLS) rather than the public projections, so a mosque its managers hide
+# from the directory still counts. Status groups match _GEO_PROVINCES; valid
+# interests are the transactional progress counters of live campaigns.
+_OVERVIEW = """
+select
+  (select count(*) from mosque.mosques where verification_status = 'verified')::int
+    as verified_mosques,
+  (select count(*) from campaign.campaigns
+    where status in ('published', 'collecting', 'paused'))::int as open_campaigns,
+  (select count(*) from campaign.campaigns where target_reached_at is not null)::int
+    as campaigns_target_reached,
+  (select count(*) from campaign.campaigns
+    where status in ('active', 'renewal_review', 'renewed'))::int as active_services,
+  (select coalesce(sum(public_progress_count), 0) from campaign.campaigns
+    where status not in ('draft', 'under_review', 'changes_required', 'approved', 'rejected',
+                         'cancelled', 'expired'))::int as valid_interests
 """
 
 # Mosque verification: decision -> allowed current statuses (DB guard agrees).
@@ -310,6 +330,22 @@ async def geo_provinces(
         cursor = await conn.execute(_GEO_PROVINCES)
         rows = await cursor.fetchall()
     return envelope([GeoProvinceMetrics.model_validate(r) for r in rows])
+
+
+@router.get("/overview")
+async def overview(
+    request: Request, services: ServicesDep, actor: ActorDep
+) -> Envelope[PlatformOverview]:
+    """Programme totals for the Super Admin home and reports (aggregate counts only).
+    Needs both platform read grants so no count is silently cut by RLS."""
+    await ensure_permission(services, request, actor, "mosque.read_scoped")
+    await ensure_permission(services, request, actor, "campaign.read_scoped")
+    async with services.db.transaction(actor.token.claims) as conn:
+        cursor = await conn.execute(_OVERVIEW)
+        row = await cursor.fetchone()
+    if row is None:  # an aggregate query always returns one row
+        raise RuntimeError("overview returned no row")
+    return envelope(PlatformOverview.model_validate(row))
 
 
 # --- campaigns -------------------------------------------------------------------------

@@ -180,7 +180,6 @@ select tests.login(tests.id('campaign_op'));
 set role api_runtime;
 update mosque.mosques set verification_status = 'under_review' where id = tests.id('mosque_a');
 update mosque.mosques set verification_status = 'verified' where id = tests.id('mosque_a');
-update mosque.mosques set public_visibility = true where id = tests.id('mosque_a');
 reset role;
 select tests.ok((select status from app.organizations where id = tests.id('org_a')) = 'approved',
                 'verified mosque approves its organization');

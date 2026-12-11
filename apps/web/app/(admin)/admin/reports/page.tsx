@@ -6,14 +6,14 @@ import { downloadProvinceMetricsCsv, useGeoProvinces } from '@/components/geo/pr
 import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { secondaryButton, Stat } from '@/components/portal/Controls';
 import { useResource } from '@/lib/api/useResource';
-import { getPlatformStats } from '@sejuta/api-client';
+import { getPlatformOverview } from '@sejuta/api-client';
 import { FileSpreadsheet, Printer } from 'lucide-react';
 
 const nf = new Intl.NumberFormat('id-ID');
 
-/** National program figures (GET /public/platform) and per-province readiness (GET /admin/geo/provinces). */
+/** National program figures (GET /admin/overview) and per-province readiness (GET /admin/geo/provinces). */
 export default function AdminReportsPage() {
-  const stats = useResource((signal) => getPlatformStats(signal), []);
+  const stats = useResource((signal) => getPlatformOverview(signal), []);
   const provinces = useGeoProvinces();
   const rows = provinces.data ?? [];
 

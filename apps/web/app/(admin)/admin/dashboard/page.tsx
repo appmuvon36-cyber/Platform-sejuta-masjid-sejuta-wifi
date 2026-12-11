@@ -4,7 +4,7 @@ import { AdminShell } from '@/components/admin/AdminShell';
 import { ApiErrorPanel } from '@/components/portal/ApiStates';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useResource } from '@/lib/api/useResource';
-import { getPlatformStats, listOperationalQueues } from '@sejuta/api-client';
+import { getPlatformOverview, listOperationalQueues } from '@sejuta/api-client';
 import {
   Activity,
   BarChart3,
@@ -29,7 +29,7 @@ const numberFormat = new Intl.NumberFormat('id-ID');
 
 export default function AdminDashboardPage() {
   const { me } = useAuth();
-  const stats = useResource((signal) => getPlatformStats(signal), []);
+  const stats = useResource((signal) => getPlatformOverview(signal), []);
   const queues = useResource((signal) => listOperationalQueues(signal), []);
   const value = (n: number | undefined) => (n === undefined ? '-' : numberFormat.format(n));
 

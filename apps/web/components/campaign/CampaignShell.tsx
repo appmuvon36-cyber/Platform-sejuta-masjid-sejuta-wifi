@@ -59,12 +59,12 @@ function CampaignShellContent({
   ];
 
   const sideLinks = [
-    { href: '/campaign/dashboard', label: 'Dashboard', sub: 'Ringkasan kampanye wilayah', icon: Home },
+    { href: '/campaign/dashboard', label: 'Dashboard', sub: 'Ringkasan seluruh kampanye', icon: Home },
     { href: '/campaign/list', label: 'Tinjau Kampanye', sub: 'Setujui, terbitkan & jeda', icon: Megaphone },
     { href: '/campaign/create', label: 'Buat Kampanye', sub: 'Atas nama masjid terverifikasi', icon: PlusCircle },
     { href: '/campaign/interests', label: 'Minat Warga', sub: 'Jumlah agregat per kampanye', icon: Users },
     { href: '/campaign/isp-coordination', label: 'Koordinasi ISP', sub: 'Kandidat provider per kampanye', icon: Router },
-    { href: '/campaign/reports', label: 'Laporan', sub: 'Ringkasan per wilayah', icon: BarChart3 },
+    { href: '/campaign/reports', label: 'Laporan', sub: 'Ringkasan per provinsi', icon: BarChart3 },
     { href: '/campaign/notifications', label: 'Notifikasi', sub: 'Pembaruan sistem & minat', icon: Bell },
     { href: '/campaign/settings', label: 'Pengaturan', sub: 'Akun, tampilan & keamanan', icon: Settings },
   ];

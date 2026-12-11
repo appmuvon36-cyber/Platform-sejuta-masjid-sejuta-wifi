@@ -27,7 +27,7 @@ export default function CampaignCreatePage() {
     <CampaignShell title="Buat Kampanye" showBack backHref="/campaign/dashboard">
       <div className="space-y-4 max-w-3xl">
         <p className="text-xs text-[#5B6474] dark:text-slate-300">
-          Pilih masjid terverifikasi di wilayah Anda untuk menyiapkan atau mengelola kampanye Free WiFi atas nama pengurus.
+          Pilih masjid terverifikasi untuk menyiapkan atau mengelola kampanye Free WiFi atas nama pengurus.
         </p>
         <div className="relative">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#5B6474]" />

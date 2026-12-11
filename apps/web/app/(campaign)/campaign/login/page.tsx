@@ -9,7 +9,7 @@ export default function CampaignLoginPage() {
       <PortalLoginForm
         portal="campaign"
         title="Masuk ke Campaign Management"
-        subtitle="Kelola kampanye program WiFi untuk masjid di wilayah Anda."
+        subtitle="Kelola kampanye program WiFi untuk masjid terverifikasi di seluruh Indonesia."
       />
     </Suspense>
   );

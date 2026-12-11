@@ -44,7 +44,7 @@ export default function CampaignDashboardPage() {
             <section className="rounded-2xl bg-[#ECFDF5] dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-4 flex items-center gap-3">
               <Users className="w-6 h-6 text-[#15803D] shrink-0" />
               <p className="text-xs text-[#102F60] dark:text-slate-200">
-                <strong className="text-lg tabular-nums">{validTotal}</strong> minat warga tervalidasi di {all.length} kampanye wilayah Anda.
+                <strong className="text-lg tabular-nums">{validTotal}</strong> minat warga tervalidasi di {all.length} kampanye.
                 Data pribadi warga hanya dikelola tim platform resmi.
               </p>
             </section>

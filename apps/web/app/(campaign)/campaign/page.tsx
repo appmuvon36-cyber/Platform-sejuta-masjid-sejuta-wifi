@@ -8,7 +8,7 @@ export default function CampaignSplashPage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#102F60] via-[#13426B] to-[#15803D] text-white flex flex-col items-center justify-between p-6 relative overflow-hidden">
       <div className="w-full max-w-md flex items-center justify-between text-xs text-white/80">
-        <span className="font-semibold">Portal Pengelola Wilayah</span>
+        <span className="font-semibold">Portal Pengelola Kampanye</span>
         <Link href="/" className="inline-flex items-center gap-1 hover:text-white font-semibold">
           <Globe className="w-3.5 h-3.5" />
           Portal Publik
@@ -37,7 +37,7 @@ export default function CampaignSplashPage() {
           </h1>
           <p className="text-base font-bold text-emerald-200">Campaign Management</p>
           <p className="text-xs text-white/80 max-w-xs mx-auto leading-relaxed">
-            Kelola kampanye target 20 minat rumah tangga, verifikasi pendaftar, koordinasi ISP, dan pelaporan wilayah.
+            Kelola kampanye target 20 minat rumah tangga, verifikasi pendaftar, koordinasi ISP, dan pelaporan per provinsi.
           </p>
         </div>
 

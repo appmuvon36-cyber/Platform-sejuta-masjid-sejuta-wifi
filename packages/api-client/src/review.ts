@@ -7,6 +7,7 @@ import type {
   DocumentReview,
   GeoProvinceMetrics,
   MosqueDecision,
+  PlatformOverview,
 } from './generated';
 
 const id = encodeURIComponent;
@@ -31,6 +32,11 @@ export function decideMosque(mosqueId: string, body: MosqueDecision): Promise<Ad
 
 export function reviewMosqueDocument(mosqueId: string, documentId: string, body: DocumentReview): Promise<void> {
   return apiRequest(`/admin/mosques/${id(mosqueId)}/documents/${id(documentId)}/review`, { method: 'POST', body });
+}
+
+/** Programme totals over every mosque and campaign, for the Super Admin home and reports. */
+export function getPlatformOverview(signal?: AbortSignal): Promise<PlatformOverview> {
+  return apiRequest('/admin/overview', { signal });
 }
 
 /** Aggregate readiness per province of the mosque address (no household data). */

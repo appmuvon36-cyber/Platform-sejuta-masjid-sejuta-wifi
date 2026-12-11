@@ -85,6 +85,16 @@ class DocumentReview(_Input):
         return self
 
 
+class PlatformOverview(BaseModel):
+    """Programme totals over every mosque and campaign (aggregate, non-PII)."""
+
+    verified_mosques: int
+    open_campaigns: int
+    campaigns_target_reached: int
+    active_services: int
+    valid_interests: int
+
+
 class GeoProvinceMetrics(BaseModel):
     """Aggregate, non-PII readiness figures for one province (mosque address)."""
 

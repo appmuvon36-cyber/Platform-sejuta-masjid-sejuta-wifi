@@ -18,7 +18,7 @@ export default function CampaignReportsPage() {
     const row = byProvince.get(key) ?? { campaigns: 0, valid: 0, active: 0 };
     row.campaigns += 1;
     row.valid += c.valid_interest_count;
-    if (c.status === 'active' || c.status === 'renewed') row.active += 1;
+    if (c.status === 'active' || c.status === 'renewal_review' || c.status === 'renewed') row.active += 1;
     byProvince.set(key, row);
   }
 

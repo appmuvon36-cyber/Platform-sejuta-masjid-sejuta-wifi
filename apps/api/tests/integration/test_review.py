@@ -188,5 +188,30 @@ async def test_mosque_verification_and_campaign_review(
         "valid_interests",
     }
     assert (await api.get("/api/v1/admin/regions")).status_code == 404
+
+    # Super Admin home totals come from the base tables, not the public projections.
+    overview = await api.get("/api/v1/admin/overview")
+    assert overview.status_code == 200, overview.text
+    totals = overview.json()["data"]
+    assert set(totals) == {
+        "verified_mosques",
+        "open_campaigns",
+        "campaigns_target_reached",
+        "active_services",
+        "valid_interests",
+    }
+    assert totals["verified_mosques"] >= 1
+    assert totals["open_campaigns"] >= 1
+
+    # Verification lists the mosque publicly without a separate switch, so the
+    # public catalogue and figures include it and its paused campaign.
+    public_mosque = await api.get(f"/api/v1/public/mosques/{mosque_id}")
+    assert public_mosque.status_code == 200, public_mosque.text
+    public_campaign = await api.get(f"/api/v1/public/campaigns/{campaign_id}")
+    assert public_campaign.status_code == 200, public_campaign.text
+    public_stats = (await api.get("/api/v1/public/platform")).json()["data"]
+    assert public_stats["verified_mosques"] >= 1
+
     await actors.use("outsider")
     assert (await api.get("/api/v1/admin/geo/provinces")).status_code == 403
+    assert (await api.get("/api/v1/admin/overview")).status_code == 403

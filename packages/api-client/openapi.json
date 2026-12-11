@@ -5079,6 +5079,22 @@
         "title": "Envelope[PlacementView]",
         "type": "object"
       },
+      "Envelope_PlatformOverview_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PlatformOverview"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[PlatformOverview]",
+        "type": "object"
+      },
       "Envelope_PlatformStats_": {
         "properties": {
           "data": {
@@ -10834,6 +10850,40 @@
           "created_at"
         ],
         "title": "PlacementView",
+        "type": "object"
+      },
+      "PlatformOverview": {
+        "description": "Programme totals over every mosque and campaign (aggregate, non-PII).",
+        "properties": {
+          "active_services": {
+            "title": "Active Services",
+            "type": "integer"
+          },
+          "campaigns_target_reached": {
+            "title": "Campaigns Target Reached",
+            "type": "integer"
+          },
+          "open_campaigns": {
+            "title": "Open Campaigns",
+            "type": "integer"
+          },
+          "valid_interests": {
+            "title": "Valid Interests",
+            "type": "integer"
+          },
+          "verified_mosques": {
+            "title": "Verified Mosques",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "verified_mosques",
+          "open_campaigns",
+          "campaigns_target_reached",
+          "active_services",
+          "valid_interests"
+        ],
+        "title": "PlatformOverview",
         "type": "object"
       },
       "PlatformStats": {
@@ -31200,6 +31250,168 @@
         "summary": "Operational Queues",
         "tags": [
           "operations"
+        ]
+      }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "description": "Programme totals for the Super Admin home and reports (aggregate counts only).\nNeeds both platform read grants so no count is silently cut by RLS.",
+        "operationId": "overview_api_v1_admin_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_PlatformOverview_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Locked"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Precondition Required"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "review"
         ]
       }
     },

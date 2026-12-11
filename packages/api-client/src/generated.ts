@@ -1340,6 +1340,14 @@ export interface PlacementView {
   created_at: string;
 }
 
+export interface PlatformOverview {
+  verified_mosques: number;
+  open_campaigns: number;
+  campaigns_target_reached: number;
+  active_services: number;
+  valid_interests: number;
+}
+
 export interface PlatformStats {
   verified_mosques: number;
   open_campaigns: number;
