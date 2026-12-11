@@ -142,10 +142,6 @@ export default function CampaignSettingsPage() {
                 <dt className="text-xs text-[#5B6474] dark:text-slate-400">Peran</dt>
                 <dd className="font-bold text-[#102F60] dark:text-white">{campaignSession.roleLabel}</dd>
               </div>
-              <div className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A]">
-                <dt className="text-xs text-[#5B6474] dark:text-slate-400">Cakupan</dt>
-                <dd className="font-bold text-[#102F60] dark:text-white">{campaignSession.regionScope}</dd>
-              </div>
             </dl>
           </div>
         </div>

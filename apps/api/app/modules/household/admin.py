@@ -386,16 +386,13 @@ async def _change_status(
     body: InterestStatusChange,
 ) -> bool:
     cursor = await conn.execute(
-        "select f.status, campaign.region_of(f.campaign_id) as region_id"
-        " from household.interest_forms f where f.id = %s",
+        "select f.status from household.interest_forms f where f.id = %s",
         (interest_id,),
     )
     current = found(await cursor.fetchone())
     permission = "privacy.request.resolve" if body.to_status == "withdrawn" else None
     if permission is None or not actor.has_permission(permission):
-        await ensure_permission(
-            services, request, actor, "household_interest.verify", region_id=current["region_id"]
-        )
+        await ensure_permission(services, request, actor, "household_interest.verify")
     await conn.execute("select set_config('app.reason_code', %s, true)", (body.reason_code or "",))
     cursor = await conn.execute(
         _UPDATE_STATUS,

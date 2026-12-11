@@ -20,7 +20,7 @@ from app.core.database import Row
 ACCEPTING_STATUSES = ("published", "collecting")
 
 _MOSQUE_SEARCH = """
-select v.id, v.slug, v.name, v.mosque_type, v.verified_at, v.region_code, v.region_name,
+select v.id, v.slug, v.name, v.mosque_type, v.verified_at,
        v.province_code, p.name as province_name, v.city_code, ct.name as city_name,
        v.district_code, d.name as district_name, v.village_code, vl.name as village_name,
        v.address_line, v.latitude, v.longitude, fc.campaign_id as fc_id,
@@ -42,14 +42,13 @@ select v.id, v.slug, v.name, v.mosque_type, v.verified_at, v.region_code, v.regi
  where (%(q)s::text is null or v.name ilike %(q)s escape '\\')
    and (%(province)s::text is null or v.province_code = %(province)s)
    and (%(city)s::text is null or v.city_code = %(city)s)
-   and (%(region)s::text is null or v.region_code = %(region)s)
    and (%(after_name)s::text is null or (v.name, v.id) > (%(after_name)s, %(after_id)s::uuid))
  order by v.name, v.id
  limit %(limit)s
 """
 
 _MOSQUE_DETAIL = """
-select v.id, v.slug, v.name, v.mosque_type, v.verified_at, v.region_code, v.region_name,
+select v.id, v.slug, v.name, v.mosque_type, v.verified_at,
        v.province_code, p.name as province_name, v.city_code, ct.name as city_name,
        v.district_code, d.name as district_name, v.village_code, vl.name as village_name,
        v.address_line, v.latitude, v.longitude, v.description from analytics.v_mosque_public v
@@ -75,7 +74,7 @@ select full_name, position_title
 _CAMPAIGN_SEARCH = """
 select v.campaign_id, v.campaign_slug, v.title, v.summary, v.status, v.target_interest_count,
        v.valid_interest_count, v.published_at, v.collection_deadline, v.target_reached_at,
-       v.mosque_id, v.mosque_slug, v.mosque_name, v.region_code, v.region_name, v.province_code,
+       v.mosque_id, v.mosque_slug, v.mosque_name, v.province_code,
        p.name as province_name, v.city_code, ct.name as city_name, null::text as district_code,
        null::text as district_name, null::text as village_code,
        null::text as village_name, cover.cover_path, gap.target_gap
@@ -98,7 +97,6 @@ select v.campaign_id, v.campaign_slug, v.title, v.summary, v.status, v.target_in
    and (%(mosque)s::uuid is null or v.mosque_id = %(mosque)s::uuid)
    and (%(province)s::text is null or v.province_code = %(province)s)
    and (%(city)s::text is null or v.city_code = %(city)s)
-   and (%(region)s::text is null or v.region_code = %(region)s)
    and (not %(accepting)s or (v.status in ('published', 'collecting')
         and (v.collection_deadline is null or v.collection_deadline > now())))
    and (%(after_at)s::timestamptz is null
@@ -114,7 +112,7 @@ select v.campaign_id, v.campaign_slug, v.title, v.summary, v.status, v.target_in
 _CAMPAIGN_DETAIL = """
 select v.campaign_id, v.campaign_slug, v.title, v.summary, v.status, v.target_interest_count,
        v.valid_interest_count, v.published_at, v.collection_deadline, v.target_reached_at,
-       v.mosque_id, v.mosque_slug, v.mosque_name, v.region_code, v.region_name, v.province_code,
+       v.mosque_id, v.mosque_slug, v.mosque_name, v.province_code,
        p.name as province_name, v.city_code, ct.name as city_name, null::text as district_code,
        null::text as district_name, null::text as village_code,
        null::text as village_name, cover.cover_path, v.description
@@ -174,7 +172,6 @@ class MosqueQuery:
     q: str | None
     province_code: str | None
     city_code: str | None
-    region_code: str | None
     after: tuple[str, uuid.UUID] | None
     limit: int
 
@@ -186,7 +183,6 @@ async def search_mosques(conn: AsyncConnection[Row], query: MosqueQuery) -> list
             "q": like_pattern(query.q),
             "province": query.province_code,
             "city": query.city_code,
-            "region": query.region_code,
             "after_name": query.after[0] if query.after else None,
             "after_id": query.after[1] if query.after else None,
             "limit": query.limit + 1,
@@ -212,7 +208,6 @@ class CampaignQuery:
     mosque_id: uuid.UUID | None
     province_code: str | None
     city_code: str | None
-    region_code: str | None
     accepting_only: bool
     closest_to_target: bool
     after_gap: int | None
@@ -226,7 +221,6 @@ async def search_campaigns(conn: AsyncConnection[Row], query: CampaignQuery) -> 
         "mosque": query.mosque_id,
         "province": query.province_code,
         "city": query.city_code,
-        "region": query.region_code,
         "accepting": query.accepting_only,
         "closest": query.closest_to_target,
         "after_gap": query.after_gap,

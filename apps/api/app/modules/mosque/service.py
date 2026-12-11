@@ -42,7 +42,6 @@ from app.modules.mosque.schemas import (
     MosqueProfile,
     MosqueRegistrationRequest,
     MosqueUpdateRequest,
-    RegionView,
 )
 
 _NON_SLUG = re.compile(r"[^a-z0-9]+")
@@ -79,11 +78,6 @@ def _audit(
 
 
 def _profile(row: Row, actor: Actor) -> MosqueProfile:
-    region = (
-        RegionView(id=row["region_id"], code=row["region_code"], name=row["region_name"])
-        if row["region_id"] and row["region_code"]
-        else None
-    )
     address = None
     if row["address_id"]:
         location = (
@@ -111,7 +105,6 @@ def _profile(row: Row, actor: Actor) -> MosqueProfile:
         public_visibility=row["public_visibility"],
         submitted_at=row["submitted_at"],
         verified_at=row["verified_at"],
-        region=region,
         address=address,
         version=row["version"],
         can_manage=actor.has_permission(
@@ -130,8 +123,8 @@ async def _load_mosque(conn: AsyncConnection[Row], mosque_id: uuid.UUID) -> Row:
 async def _gate(
     services: Services, request: Request, actor: Actor, permission: str, row: Row
 ) -> None:
-    """Organization grant, or a platform grant covering the mosque's region."""
-    if actor.has_permission(permission, region_id=row["region_id"]):
+    """Platform grant, or a grant of the mosque's own organization."""
+    if actor.has_permission(permission):
         return
     await ensure_permission(
         services, request, actor, permission, organization_id=row["organization_id"]
@@ -387,7 +380,7 @@ async def create_campaign(
     with domain_errors():
         async with services.db.transaction(actor.token.claims) as conn:
             mosque = await _load_mosque(conn, mosque_id)
-            if not actor.has_permission("campaign.create", region_id=mosque["region_id"]):
+            if not actor.has_permission("campaign.create"):
                 await ensure_permission(
                     services,
                     request,
@@ -431,7 +424,7 @@ async def get_campaign(
 async def _require_editable(
     services: Services, request: Request, actor: Actor, campaign: Row, mosque: Row
 ) -> None:
-    if not actor.has_permission("campaign.create", region_id=mosque["region_id"]):
+    if not actor.has_permission("campaign.create"):
         await ensure_permission(
             services,
             request,
@@ -487,7 +480,7 @@ async def transition(
     with domain_errors():
         async with services.db.transaction(actor.token.claims) as conn:
             _, mosque = await _load_campaign_scope(conn, campaign_id)
-            if not actor.has_permission("campaign.create", region_id=mosque["region_id"]):
+            if not actor.has_permission("campaign.create"):
                 await ensure_permission(
                     services,
                     request,

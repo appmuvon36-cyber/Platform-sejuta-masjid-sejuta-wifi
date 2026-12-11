@@ -1,4 +1,4 @@
-"""Public administrative geography and operational regions (API_CONTRACTS §3).
+"""Public administrative geography (API_CONTRACTS §3).
 
 The reference tables hold the official Kemendagri codes loaded by migration
 data imports; the API only reads them. Lists are naturally bounded (one
@@ -7,7 +7,6 @@ parent's children), so they are returned whole.
 
 from __future__ import annotations
 
-import uuid
 from typing import Annotated, LiteralString
 
 from fastapi import APIRouter, Query, Request
@@ -22,12 +21,6 @@ router = APIRouter(prefix="/public", tags=["public"])
 
 
 class AreaItem(BaseModel):
-    code: str
-    name: str
-
-
-class RegionItem(BaseModel):
-    id: uuid.UUID
     code: str
     name: str
 
@@ -76,15 +69,3 @@ async def villages(
 ) -> Envelope[list[AreaItem]]:
     sql = "select code, name from app.villages where district_code = %s order by code"
     return envelope(await _list(services, request, sql, (district_code,)))
-
-
-@router.get("/regions")
-async def regions(request: Request, services: ServicesDep) -> Envelope[list[RegionItem]]:
-    """Published operational regions only (RLS hides drafts from anonymous callers)."""
-    await services.limiter.hit(PUBLIC_SEARCH_PER_IP, services.client_ip(request))
-    async with services.db.transaction() as conn:
-        cursor = await conn.execute(
-            "select id, code, name from app.regions where status = 'published' order by name"
-        )
-        rows = await cursor.fetchall()
-    return envelope([RegionItem(id=r["id"], code=r["code"], name=r["name"]) for r in rows])

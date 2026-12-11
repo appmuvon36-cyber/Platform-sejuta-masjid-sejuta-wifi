@@ -109,8 +109,8 @@ class World:
         with psycopg.connect(self.owner_dsn, autocommit=True) as conn:
             conn.execute(
                 "insert into app.role_assignments"
-                " (profile_id, role_id, scope_type, grant_channel, reason)"
-                " select %s, id, 'platform', 'bootstrap', 'integration test grant'"
+                " (profile_id, role_id, grant_channel, reason)"
+                " select %s, id, 'bootstrap', 'integration test grant'"
                 " from app.roles where key = %s",
                 (profile_id, role_key),
             )
@@ -149,11 +149,6 @@ class World:
         """A verified, public mosque with a published campaign covering Sukasari."""
         suffix = uuid.uuid4().hex[:6]
         with psycopg.connect(self.owner_dsn, autocommit=True) as conn:
-            region = conn.execute(
-                "insert into app.regions (code, name, status, published_at)"
-                " values (%s, 'Bandung Raya', 'published', now()) returning id",
-                (f"bandung-{suffix}",),
-            ).fetchone()
             org = conn.execute(
                 "insert into app.organizations (organization_type, legal_name, display_name,"
                 " created_by) values ('mosque', 'DKM Uji', 'DKM Uji', %s) returning id",
@@ -165,17 +160,15 @@ class World:
                 " location_precision) values ('organization', '32', '32.73', '32.73.01',"
                 " '32.73.01.1001', 'Jl. Sarijadi No. 1', -6.88, 107.58, 'exact') returning id"
             ).fetchone()
-            assert region
             assert org
             assert address
             mosque = conn.execute(
-                "insert into mosque.mosques (organization_id, region_id, slug, name,"
+                "insert into mosque.mosques (organization_id, slug, name,"
                 " address_id, verification_status, public_visibility, verified_at,"
-                " verified_by, created_by) values (%s, %s, %s, %s, %s, 'verified', true, now(),"
+                " verified_by, created_by) values (%s, %s, %s, %s, 'verified', true, now(),"
                 " %s, %s) returning id",
                 (
                     org[0],
-                    region[0],
                     f"masjid-uji-{suffix}",
                     f"Masjid Uji {suffix}",
                     address[0],
@@ -210,7 +203,6 @@ class World:
             "mosque_slug": f"masjid-uji-{suffix}",
             "campaign_id": campaign[0],
             "campaign_slug": f"kampanye-uji-{suffix}",
-            "region_id": region[0],
             "organization_id": org[0],
         }
 

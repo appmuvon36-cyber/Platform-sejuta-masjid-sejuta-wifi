@@ -420,22 +420,15 @@ async def test_mosque_registration_profile_board_and_campaign_request(
     assert early.status_code == 409
     assert early.json()["error"]["code"] == "MOSQUE_NOT_VERIFIED"
 
-    # Platform side (not in this module): verify the mosque and assign a region.
+    # Platform side (not in this module): verify the mosque. No region is needed.
     _, _, verifier = world.user()
-    region_code = f"bdg-{uuid.uuid4().hex[:6]}"
     with psycopg.connect(world.owner_dsn, autocommit=True) as conn:
-        conn.execute(
-            "insert into app.regions (code, name, status, published_at)"
-            " values (%s, 'Bandung', 'published', now())",
-            (region_code,),
-        )
         conn.execute(
             "select set_config('request.jwt.claims', %s, false)", (f'{{"sub": "{verifier}"}}',)
         )
         conn.execute(
-            "update mosque.mosques set region_id = (select id from app.regions where code = %s),"
-            " verification_status = 'under_review' where id = %s",
-            (region_code, mosque_id),
+            "update mosque.mosques set verification_status = 'under_review' where id = %s",
+            (mosque_id,),
         )
         conn.execute(
             "update mosque.mosques set verification_status = 'verified' where id = %s", (mosque_id,)

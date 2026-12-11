@@ -16,17 +16,15 @@ from app.core.database import Row
 from app.core.types import AddressInput
 
 _GET_MOSQUE = """
-select m.id, m.organization_id, o.status as organization_status, m.region_id,
+select m.id, m.organization_id, o.status as organization_status,
        m.slug, m.name, m.description, m.mosque_type, m.capacity_estimate,
        m.verification_status, m.verification_note, m.public_visibility,
        m.submitted_at, m.verified_at, m.version, m.address_id,
-       r.code as region_code, r.name as region_name,
        a.province_code, p.name as province_name, a.city_code, ct.name as city_name,
        a.district_code, d.name as district_name, a.village_code, vl.name as village_name,
        a.postal_code, a.address_line, a.latitude, a.longitude
   from mosque.mosques m
   join app.organizations o on o.id = m.organization_id
-  left join app.regions r on r.id = m.region_id
   left join app.addresses a on a.id = m.address_id
   left join app.provinces p on p.code = a.province_code
   left join app.cities ct on ct.code = a.city_code
@@ -35,17 +33,15 @@ select m.id, m.organization_id, o.status as organization_status, m.region_id,
  where m.id = %s
 """
 _MOSQUE_OF_ORG = """
-select m.id, m.organization_id, o.status as organization_status, m.region_id,
+select m.id, m.organization_id, o.status as organization_status,
        m.slug, m.name, m.description, m.mosque_type, m.capacity_estimate,
        m.verification_status, m.verification_note, m.public_visibility,
        m.submitted_at, m.verified_at, m.version, m.address_id,
-       r.code as region_code, r.name as region_name,
        a.province_code, p.name as province_name, a.city_code, ct.name as city_name,
        a.district_code, d.name as district_name, a.village_code, vl.name as village_name,
        a.postal_code, a.address_line, a.latitude, a.longitude
   from mosque.mosques m
   join app.organizations o on o.id = m.organization_id
-  left join app.regions r on r.id = m.region_id
   left join app.addresses a on a.id = m.address_id
   left join app.provinces p on p.code = a.province_code
   left join app.cities ct on ct.code = a.city_code

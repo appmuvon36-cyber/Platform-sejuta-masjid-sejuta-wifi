@@ -6,14 +6,12 @@ import type {
   MosqueDetail,
   MosqueSummary,
   PlatformStats,
-  RegionItem,
 } from './generated';
 
 export interface AreaFilter {
   q?: string;
   provinceCode?: string;
   cityCode?: string;
-  regionCode?: string;
   cursor?: string | null;
   limit?: number;
 }
@@ -28,7 +26,6 @@ export function listPublicMosques(filter: AreaFilter = {}, signal?: AbortSignal)
       q: filter.q,
       province_code: filter.provinceCode,
       city_code: filter.cityCode,
-      region_code: filter.regionCode,
       limit: filter.limit,
       cursor: filter.cursor,
     })}`,
@@ -57,7 +54,6 @@ export function listPublicCampaigns(
       mosque_id: filter.mosqueId,
       province_code: filter.provinceCode,
       city_code: filter.cityCode,
-      region_code: filter.regionCode,
       accepting_only: filter.acceptingOnly,
       sort: filter.sort,
       limit: filter.limit,
@@ -85,8 +81,4 @@ export function listDistricts(cityCode: string, signal?: AbortSignal): Promise<A
 
 export function listVillages(districtCode: string, signal?: AbortSignal): Promise<AreaItem[]> {
   return apiRequest<AreaItem[]>(`/public/geography/villages${query({ district_code: districtCode })}`, { signal });
-}
-
-export function listPublishedRegions(signal?: AbortSignal): Promise<RegionItem[]> {
-  return apiRequest<RegionItem[]>('/public/regions', { signal });
 }

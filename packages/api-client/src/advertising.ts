@@ -20,8 +20,8 @@ import type {
 
 const id = encodeURIComponent;
 
-export function listEligibleAds(placement: string, regionId?: string, signal?: AbortSignal): Promise<PublicAdView[]> {
-  return apiRequest(`/public/advertisements${query({ placement, region_id: regionId })}`, { signal });
+export function listEligibleAds(placement: string, signal?: AbortSignal): Promise<PublicAdView[]> {
+  return apiRequest(`/public/advertisements${query({ placement })}`, { signal });
 }
 
 export function recordAdEvent(body: AdEventInput): Promise<AdEventResult> {

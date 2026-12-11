@@ -171,10 +171,7 @@ async def build_me(services: Services, actor: Actor, access_token: str | None) -
             )
             for m in actor.memberships
         ],
-        role_assignments=[
-            RoleAssignmentView(role=a.role, scope_type=a.scope_type, scope_id=a.scope_id)
-            for a in actor.assignments
-        ],
+        role_assignments=[RoleAssignmentView(role=a.role) for a in actor.assignments],
         capabilities=actor.capabilities(),
         mfa=MfaStatus(
             required=actor.mfa_required,

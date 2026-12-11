@@ -37,8 +37,6 @@ export function apiErrorMessage(error: unknown, fallback = 'Terjadi kesalahan. S
       return 'Pendaftaran minat belum dibuka karena pemberitahuan privasi belum diterbitkan.';
     case 'MOSQUE_NOT_VERIFIED':
       return 'Masjid harus terverifikasi sebelum mengajukan kampanye.';
-    case 'MOSQUE_REGION_REQUIRED':
-      return 'Masjid belum ditetapkan ke wilayah program oleh admin.';
     case 'ADDRESS_REQUIRED':
       return 'Lengkapi alamat dan titik lokasi masjid sebelum mengajukan verifikasi.';
     case 'INVALID_STATE_TRANSITION':

@@ -2,15 +2,11 @@ import { apiRequest, query } from './http';
 import type {
   AdminCampaignView,
   AdminMosqueView,
-  AdminRegionView,
   CampaignDecision,
   CampaignDetailView,
   DocumentReview,
-  GeoRegionMetrics,
+  GeoProvinceMetrics,
   MosqueDecision,
-  RegionAreaCreate,
-  RegionCreate,
-  RegionUpdate,
 } from './generated';
 
 const id = encodeURIComponent;
@@ -33,37 +29,13 @@ export function decideMosque(mosqueId: string, body: MosqueDecision): Promise<Ad
   return apiRequest(`/admin/mosques/${id(mosqueId)}/verification`, { method: 'POST', body });
 }
 
-export function assignMosqueRegion(mosqueId: string, regionId: string): Promise<AdminMosqueView> {
-  return apiRequest(`/admin/mosques/${id(mosqueId)}/region`, { method: 'PUT', body: { region_id: regionId } });
-}
-
 export function reviewMosqueDocument(mosqueId: string, documentId: string, body: DocumentReview): Promise<void> {
   return apiRequest(`/admin/mosques/${id(mosqueId)}/documents/${id(documentId)}/review`, { method: 'POST', body });
 }
 
-export function listAdminRegions(signal?: AbortSignal): Promise<AdminRegionView[]> {
-  return apiRequest('/admin/regions', { signal });
-}
-
-/** Aggregate readiness per published region the actor may read (no household data). */
-export function listGeoRegionMetrics(signal?: AbortSignal): Promise<GeoRegionMetrics[]> {
-  return apiRequest('/admin/geo/regions', { signal });
-}
-
-export function createRegion(body: RegionCreate): Promise<AdminRegionView> {
-  return apiRequest('/admin/regions', { method: 'POST', body });
-}
-
-export function updateRegion(regionId: string, body: RegionUpdate): Promise<AdminRegionView> {
-  return apiRequest(`/admin/regions/${id(regionId)}`, { method: 'PATCH', body });
-}
-
-export function addRegionArea(regionId: string, body: RegionAreaCreate): Promise<AdminRegionView> {
-  return apiRequest(`/admin/regions/${id(regionId)}/areas`, { method: 'POST', body });
-}
-
-export function removeRegionArea(regionId: string, areaId: string): Promise<AdminRegionView> {
-  return apiRequest(`/admin/regions/${id(regionId)}/areas/${id(areaId)}`, { method: 'DELETE' });
+/** Aggregate readiness per province of the mosque address (no household data). */
+export function listGeoProvinceMetrics(signal?: AbortSignal): Promise<GeoProvinceMetrics[]> {
+  return apiRequest('/admin/geo/provinces', { signal });
 }
 
 export function listAdminCampaigns(

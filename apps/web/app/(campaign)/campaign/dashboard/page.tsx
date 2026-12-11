@@ -22,7 +22,7 @@ export default function CampaignDashboardPage() {
         <section className="space-y-1">
           <h1 className="text-xl sm:text-2xl font-extrabold text-[#102F60] dark:text-white">Halo, {campaignSession.adminName}</h1>
           <p className="text-xs sm:text-sm text-[#5B6474] dark:text-slate-300">
-            {campaignSession.roleLabel} • {campaignSession.regionScope}
+            {campaignSession.roleLabel}
           </p>
         </section>
 
@@ -93,7 +93,7 @@ export default function CampaignDashboardPage() {
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-[#102F60] dark:text-white truncate">{c.title}</p>
                   <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
-                    {c.mosque_name} • {c.region_name ?? 'Wilayah belum ditetapkan'} • {progressPct(c)}% target
+                    {c.mosque_name} • {c.province_name ?? 'Provinsi belum tercatat'} • {progressPct(c)}% target
                   </p>
                 </div>
                 <CampaignStatusBadge status={campaignBadgeStatus(c.status)} />

@@ -112,10 +112,9 @@ def _check_landing_host(services: Services, url: str) -> None:
 async def eligible_advertisements(
     services: ServicesDep,
     placement: Annotated[PlacementKey, Query()],
-    region_id: uuid.UUID | None = None,
 ) -> Envelope[list[PublicAdView]]:
     async with services.db.transaction() as conn:
-        rows = await repo.eligible_ads(conn, placement, region_id)
+        rows = await repo.eligible_ads(conn, placement)
     return envelope([PublicAdView.model_validate(r) for r in rows])
 
 
@@ -334,7 +333,7 @@ async def add_campaign_placement(
     async with services.db.transaction(actor.token.claims) as conn:
         await repo.get_campaign(conn, ad_id)
         with domain_errors():
-            await repo.insert_campaign_placement(conn, ad_id, body.placement_id, body.region_id)
+            await repo.insert_campaign_placement(conn, ad_id, body.placement_id)
         return envelope(await _detail(conn, ad_id))
 
 

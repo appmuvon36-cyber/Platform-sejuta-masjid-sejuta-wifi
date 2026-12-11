@@ -143,10 +143,9 @@ async def ensure_permission(
     permission: str,
     *,
     organization_id: uuid.UUID | None = None,
-    region_id: uuid.UUID | None = None,
 ) -> None:
     """Resource-scoped permission gate; denials are audited like ``require_permission``."""
-    if actor.has_permission(permission, organization_id=organization_id, region_id=region_id):
+    if actor.has_permission(permission, organization_id=organization_id):
         return
     mfa_blocked = actor.blocked_by_mfa(permission)
     await record_audit(

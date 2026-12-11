@@ -42,7 +42,6 @@ import {
   createImpactReport,
   decideAllocation,
   decideSponsorApplication,
-  listPublishedRegions,
   listSponsorshipOpportunities,
   newIdempotencyKey,
   proposeAllocation,
@@ -277,7 +276,6 @@ const emptyAgreement = (): AgreementCreate => ({
   currency: 'IDR',
   start_date: todayIso(),
   end_date: todayIso(),
-  region_id: null,
   restrictions: null,
   agreement_document_reference: null,
 });
@@ -356,7 +354,6 @@ function AgreementCard({ agreement: a, onOpen }: { agreement: AgreementView; onO
 
 function AgreementForm({ existing, onClose, onSaved }: { existing?: AgreementView; onClose: () => void; onSaved: () => void }) {
   const sponsors = useResource((signal) => adminListSponsors('verified', signal), [], !existing);
-  const regions = useResource((signal) => listPublishedRegions(signal), []);
   const [form, setForm] = useState<AgreementCreate>(() =>
     existing
       ? {
@@ -368,7 +365,6 @@ function AgreementForm({ existing, onClose, onSaved }: { existing?: AgreementVie
           currency: existing.currency,
           start_date: existing.start_date,
           end_date: existing.end_date,
-          region_id: existing.region_id,
           restrictions: existing.restrictions,
           agreement_document_reference: existing.agreement_document_reference,
         }
@@ -436,14 +432,6 @@ function AgreementForm({ existing, onClose, onSaved }: { existing?: AgreementVie
             <input id="ag-end" type="date" required min={form.start_date} value={form.end_date} onChange={(e) => set('end_date', e.target.value)} className={inputClass} />
           </Field>
         </div>
-        <Field label="Wilayah program (opsional)" htmlFor="ag-region">
-          <select id="ag-region" value={form.region_id ?? ''} onChange={(e) => set('region_id', e.target.value || null)} className={inputClass}>
-            <option value="">Nasional / tanpa batas wilayah</option>
-            {(regions.data ?? []).map((r) => (
-              <option key={r.id} value={r.id}>{r.name}</option>
-            ))}
-          </select>
-        </Field>
         <Field label="Batasan penggunaan dana (opsional)" htmlFor="ag-restrictions">
           <textarea id="ag-restrictions" rows={2} maxLength={2000} value={form.restrictions ?? ''} onChange={(e) => set('restrictions', e.target.value)} className={textareaClass} />
         </Field>

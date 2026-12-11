@@ -720,18 +720,6 @@
             "format": "uuid",
             "title": "Placement Id",
             "type": "string"
-          },
-          "region_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region Id"
           }
         },
         "required": [
@@ -759,38 +747,13 @@
           "placement_name": {
             "title": "Placement Name",
             "type": "string"
-          },
-          "region_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region Id"
-          },
-          "region_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region Name"
           }
         },
         "required": [
           "id",
           "placement_id",
           "placement_key",
-          "placement_name",
-          "region_id",
-          "region_name"
+          "placement_name"
         ],
         "title": "AdPlacementLinkView",
         "type": "object"
@@ -1312,6 +1275,17 @@
             "title": "Mosque Name",
             "type": "string"
           },
+          "province_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Province Name"
+          },
           "published_at": {
             "anyOf": [
               {
@@ -1323,17 +1297,6 @@
               }
             ],
             "title": "Published At"
-          },
-          "region_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region Name"
           },
           "status": {
             "enum": [
@@ -1392,7 +1355,7 @@
           "id",
           "mosque_id",
           "mosque_name",
-          "region_name",
+          "province_name",
           "title",
           "summary",
           "status",
@@ -1509,16 +1472,6 @@
             "title": "Public Visibility",
             "type": "boolean"
           },
-          "region": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AdminRegionRef"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "registration_number": {
             "anyOf": [
               {
@@ -1545,16 +1498,6 @@
               }
             ],
             "title": "Submitted At"
-          },
-          "suggested_region": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AdminRegionRef"
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "verification_note": {
             "anyOf": [
@@ -1618,8 +1561,6 @@
           "submitted_at",
           "verified_at",
           "created_at",
-          "region",
-          "suggested_region",
           "province_name",
           "city_name",
           "district_name",
@@ -1750,90 +1691,6 @@
           "updated_at"
         ],
         "title": "AdminPostView",
-        "type": "object"
-      },
-      "AdminRegionRef": {
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "name"
-        ],
-        "title": "AdminRegionRef",
-        "type": "object"
-      },
-      "AdminRegionView": {
-        "properties": {
-          "areas": {
-            "items": {
-              "$ref": "#/components/schemas/RegionAreaView"
-            },
-            "title": "Areas",
-            "type": "array"
-          },
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "mosque_count": {
-            "title": "Mosque Count",
-            "type": "integer"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "published_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Published At"
-          },
-          "status": {
-            "enum": [
-              "draft",
-              "published",
-              "archived"
-            ],
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "name",
-          "status",
-          "published_at",
-          "mosque_count",
-          "areas"
-        ],
-        "title": "AdminRegionView",
         "type": "object"
       },
       "AdvertiserInput": {
@@ -2049,18 +1906,6 @@
             "title": "Program Type",
             "type": "string"
           },
-          "region_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region Id"
-          },
           "restrictions": {
             "anyOf": [
               {
@@ -2176,18 +2021,6 @@
             ],
             "title": "Program Type",
             "type": "string"
-          },
-          "region_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region Id"
           },
           "restrictions": {
             "anyOf": [
@@ -2342,18 +2175,6 @@
             "title": "Program Type",
             "type": "string"
           },
-          "region_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region Id"
-          },
           "restrictions": {
             "anyOf": [
               {
@@ -2411,7 +2232,6 @@
           "end_date",
           "restrictions",
           "agreement_document_reference",
-          "region_id",
           "status",
           "activated_at",
           "closed_at",
@@ -4137,16 +3957,6 @@
             ],
             "title": "Published At"
           },
-          "region": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RegionRef"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -4190,7 +4000,6 @@
           "mosque_id",
           "mosque_slug",
           "mosque_name",
-          "region",
           "area",
           "cover_image_url"
         ],
@@ -4676,22 +4485,6 @@
           "meta"
         ],
         "title": "Envelope[AdminPostView]",
-        "type": "object"
-      },
-      "Envelope_AdminRegionView_": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/AdminRegionView"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
-          }
-        },
-        "required": [
-          "data",
-          "meta"
-        ],
-        "title": "Envelope[AdminRegionView]",
         "type": "object"
       },
       "Envelope_AdvertiserView_": {
@@ -5662,26 +5455,6 @@
         "title": "Envelope[list[AdminPostView]]",
         "type": "object"
       },
-      "Envelope_list_AdminRegionView__": {
-        "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/AdminRegionView"
-            },
-            "title": "Data",
-            "type": "array"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
-          }
-        },
-        "required": [
-          "data",
-          "meta"
-        ],
-        "title": "Envelope[list[AdminRegionView]]",
-        "type": "object"
-      },
       "Envelope_list_AdvertiserView__": {
         "properties": {
           "data": {
@@ -5882,11 +5655,11 @@
         "title": "Envelope[list[GalleryItemView]]",
         "type": "object"
       },
-      "Envelope_list_GeoRegionMetrics__": {
+      "Envelope_list_GeoProvinceMetrics__": {
         "properties": {
           "data": {
             "items": {
-              "$ref": "#/components/schemas/GeoRegionMetrics"
+              "$ref": "#/components/schemas/GeoProvinceMetrics"
             },
             "title": "Data",
             "type": "array"
@@ -5899,7 +5672,7 @@
           "data",
           "meta"
         ],
-        "title": "Envelope[list[GeoRegionMetrics]]",
+        "title": "Envelope[list[GeoProvinceMetrics]]",
         "type": "object"
       },
       "Envelope_list_HouseholdInterestRow__": {
@@ -6380,26 +6153,6 @@
           "meta"
         ],
         "title": "Envelope[list[QueueItem]]",
-        "type": "object"
-      },
-      "Envelope_list_RegionItem__": {
-        "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/RegionItem"
-            },
-            "title": "Data",
-            "type": "array"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/Meta"
-          }
-        },
-        "required": [
-          "data",
-          "meta"
-        ],
-        "title": "Envelope[list[RegionItem]]",
         "type": "object"
       },
       "Envelope_list_RoleRequestView__": {
@@ -7023,13 +6776,9 @@
         "title": "GeoPoint",
         "type": "object"
       },
-      "GeoRegionMetrics": {
-        "description": "Aggregate, non-PII readiness figures for one published region.",
+      "GeoProvinceMetrics": {
+        "description": "Aggregate, non-PII readiness figures for one province (mosque address).",
         "properties": {
-          "area_count": {
-            "title": "Area Count",
-            "type": "integer"
-          },
           "campaigns_active": {
             "title": "Campaigns Active",
             "type": "integer"
@@ -7049,11 +6798,6 @@
           "collected_interests": {
             "title": "Collected Interests",
             "type": "integer"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
           },
           "mosques_total": {
             "title": "Mosques Total",
@@ -7081,10 +6825,8 @@
           }
         },
         "required": [
-          "id",
           "code",
           "name",
-          "area_count",
           "mosques_total",
           "mosques_verified",
           "mosques_without_campaign",
@@ -7095,7 +6837,7 @@
           "collected_interests",
           "valid_interests"
         ],
-        "title": "GeoRegionMetrics",
+        "title": "GeoProvinceMetrics",
         "type": "object"
       },
       "HideRequest": {
@@ -9320,16 +9062,6 @@
             "title": "Name",
             "type": "string"
           },
-          "region": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RegionRef"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -9354,7 +9086,6 @@
           "description",
           "mosque_type",
           "verified_at",
-          "region",
           "area",
           "address_line",
           "location",
@@ -9569,16 +9300,6 @@
             "title": "Public Visibility",
             "type": "boolean"
           },
-          "region": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RegionView"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -9641,27 +9362,11 @@
           "public_visibility",
           "submitted_at",
           "verified_at",
-          "region",
           "address",
           "version",
           "can_manage"
         ],
         "title": "MosqueProfile",
-        "type": "object"
-      },
-      "MosqueRegionChange": {
-        "additionalProperties": false,
-        "properties": {
-          "region_id": {
-            "format": "uuid",
-            "title": "Region Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "region_id"
-        ],
-        "title": "MosqueRegionChange",
         "type": "object"
       },
       "MosqueRegistrationRequest": {
@@ -9806,16 +9511,6 @@
             "title": "Name",
             "type": "string"
           },
-          "region": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RegionRef"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -9839,7 +9534,6 @@
           "name",
           "mosque_type",
           "verified_at",
-          "region",
           "area",
           "address_line",
           "location",
@@ -10048,17 +9742,6 @@
             "title": "Mosque Name",
             "type": "string"
           },
-          "region_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region Name"
-          },
           "service_id": {
             "anyOf": [
               {
@@ -10096,7 +9779,6 @@
           "campaign_title",
           "campaign_status",
           "mosque_name",
-          "region_name",
           "target_interest_count",
           "valid_interest_count",
           "approved_allocation_amount",
@@ -12282,16 +11964,6 @@
             ],
             "title": "Published At"
           },
-          "region": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RegionRef"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -12335,7 +12007,6 @@
           "mosque_id",
           "mosque_slug",
           "mosque_name",
-          "region",
           "area",
           "cover_image_url",
           "description",
@@ -12453,212 +12124,6 @@
         "title": "Reconcile",
         "type": "object"
       },
-      "RegionAreaCreate": {
-        "additionalProperties": false,
-        "properties": {
-          "city_code": {
-            "anyOf": [
-              {
-                "pattern": "^[0-9]{2}\\.[0-9]{2}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "City Code"
-          },
-          "province_code": {
-            "pattern": "^[0-9]{2}$",
-            "title": "Province Code",
-            "type": "string"
-          }
-        },
-        "required": [
-          "province_code"
-        ],
-        "title": "RegionAreaCreate",
-        "type": "object"
-      },
-      "RegionAreaView": {
-        "properties": {
-          "city_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "City Code"
-          },
-          "city_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "City Name"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "province_code": {
-            "title": "Province Code",
-            "type": "string"
-          },
-          "province_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Province Name"
-          }
-        },
-        "required": [
-          "id",
-          "province_code",
-          "province_name",
-          "city_code",
-          "city_name"
-        ],
-        "title": "RegionAreaView",
-        "type": "object"
-      },
-      "RegionCreate": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
-            "title": "Code",
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 120,
-            "minLength": 2,
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "name"
-        ],
-        "title": "RegionCreate",
-        "type": "object"
-      },
-      "RegionItem": {
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "name"
-        ],
-        "title": "RegionItem",
-        "type": "object"
-      },
-      "RegionRef": {
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "name"
-        ],
-        "title": "RegionRef",
-        "type": "object"
-      },
-      "RegionUpdate": {
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "anyOf": [
-              {
-                "maxLength": 120,
-                "minLength": 2,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "enum": [
-                  "draft",
-                  "published",
-                  "archived"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
-          }
-        },
-        "title": "RegionUpdate",
-        "type": "object"
-      },
-      "RegionView": {
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "name"
-        ],
-        "title": "RegionView",
-        "type": "object"
-      },
       "Rejection": {
         "additionalProperties": false,
         "properties": {
@@ -12760,32 +12225,10 @@
           "role": {
             "title": "Role",
             "type": "string"
-          },
-          "scope_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Scope Id"
-          },
-          "scope_type": {
-            "enum": [
-              "platform",
-              "region"
-            ],
-            "title": "Scope Type",
-            "type": "string"
           }
         },
         "required": [
-          "role",
-          "scope_type",
-          "scope_id"
+          "role"
         ],
         "title": "RoleAssignmentView",
         "type": "object"
@@ -15107,26 +14550,6 @@
             "title": "Role Name",
             "type": "string"
           },
-          "scope_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Scope Id"
-          },
-          "scope_type": {
-            "enum": [
-              "platform",
-              "region"
-            ],
-            "title": "Scope Type",
-            "type": "string"
-          },
           "valid_from": {
             "format": "date-time",
             "title": "Valid From",
@@ -15137,8 +14560,6 @@
           "id",
           "role_key",
           "role_name",
-          "scope_type",
-          "scope_id",
           "grant_channel",
           "granted_by_name",
           "approved_by_name",
@@ -27384,16 +26805,16 @@
         ]
       }
     },
-    "/api/v1/admin/geo/regions": {
+    "/api/v1/admin/geo/provinces": {
       "get": {
-        "description": "Regional readiness metrics for the geo dashboard: only regions in which the\nactor may read both mosques and campaigns (so no count is silently cut by RLS),\nand only aggregate counts (no household data).",
-        "operationId": "geo_regions_api_v1_admin_geo_regions_get",
+        "description": "Readiness metrics per province of the mosque address for the geo dashboard.\nOnly aggregate counts (no household data); needs both platform read grants so\nno count is silently cut by RLS.",
+        "operationId": "geo_provinces_api_v1_admin_geo_provinces_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_list_GeoRegionMetrics__"
+                  "$ref": "#/components/schemas/Envelope_list_GeoProvinceMetrics__"
                 }
               }
             },
@@ -27540,7 +26961,7 @@
             "description": "Service Unavailable"
           }
         },
-        "summary": "Geo Regions",
+        "summary": "Geo Provinces",
         "tags": [
           "review"
         ]
@@ -31438,189 +30859,6 @@
         ]
       }
     },
-    "/api/v1/admin/mosques/{mosque_id}/region": {
-      "put": {
-        "operationId": "assign_region_api_v1_admin_mosques__mosque_id__region_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "mosque_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Mosque Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MosqueRegionChange"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope_AdminMosqueView_"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Content Too Large"
-          },
-          "415": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unsupported Media Type"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "423": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Locked"
-          },
-          "428": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Precondition Required"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Gateway"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "summary": "Assign Region",
-        "tags": [
-          "review"
-        ]
-      }
-    },
     "/api/v1/admin/mosques/{mosque_id}/verification": {
       "post": {
         "operationId": "decide_mosque_api_v1_admin_mosques__mosque_id__verification_post",
@@ -32135,885 +31373,6 @@
         "summary": "Get Provider Candidates",
         "tags": [
           "provider-allocation"
-        ]
-      }
-    },
-    "/api/v1/admin/regions": {
-      "get": {
-        "operationId": "list_regions_api_v1_admin_regions_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope_list_AdminRegionView__"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Content Too Large"
-          },
-          "415": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unsupported Media Type"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "423": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Locked"
-          },
-          "428": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Precondition Required"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Gateway"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "summary": "List Regions",
-        "tags": [
-          "review"
-        ]
-      },
-      "post": {
-        "operationId": "create_region_api_v1_admin_regions_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegionCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope_AdminRegionView_"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Content Too Large"
-          },
-          "415": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unsupported Media Type"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "423": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Locked"
-          },
-          "428": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Precondition Required"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Gateway"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "summary": "Create Region",
-        "tags": [
-          "review"
-        ]
-      }
-    },
-    "/api/v1/admin/regions/{region_id}": {
-      "patch": {
-        "operationId": "update_region_api_v1_admin_regions__region_id__patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "region_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Region Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegionUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope_AdminRegionView_"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Content Too Large"
-          },
-          "415": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unsupported Media Type"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "423": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Locked"
-          },
-          "428": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Precondition Required"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Gateway"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "summary": "Update Region",
-        "tags": [
-          "review"
-        ]
-      }
-    },
-    "/api/v1/admin/regions/{region_id}/areas": {
-      "post": {
-        "operationId": "add_region_area_api_v1_admin_regions__region_id__areas_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "region_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Region Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegionAreaCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope_AdminRegionView_"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Content Too Large"
-          },
-          "415": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unsupported Media Type"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "423": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Locked"
-          },
-          "428": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Precondition Required"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Gateway"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "summary": "Add Region Area",
-        "tags": [
-          "review"
-        ]
-      }
-    },
-    "/api/v1/admin/regions/{region_id}/areas/{area_id}": {
-      "delete": {
-        "operationId": "remove_region_area_api_v1_admin_regions__region_id__areas__area_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "region_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Region Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "area_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Area Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope_AdminRegionView_"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Content Too Large"
-          },
-          "415": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unsupported Media Type"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "423": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Locked"
-          },
-          "428": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Precondition Required"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Gateway"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "summary": "Remove Region Area",
-        "tags": [
-          "review"
         ]
       }
     },
@@ -48437,23 +46796,6 @@
               "title": "Placement",
               "type": "string"
             }
-          },
-          {
-            "in": "query",
-            "name": "region_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Region Id"
-            }
           }
         ],
         "responses": {
@@ -48857,23 +47199,6 @@
                 }
               ],
               "title": "City Code"
-            }
-          },
-          {
-            "in": "query",
-            "name": "region_code",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Region Code"
             }
           },
           {
@@ -50992,23 +49317,6 @@
           },
           {
             "in": "query",
-            "name": "region_code",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Region Code"
-            }
-          },
-          {
-            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -52118,168 +50426,6 @@
         "summary": "Program Packages",
         "tags": [
           "household"
-        ]
-      }
-    },
-    "/api/v1/public/regions": {
-      "get": {
-        "description": "Published operational regions only (RLS hides drafts from anonymous callers).",
-        "operationId": "regions_api_v1_public_regions_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope_list_RegionItem__"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Content Too Large"
-          },
-          "415": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unsupported Media Type"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "423": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Locked"
-          },
-          "428": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Precondition Required"
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Too Many Requests"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Bad Gateway"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "summary": "Regions",
-        "tags": [
-          "public"
         ]
       }
     },

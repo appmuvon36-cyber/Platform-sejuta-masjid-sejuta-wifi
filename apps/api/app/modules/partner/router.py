@@ -501,13 +501,7 @@ async def get_provider_candidates(
         from app.core.errors import NotFound
 
         raise NotFound()
-    await ensure_permission(
-        services,
-        request,
-        actor,
-        "job.assignment.create",
-        region_id=scope["region_id"],
-    )
+    await ensure_permission(services, request, actor, "job.assignment.create")
     async with services.db.transaction(actor.token.claims) as conn:
         candidates = await service.provider_candidates(conn, campaign_id)
     return envelope(candidates)

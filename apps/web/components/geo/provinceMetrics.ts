@@ -1,19 +1,18 @@
 'use client';
 
 import { useResource } from '@/lib/api/useResource';
-import { listGeoRegionMetrics, type GeoRegionMetrics } from '@sejuta/api-client';
+import { listGeoProvinceMetrics, type GeoProvinceMetrics } from '@sejuta/api-client';
 
-/** Readiness metrics of the published regions the signed-in operator may read. */
-export function useGeoRegions() {
-  return useResource((signal) => listGeoRegionMetrics(signal), []);
+/** Readiness metrics per province of the mosque address (aggregate, no household data). */
+export function useGeoProvinces() {
+  return useResource((signal) => listGeoProvinceMetrics(signal), []);
 }
 
-export type GeoTotals = Omit<GeoRegionMetrics, 'id' | 'code' | 'name'> & { regions: number };
+export type GeoTotals = Omit<GeoProvinceMetrics, 'code' | 'name'> & { provinces: number };
 
-export function geoTotals(rows: GeoRegionMetrics[]): GeoTotals {
+export function geoTotals(rows: GeoProvinceMetrics[]): GeoTotals {
   const totals: GeoTotals = {
-    regions: rows.length,
-    area_count: 0,
+    provinces: rows.length,
     mosques_total: 0,
     mosques_verified: 0,
     mosques_without_campaign: 0,
@@ -25,7 +24,6 @@ export function geoTotals(rows: GeoRegionMetrics[]): GeoTotals {
     valid_interests: 0,
   };
   for (const row of rows) {
-    totals.area_count += row.area_count;
     totals.mosques_total += row.mosques_total;
     totals.mosques_verified += row.mosques_verified;
     totals.mosques_without_campaign += row.mosques_without_campaign;
@@ -40,21 +38,21 @@ export function geoTotals(rows: GeoRegionMetrics[]): GeoTotals {
 }
 
 /** Share of the open campaigns' interest target already collected (0–100). */
-export function collectionPct(row: Pick<GeoRegionMetrics, 'target_interests' | 'collected_interests'>): number {
+export function collectionPct(row: Pick<GeoProvinceMetrics, 'target_interests' | 'collected_interests'>): number {
   if (row.target_interests <= 0) return 0;
   return Math.min(100, Math.round((row.collected_interests / row.target_interests) * 100));
 }
 
 /** Interests still needed to reach the targets of the open campaigns. */
-export function remainingInterests(row: GeoRegionMetrics): number {
+export function remainingInterests(row: GeoProvinceMetrics): number {
   return Math.max(0, row.target_interests - row.collected_interests);
 }
 
 /**
- * Expansion priority: regions with verified mosques that have no campaign yet
+ * Expansion priority: provinces with verified mosques that have no campaign yet
  * come first (ready to start), then those with the most interests still needed.
  */
-export function byPriority(a: GeoRegionMetrics, b: GeoRegionMetrics): number {
+export function byPriority(a: GeoProvinceMetrics, b: GeoProvinceMetrics): number {
   return (
     b.mosques_without_campaign - a.mosques_without_campaign ||
     remainingInterests(b) - remainingInterests(a) ||
@@ -62,10 +60,9 @@ export function byPriority(a: GeoRegionMetrics, b: GeoRegionMetrics): number {
   );
 }
 
-const CSV_COLUMNS: [keyof GeoRegionMetrics, string][] = [
-  ['code', 'kode_wilayah'],
-  ['name', 'nama_wilayah'],
-  ['area_count', 'jumlah_cakupan_area'],
+const CSV_COLUMNS: [keyof GeoProvinceMetrics, string][] = [
+  ['code', 'kode_provinsi'],
+  ['name', 'nama_provinsi'],
   ['mosques_total', 'masjid_terdaftar'],
   ['mosques_verified', 'masjid_terverifikasi'],
   ['mosques_without_campaign', 'masjid_terverifikasi_tanpa_kampanye'],
@@ -77,8 +74,8 @@ const CSV_COLUMNS: [keyof GeoRegionMetrics, string][] = [
   ['valid_interests', 'total_minat_valid'],
 ];
 
-/** Aggregate (non-PII) CSV of the region metrics, for download. */
-function regionMetricsCsv(rows: GeoRegionMetrics[]): string {
+/** Aggregate (non-PII) CSV of the province metrics, for download. */
+function provinceMetricsCsv(rows: GeoProvinceMetrics[]): string {
   const escape = (value: string | number) => {
     const text = String(value);
     // Neutralise spreadsheet formulas and quote every field.
@@ -90,12 +87,12 @@ function regionMetricsCsv(rows: GeoRegionMetrics[]): string {
   return `${lines.join('\r\n')}\r\n`;
 }
 
-export function downloadRegionMetricsCsv(rows: GeoRegionMetrics[]): void {
-  const blob = new Blob([`﻿${regionMetricsCsv(rows)}`], { type: 'text/csv;charset=utf-8' });
+export function downloadProvinceMetricsCsv(rows: GeoProvinceMetrics[]): void {
+  const blob = new Blob([`﻿${provinceMetricsCsv(rows)}`], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `metrik-wilayah-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = `metrik-provinsi-${new Date().toISOString().slice(0, 10)}.csv`;
   link.click();
   URL.revokeObjectURL(url);
 }

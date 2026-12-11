@@ -88,7 +88,6 @@ class AgreementCreate(_Input):
     end_date: date
     restrictions: Annotated[str, StringConstraints(max_length=2000)] | None = None
     agreement_document_reference: Annotated[str, StringConstraints(max_length=200)] | None = None
-    region_id: uuid.UUID | None = None
 
 
 class AgreementUpdate(_Input):
@@ -102,7 +101,6 @@ class AgreementUpdate(_Input):
     end_date: date
     restrictions: Annotated[str, StringConstraints(max_length=2000)] | None = None
     agreement_document_reference: Annotated[str, StringConstraints(max_length=200)] | None = None
-    region_id: uuid.UUID | None = None
 
 
 class AgreementClose(_Input):
@@ -207,7 +205,6 @@ class AgreementView(BaseModel):
     end_date: date
     restrictions: str | None
     agreement_document_reference: str | None
-    region_id: uuid.UUID | None
     status: AgreementStatus
     activated_at: datetime | None
     closed_at: datetime | None
@@ -318,7 +315,6 @@ class OpportunityView(BaseModel):
     campaign_title: str
     campaign_status: str
     mosque_name: str
-    region_name: str | None
     target_interest_count: int
     valid_interest_count: int
     approved_allocation_amount: Decimal

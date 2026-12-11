@@ -204,7 +204,7 @@ async def list_agreements(
         " sp.funded_amount - coalesce(al.allocated, 0) as available_amount,"
         " sponsor.payment_status(sp.committed_amount, sp.funded_amount) as payment_status,"
         " sp.currency, sp.start_date, sp.end_date, sp.restrictions,"
-        " sp.agreement_document_reference, sp.region_id, sp.status, sp.activated_at, sp.closed_at,"
+        " sp.agreement_document_reference, sp.status, sp.activated_at, sp.closed_at,"
         " sp.close_reason, sp.created_by, sp.created_at"
         " from sponsor.sponsorships sp"
         " join sponsor.sponsors s on s.id = sp.sponsor_id"
@@ -226,7 +226,7 @@ async def get_agreement(conn: AsyncConnection[Row], agreement_id: uuid.UUID) -> 
         " sp.funded_amount - coalesce(al.allocated, 0) as available_amount,"
         " sponsor.payment_status(sp.committed_amount, sp.funded_amount) as payment_status,"
         " sp.currency, sp.start_date, sp.end_date, sp.restrictions,"
-        " sp.agreement_document_reference, sp.region_id, sp.status, sp.activated_at, sp.closed_at,"
+        " sp.agreement_document_reference, sp.status, sp.activated_at, sp.closed_at,"
         " sp.close_reason, sp.created_by, sp.created_at"
         " from sponsor.sponsorships sp"
         " join sponsor.sponsors s on s.id = sp.sponsor_id"
@@ -242,10 +242,10 @@ async def insert_agreement(conn: AsyncConnection[Row], values: dict[str, Any]) -
     cursor = await conn.execute(
         "insert into sponsor.sponsorships (sponsor_id, program_type, title, agreement_number,"
         " committed_amount, currency, start_date, end_date, restrictions,"
-        " agreement_document_reference, region_id)"
+        " agreement_document_reference)"
         " values (%(sponsor_id)s, %(program_type)s, %(title)s, %(agreement_number)s,"
         " %(committed_amount)s, %(currency)s, %(start_date)s, %(end_date)s, %(restrictions)s,"
-        " %(agreement_document_reference)s, %(region_id)s) returning id",
+        " %(agreement_document_reference)s) returning id",
         values,
     )
     row = found(await cursor.fetchone())
@@ -260,8 +260,8 @@ async def update_agreement(
         "update sponsor.sponsorships set program_type = %(program_type)s, title = %(title)s,"
         " agreement_number = %(agreement_number)s, committed_amount = %(committed_amount)s,"
         " start_date = %(start_date)s, end_date = %(end_date)s, restrictions = %(restrictions)s,"
-        " agreement_document_reference = %(agreement_document_reference)s,"
-        " region_id = %(region_id)s where id = %(id)s returning id",
+        " agreement_document_reference = %(agreement_document_reference)s"
+        " where id = %(id)s returning id",
         {"id": agreement_id, **values},
     )
     return await cursor.fetchone()
@@ -399,7 +399,7 @@ async def own_reach(conn: AsyncConnection[Row], sponsor_id: uuid.UUID) -> Row:
 async def opportunities(conn: AsyncConnection[Row]) -> list[Row]:
     cursor = await conn.execute(
         "select c.id as campaign_id, c.title as campaign_title, c.status as campaign_status,"
-        " m.name as mosque_name, r.name as region_name, c.target_interest_count,"
+        " m.name as mosque_name, c.target_interest_count,"
         " c.public_progress_count as valid_interest_count,"
         " coalesce((select sum(a.allocated_amount) from sponsor.allocations a"
         "   left join service.mosque_wifi_services s2 on s2.id = a.service_id"
@@ -408,7 +408,6 @@ async def opportunities(conn: AsyncConnection[Row]) -> list[Row]:
         " s.id as service_id, s.service_status"
         " from campaign.campaigns c"
         " join mosque.mosques m on m.id = c.mosque_id"
-        " left join app.regions r on r.id = m.region_id"
         " left join service.mosque_wifi_services s on s.campaign_id = c.id"
         " where c.status in ('published', 'target_reached', 'isp_validation',"
         "                    'customer_confirmation', 'installation', 'activation_pending',"

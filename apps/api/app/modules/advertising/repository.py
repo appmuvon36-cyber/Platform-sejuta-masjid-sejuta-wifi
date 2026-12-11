@@ -232,11 +232,9 @@ async def delete_creative(conn: AsyncConnection[Row], creative_id: uuid.UUID) ->
 
 async def list_campaign_placements(conn: AsyncConnection[Row], campaign_id: uuid.UUID) -> list[Row]:
     cursor = await conn.execute(
-        "select cp.id, cp.placement_id, p.key as placement_key, p.name as placement_name,"
-        " cp.region_id, r.name as region_name"
+        "select cp.id, cp.placement_id, p.key as placement_key, p.name as placement_name"
         " from ads.ad_campaign_placements cp"
         " join ads.placements p on p.id = cp.placement_id"
-        " left join app.regions r on r.id = cp.region_id"
         " where cp.ad_campaign_id = %s order by cp.created_at",
         (campaign_id,),
     )
@@ -244,15 +242,11 @@ async def list_campaign_placements(conn: AsyncConnection[Row], campaign_id: uuid
 
 
 async def insert_campaign_placement(
-    conn: AsyncConnection[Row],
-    campaign_id: uuid.UUID,
-    placement_id: uuid.UUID,
-    region_id: uuid.UUID | None,
+    conn: AsyncConnection[Row], campaign_id: uuid.UUID, placement_id: uuid.UUID
 ) -> None:
     await conn.execute(
-        "insert into ads.ad_campaign_placements (ad_campaign_id, placement_id, region_id)"
-        " values (%s, %s, %s)",
-        (campaign_id, placement_id, region_id),
+        "insert into ads.ad_campaign_placements (ad_campaign_id, placement_id) values (%s, %s)",
+        (campaign_id, placement_id),
     )
 
 
@@ -268,13 +262,11 @@ async def delete_campaign_placement(conn: AsyncConnection[Row], link_id: uuid.UU
 # --- delivery ----------------------------------------------------------------------
 
 
-async def eligible_ads(
-    conn: AsyncConnection[Row], placement_key: str, region_id: uuid.UUID | None
-) -> list[Row]:
+async def eligible_ads(conn: AsyncConnection[Row], placement_key: str) -> list[Row]:
     cursor = await conn.execute(
         "select ad_campaign_id, placement_id, creative_id, headline, body, call_to_action,"
-        " landing_url, sponsored_label, advertiser_name from ads.eligible_ads(%s, %s)",
-        (placement_key, region_id),
+        " landing_url, sponsored_label, advertiser_name from ads.eligible_ads(%s)",
+        (placement_key,),
     )
     return list(await cursor.fetchall())
 

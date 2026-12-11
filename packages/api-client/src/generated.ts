@@ -121,7 +121,6 @@ export interface AdEventResult {
 
 export interface AdPlacementLinkInput {
   placement_id: string;
-  region_id?: string | null;
 }
 
 export interface AdPlacementLinkView {
@@ -129,8 +128,6 @@ export interface AdPlacementLinkView {
   placement_id: string;
   placement_key: string;
   placement_name: string;
-  region_id: string | null;
-  region_name: string | null;
 }
 
 export interface AddressInput {
@@ -203,7 +200,7 @@ export interface AdminCampaignView {
   id: string;
   mosque_id: string;
   mosque_name: string;
-  region_name: string | null;
+  province_name: string | null;
   title: string;
   summary: string;
   status: "draft" | "under_review" | "changes_required" | "approved" | "rejected" | "published" | "collecting" | "paused" | "target_reached" | "isp_validation" | "customer_confirmation" | "installation" | "activation_pending" | "active" | "renewal_review" | "renewed" | "expired" | "cancelled";
@@ -231,8 +228,6 @@ export interface AdminMosqueView {
   submitted_at: string | null;
   verified_at: string | null;
   created_at: string;
-  region: AdminRegionRef | null;
-  suggested_region: AdminRegionRef | null;
   province_name: string | null;
   city_name: string | null;
   district_name: string | null;
@@ -257,22 +252,6 @@ export interface AdminPostView {
   published_at: string | null;
   created_at: string;
   updated_at: string;
-}
-
-export interface AdminRegionRef {
-  id: string;
-  code: string;
-  name: string;
-}
-
-export interface AdminRegionView {
-  id: string;
-  code: string;
-  name: string;
-  status: "draft" | "published" | "archived";
-  published_at: string | null;
-  mosque_count: number;
-  areas: Array<RegionAreaView>;
 }
 
 export interface AdvertiserInput {
@@ -313,7 +292,6 @@ export interface AgreementCreate {
   end_date: string;
   restrictions?: string | null;
   agreement_document_reference?: string | null;
-  region_id?: string | null;
 }
 
 export interface AgreementDetail {
@@ -331,7 +309,6 @@ export interface AgreementUpdate {
   end_date: string;
   restrictions?: string | null;
   agreement_document_reference?: string | null;
-  region_id?: string | null;
 }
 
 export interface AgreementView {
@@ -351,7 +328,6 @@ export interface AgreementView {
   end_date: string;
   restrictions: string | null;
   agreement_document_reference: string | null;
-  region_id: string | null;
   status: "draft" | "active" | "completed" | "terminated";
   activated_at: string | null;
   closed_at: string | null;
@@ -607,7 +583,6 @@ export interface CampaignSummary {
   mosque_id: string;
   mosque_slug: string;
   mosque_name: string;
-  region: RegionRef | null;
   area: AreaView;
   cover_image_url: string | null;
 }
@@ -764,11 +739,9 @@ export interface GeoPoint {
   longitude: number;
 }
 
-export interface GeoRegionMetrics {
-  id: string;
+export interface GeoProvinceMetrics {
   code: string;
   name: string;
-  area_count: number;
   mosques_total: number;
   mosques_verified: number;
   mosques_without_campaign: number;
@@ -1102,7 +1075,6 @@ export interface MosqueDetail {
   description: string | null;
   mosque_type: string | null;
   verified_at: string | null;
-  region: RegionRef | null;
   area: AreaView;
   address_line: string | null;
   location: GeoPoint | null;
@@ -1145,14 +1117,9 @@ export interface MosqueProfile {
   public_visibility: boolean;
   submitted_at: string | null;
   verified_at: string | null;
-  region: RegionView | null;
   address: AddressView | null;
   version: number;
   can_manage: boolean;
-}
-
-export interface MosqueRegionChange {
-  region_id: string;
 }
 
 export interface MosqueRegistrationRequest {
@@ -1171,7 +1138,6 @@ export interface MosqueSummary {
   name: string;
   mosque_type: string | null;
   verified_at: string | null;
-  region: RegionRef | null;
   area: AreaView;
   address_line: string | null;
   location: GeoPoint | null;
@@ -1207,7 +1173,6 @@ export interface OpportunityView {
   campaign_title: string;
   campaign_status: string;
   mosque_name: string;
-  region_name: string | null;
   target_interest_count: number;
   valid_interest_count: number;
   approved_allocation_amount: string;
@@ -1540,7 +1505,6 @@ export interface PublicCampaignDetail {
   mosque_id: string;
   mosque_slug: string;
   mosque_name: string;
-  region: RegionRef | null;
   area: AreaView;
   cover_image_url: string | null;
   description: string | null;
@@ -1570,46 +1534,6 @@ export interface Reconcile {
   reconciliation_note?: string | null;
 }
 
-export interface RegionAreaCreate {
-  province_code: string;
-  city_code?: string | null;
-}
-
-export interface RegionAreaView {
-  id: string;
-  province_code: string;
-  province_name: string | null;
-  city_code: string | null;
-  city_name: string | null;
-}
-
-export interface RegionCreate {
-  code: string;
-  name: string;
-}
-
-export interface RegionItem {
-  id: string;
-  code: string;
-  name: string;
-}
-
-export interface RegionRef {
-  code: string;
-  name: string;
-}
-
-export interface RegionUpdate {
-  name?: string | null;
-  status?: "draft" | "published" | "archived" | null;
-}
-
-export interface RegionView {
-  id: string;
-  code: string;
-  name: string;
-}
-
 export interface Rejection {
   reason: string;
 }
@@ -1633,8 +1557,6 @@ export interface Revocation {
 
 export interface RoleAssignmentView {
   role: string;
-  scope_type: "platform" | "region";
-  scope_id: string | null;
 }
 
 export interface RoleDecision {
@@ -1962,8 +1884,6 @@ export interface UserRoleAssignmentView {
   id: string;
   role_key: string;
   role_name: string;
-  scope_type: "platform" | "region";
-  scope_id: string | null;
   grant_channel: "workflow" | "bootstrap";
   granted_by_name: string | null;
   approved_by_name: string | null;

@@ -11,7 +11,7 @@ export const STAGES: { key: string; label: string; statuses: AdminCampaignView['
   { key: 'active', label: 'Free WiFi Aktif', statuses: ['active', 'renewal_review', 'renewed'] },
 ];
 
-/** All campaigns the operator may read (RLS scopes them to the assigned regions). */
+/** All campaigns the operator may read across the platform. */
 export function useOperatorCampaigns() {
   return useResource((signal) => listAdminCampaigns({}, signal), []);
 }

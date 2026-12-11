@@ -1,7 +1,7 @@
 """The authenticated actor and the deny-by-default permission evaluation.
 
 An actor's permissions come only from explicit grants stored in Postgres:
-organization memberships (scoped to that organization) and platform/region
+organization memberships (scoped to that organization) and platform-wide
 role assignments. There is no wildcard or super-user permission. Grants that
 come from a role flagged ``requires_mfa`` are effective only when the access
 token proves a verified second factor (``aal2``).
@@ -15,7 +15,7 @@ from typing import Literal
 
 from app.modules.identity.tokens import VerifiedToken
 
-ScopeType = Literal["organization", "platform", "region"]
+ScopeType = Literal["organization", "platform"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,8 +42,6 @@ class Membership:
 class RoleAssignment:
     assignment_id: uuid.UUID
     role: str
-    scope_type: Literal["platform", "region"]
-    scope_id: uuid.UUID | None
     requires_mfa: bool
 
 
@@ -92,12 +90,11 @@ class Actor:
         permission: str,
         *,
         organization_id: uuid.UUID | None = None,
-        region_id: uuid.UUID | None = None,
     ) -> bool:
         """True only when an explicit, currently effective grant covers the scope.
 
         A platform-scoped grant covers the permission everywhere; an organization
-        grant covers only that organization; a region grant only that region.
+        grant covers only that organization.
         """
         for grant in self.effective_grants():
             if grant.permission != permission:
@@ -105,12 +102,6 @@ class Actor:
             if grant.scope_type == "platform":
                 return True
             if grant.scope_type == "organization" and organization_id == grant.scope_id:
-                return True
-            if (
-                grant.scope_type == "region"
-                and region_id is not None
-                and region_id == grant.scope_id
-            ):
                 return True
         return False
 

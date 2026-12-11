@@ -2,25 +2,16 @@
 
 import { AdminShell } from '@/components/admin/AdminShell';
 import { MosqueReview } from '@/components/admin/MosqueReview';
-import { RegionManager } from '@/components/admin/RegionManager';
-import { Tabs, cardClass } from '@/components/portal/Controls';
+import { cardClass } from '@/components/portal/Controls';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { ChevronRight, Handshake, Router } from 'lucide-react';
 import Link from 'next/link';
-import React, { useState } from 'react';
-
-type Tab = 'MASJID' | 'WILAYAH';
+import React from 'react';
 
 export default function AdminOrganizationsPage() {
   const { me } = useAuth();
   const caps = new Set(me?.capabilities ?? []);
   const canMosques = caps.has('mosque.read_scoped');
-  const canRegions = caps.has('region.manage');
-  const [tab, setTab] = useState<Tab>(canMosques || !canRegions ? 'MASJID' : 'WILAYAH');
-  const options = [
-    ...(canMosques ? [{ id: 'MASJID' as const, label: 'Verifikasi Masjid' }] : []),
-    ...(canRegions ? [{ id: 'WILAYAH' as const, label: 'Wilayah Operasional' }] : []),
-  ];
   const links = [
     ...(caps.has('isp_partner.read') ? [{ href: '/admin/isp', label: 'Mitra ISP', icon: Router }] : []),
     ...(caps.has('sponsorship.sponsor.read') ? [{ href: '/admin/sponsors', label: 'Sponsor & Pengiklan', icon: Handshake }] : []),
@@ -29,13 +20,10 @@ export default function AdminOrganizationsPage() {
   return (
     <AdminShell title="Organisasi" showBack backHref="/admin/dashboard">
       <div className="space-y-4">
-        {options.length > 1 && <Tabs<Tab> value={tab} onChange={setTab} options={options} />}
-        {options.length === 0 ? (
-          <p className="text-xs text-[#5B6474] dark:text-slate-300">Akun Anda tidak memiliki izin verifikasi masjid atau wilayah.</p>
-        ) : tab === 'MASJID' && canMosques ? (
+        {canMosques ? (
           <MosqueReview caps={caps} />
         ) : (
-          <RegionManager />
+          <p className="text-xs text-[#5B6474] dark:text-slate-300">Akun Anda tidak memiliki izin verifikasi masjid.</p>
         )}
         {links.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

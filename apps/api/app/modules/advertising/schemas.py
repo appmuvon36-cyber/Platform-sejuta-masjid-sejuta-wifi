@@ -1,7 +1,7 @@
 """Request and response DTOs for advertising (API_CONTRACTS §9.2).
 
-Targeting is contextual (placement) and aggregate-geographic (region) only;
-no household data is ever used or returned.
+Targeting is contextual (placement) only; no household data is ever used or
+returned.
 """
 
 from __future__ import annotations
@@ -117,7 +117,6 @@ class CreativeInput(_Input):
 
 class AdPlacementLinkInput(_Input):
     placement_id: uuid.UUID
-    region_id: uuid.UUID | None = None
 
 
 class ReviewDecision(_Input):
@@ -210,8 +209,6 @@ class AdPlacementLinkView(BaseModel):
     placement_id: uuid.UUID
     placement_key: str
     placement_name: str
-    region_id: uuid.UUID | None
-    region_name: str | None
 
 
 class AdCampaignDetail(BaseModel):

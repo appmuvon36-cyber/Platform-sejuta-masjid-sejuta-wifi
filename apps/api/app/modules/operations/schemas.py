@@ -30,8 +30,6 @@ class UserRoleAssignmentView(BaseModel):
     id: uuid.UUID
     role_key: str
     role_name: str
-    scope_type: Literal["platform", "region"]
-    scope_id: uuid.UUID | None
     grant_channel: Literal["workflow", "bootstrap"]
     granted_by_name: str | None
     approved_by_name: str | None

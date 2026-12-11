@@ -151,7 +151,7 @@ export function MosqueProfileView({ slug, initial }: { slug: string; initial?: M
                   {[
                     { icon: Building2, label: 'Jenis', value: (mosque.mosque_type && MOSQUE_TYPE_LABELS[mosque.mosque_type]) || '-' },
                     { icon: Calendar, label: 'Terverifikasi Sejak', value: formatDate(mosque.verified_at) },
-                    { icon: MapPin, label: 'Wilayah Program', value: mosque.region?.name ?? '-' },
+                    { icon: MapPin, label: 'Provinsi', value: mosque.area.province_name ?? '-' },
                   ].map(({ icon: Icon, label, value }) => (
                     <div key={label} className="rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] p-3 border border-[#E2E8F0] dark:border-[#1E3A5F]">
                       <p className="text-[11px] text-[#5B6474] dark:text-slate-400 flex items-center gap-1">

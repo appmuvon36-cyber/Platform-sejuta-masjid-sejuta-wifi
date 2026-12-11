@@ -30,7 +30,6 @@ import {
   listAdCampaigns,
   listAdvertisers,
   listPlacements,
-  listPublishedRegions,
   reviewAdCampaign,
   submitAdCampaign,
   unlinkAdPlacement,
@@ -268,9 +267,8 @@ function CampaignDialog({
 }) {
   const detail = useResource((signal) => getAdCampaign(adId, signal), [adId]);
   const placements = useResource((signal) => listPlacements(signal), []);
-  const regions = useResource((signal) => listPublishedRegions(signal), []);
   const [creative, setCreative] = useState<CreativeInput>({ headline: '', body: null, call_to_action: null, landing_url: 'https://' });
-  const [link, setLink] = useState({ placement_id: '', region_id: '' });
+  const [link, setLink] = useState({ placement_id: '' });
   const [review, setReview] = useState<ReviewDecision>({ decision: 'approved', note: null });
   const [panel, setPanel] = useState<'none' | 'creative' | 'placement' | 'review'>('none');
   const action = useAction();
@@ -383,29 +381,19 @@ function CampaignDialog({
               className="p-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
-                void action.run(() => linkAdPlacement(adId, { placement_id: link.placement_id, region_id: link.region_id || null }), 'Slot ditambahkan.', refresh);
+                void action.run(() => linkAdPlacement(adId, { placement_id: link.placement_id }), 'Slot ditambahkan.', refresh);
               }}
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <Field label="Slot" htmlFor="pl-slot">
-                  <select id="pl-slot" required value={link.placement_id} onChange={(e) => setLink({ ...link, placement_id: e.target.value })} className={inputClass}>
-                    <option value="">Pilih slot</option>
-                    {(placements.data ?? [])
-                      .filter((p) => p.status === 'available')
-                      .map((p) => (
-                        <option key={p.id} value={p.id}>{p.name} ({PAGE_CONTEXT[p.page_context]})</option>
-                      ))}
-                  </select>
-                </Field>
-                <Field label="Wilayah (opsional)" htmlFor="pl-region">
-                  <select id="pl-region" value={link.region_id} onChange={(e) => setLink({ ...link, region_id: e.target.value })} className={inputClass}>
-                    <option value="">Semua wilayah</option>
-                    {(regions.data ?? []).map((r) => (
-                      <option key={r.id} value={r.id}>{r.name}</option>
+              <Field label="Slot" htmlFor="pl-slot">
+                <select id="pl-slot" required value={link.placement_id} onChange={(e) => setLink({ placement_id: e.target.value })} className={inputClass}>
+                  <option value="">Pilih slot</option>
+                  {(placements.data ?? [])
+                    .filter((p) => p.status === 'available')
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>{p.name} ({PAGE_CONTEXT[p.page_context]})</option>
                     ))}
-                  </select>
-                </Field>
-              </div>
+                </select>
+              </Field>
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setPanel('none')} className={secondaryButton}>Batal</button>
                 <button type="submit" disabled={action.busy} className={primaryButton}>Tambah</button>
@@ -469,7 +457,7 @@ function CampaignDialog({
               detail.data.placements.map((p) => (
                 <div key={p.id} className="p-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0F1F3A] flex items-center justify-between gap-2">
                   <span>
-                    <strong className="text-[#102F60] dark:text-white">{p.placement_name}</strong> • {p.region_name ?? 'semua wilayah'}
+                    <strong className="text-[#102F60] dark:text-white">{p.placement_name}</strong>
                   </span>
                   {canManage && editable && (
                     <button type="button" aria-label="Lepas slot" disabled={action.busy} onClick={() => void action.run(() => unlinkAdPlacement(p.id), 'Slot dilepas.', refresh)} className="min-w-[40px] min-h-[40px] rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center justify-center">

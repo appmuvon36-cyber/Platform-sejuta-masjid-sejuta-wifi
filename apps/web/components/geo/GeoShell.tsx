@@ -56,9 +56,9 @@ function GeoShellContent({
   ];
 
   const sideLinks = [
-    { href: '/geo/dashboard', label: 'Ringkasan Wilayah', sub: 'Metrik kesiapan per wilayah', icon: Home },
+    { href: '/geo/dashboard', label: 'Ringkasan Provinsi', sub: 'Metrik kesiapan per provinsi', icon: Home },
     { href: '/geo/map', label: 'Peta Sebaran Masjid', sub: 'Masjid terverifikasi & kampanye', icon: Map },
-    { href: '/geo/priorities', label: 'Potensi & Prioritas', sub: 'Peringkat perluasan wilayah', icon: Target },
+    { href: '/geo/priorities', label: 'Potensi & Prioritas', sub: 'Peringkat perluasan per provinsi', icon: Target },
     { href: '/geo/reports', label: 'Laporan & Ekspor', sub: 'Cetak & unduh CSV agregat', icon: BarChart3 },
     { href: '/geo/notifications', label: 'Notifikasi', sub: 'Pembaruan sistem & akun', icon: Bell },
     { href: '/geo/account', label: 'Akun & Pengaturan', sub: 'Profil & tema', icon: User },

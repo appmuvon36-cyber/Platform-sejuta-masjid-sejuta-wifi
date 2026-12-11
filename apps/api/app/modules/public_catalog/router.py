@@ -35,7 +35,6 @@ from app.modules.public_catalog import repository as repo
 
 router = APIRouter(prefix="/public", tags=["public"])
 
-_REGION_CODE = r"^[a-z0-9][a-z0-9-]{1,62}$"
 SearchTerm = Annotated[str | None, Query(min_length=2, max_length=80)]
 Limit = Annotated[int, Query(ge=1, le=MAX_LIMIT)]
 Cursor = Annotated[str | None, Query(max_length=512)]
@@ -49,11 +48,6 @@ class PlatformStats(BaseModel):
     campaigns_target_reached: int
     active_services: int
     valid_interests: int
-
-
-class RegionRef(BaseModel):
-    code: str
-    name: str
 
 
 class CampaignProgress(BaseModel):
@@ -77,7 +71,6 @@ class MosqueSummary(BaseModel):
     name: str
     mosque_type: str | None
     verified_at: datetime | None
-    region: RegionRef | None
     area: AreaView
     address_line: str | None
     location: GeoPoint | None
@@ -96,7 +89,6 @@ class MosqueDetail(BaseModel):
     description: str | None
     mosque_type: str | None
     verified_at: datetime | None
-    region: RegionRef | None
     area: AreaView
     address_line: str | None
     location: GeoPoint | None
@@ -118,7 +110,6 @@ class CampaignSummary(BaseModel):
     mosque_id: uuid.UUID
     mosque_slug: str
     mosque_name: str
-    region: RegionRef | None
     area: AreaView
     cover_image_url: str | None
 
@@ -153,12 +144,6 @@ def _area(row: dict[str, Any]) -> AreaView:
     return AreaView(**{name: row.get(name) for name in AreaView.model_fields})
 
 
-def _region(row: dict[str, Any]) -> RegionRef | None:
-    if row.get("region_code") is None:
-        return None
-    return RegionRef(code=row["region_code"], name=row["region_name"])
-
-
 def _location(row: dict[str, Any]) -> GeoPoint | None:
     if row.get("latitude") is None or row.get("longitude") is None:
         return None
@@ -182,7 +167,6 @@ def _mosque_summary(row: dict[str, Any]) -> MosqueSummary:
         name=row["name"],
         mosque_type=row["mosque_type"],
         verified_at=row["verified_at"],
-        region=_region(row),
         area=_area(row),
         address_line=row["address_line"],
         location=_location(row),
@@ -209,7 +193,6 @@ def _campaign_summary(services: Services, row: dict[str, Any]) -> CampaignSummar
         mosque_id=row["mosque_id"],
         mosque_slug=row["mosque_slug"],
         mosque_name=row["mosque_name"],
-        region=_region(row),
         area=_area(row),
         cover_image_url=_media_url(services, row["cover_path"]),
     )
@@ -235,7 +218,6 @@ async def list_mosques(
     q: SearchTerm = None,
     province_code: Annotated[str | None, Query(pattern=PROVINCE_CODE)] = None,
     city_code: Annotated[str | None, Query(pattern=CITY_CODE)] = None,
-    region_code: Annotated[str | None, Query(pattern=_REGION_CODE)] = None,
     limit: Limit = DEFAULT_LIMIT,
     cursor: Cursor = None,
 ) -> Envelope[list[MosqueSummary]]:
@@ -248,7 +230,6 @@ async def list_mosques(
         q=q,
         province_code=province_code,
         city_code=city_code,
-        region_code=region_code,
         after=after,
         limit=limit,
     )
@@ -277,7 +258,6 @@ async def mosque_detail(
                 mosque_id=row["id"],
                 province_code=None,
                 city_code=None,
-                region_code=None,
                 accepting_only=False,
                 closest_to_target=False,
                 after_gap=None,
@@ -293,7 +273,6 @@ async def mosque_detail(
             description=row["description"],
             mosque_type=row["mosque_type"],
             verified_at=row["verified_at"],
-            region=_region(row),
             area=_area(row),
             address_line=row["address_line"],
             location=_location(row),
@@ -311,7 +290,6 @@ async def list_campaigns(
     mosque_id: uuid.UUID | None = None,
     province_code: Annotated[str | None, Query(pattern=PROVINCE_CODE)] = None,
     city_code: Annotated[str | None, Query(pattern=CITY_CODE)] = None,
-    region_code: Annotated[str | None, Query(pattern=_REGION_CODE)] = None,
     accepting_only: bool = False,
     sort: CampaignSort = "newest",
     limit: Limit = DEFAULT_LIMIT,
@@ -334,7 +312,6 @@ async def list_campaigns(
         mosque_id=mosque_id,
         province_code=province_code,
         city_code=city_code,
-        region_code=region_code,
         accepting_only=accepting_only,
         closest_to_target=closest,
         after_gap=after_gap,

@@ -110,8 +110,8 @@ end $$;
 
 select tests.ok((select count(*) from app.profiles) = 19, 'auth trigger provisions a profile per user');
 
-insert into app.role_assignments (profile_id, role_id, scope_type, grant_channel, reason)
-select tests.id(u), r.id, 'platform', 'bootstrap', 'test bootstrap'
+insert into app.role_assignments (profile_id, role_id, grant_channel, reason)
+select tests.id(u), r.id, 'bootstrap', 'test bootstrap'
 from (values ('campaign_op', 'campaign_operator'), ('alloc_op', 'allocation_operator'),
              ('partner_op', 'partner_operator'), ('service_verifier', 'service_operator'),
              ('service_activator', 'service_operator'), ('privacy', 'privacy_officer'),
@@ -143,18 +143,6 @@ select tests.ok(not has_table_privilege('anon', 'app.profiles', 'select')
                 and not has_table_privilege('authenticated', 'household.household_contacts', 'select')
                 and not has_schema_privilege('anon', 'household', 'usage'),
                 'anon/authenticated cannot reach business schemas');
-
--- ---------------------------------------------------------------------------
--- Region (platform admin)
--- ---------------------------------------------------------------------------
-select tests.login(tests.id('platform_admin'));
-set role api_runtime;
-with x as (
-  insert into app.regions (code, name, status, published_at) values ('test-region', 'Test Region', 'published', now())
-  returning id)
-select tests.put('region', id) from x;
-insert into app.region_areas (region_id, province_code, city_code) values (tests.id('region'), '32', '32.01');
-reset role;
 
 -- ---------------------------------------------------------------------------
 -- Mosque registration and verification
@@ -190,7 +178,6 @@ reset role;
 
 select tests.login(tests.id('campaign_op'));
 set role api_runtime;
-update mosque.mosques set region_id = tests.id('region') where id = tests.id('mosque_a');
 update mosque.mosques set verification_status = 'under_review' where id = tests.id('mosque_a');
 update mosque.mosques set verification_status = 'verified' where id = tests.id('mosque_a');
 update mosque.mosques set public_visibility = true where id = tests.id('mosque_a');
@@ -210,6 +197,8 @@ with x as (
   returning id)
 select tests.put('campaign', id) from x;
 update campaign.campaigns set status = 'under_review' where id = tests.id('campaign');
+select tests.ok((select status = 'under_review' from campaign.campaigns where id = tests.id('campaign')),
+                'a verified mosque submits a campaign for review without any operational region');
 select tests.fails($$update campaign.campaigns set status = 'approved' where id = tests.id('campaign')$$,
                    'FORBIDDEN', 'mosque admin cannot approve own campaign');
 select tests.fails($$update campaign.campaigns set target_interest_count = 1 where id = tests.id('campaign')$$,
@@ -449,8 +438,8 @@ set role api_runtime;
 insert into app.organization_members (organization_id, profile_id, role_id, status, activated_at)
 values (tests.id('org_isp_a'), tests.id('isp_a_op'), tests.id('role_isp_operator'), 'active', now()),
        (tests.id('org_isp_b'), tests.id('isp_b_op'), tests.id('role_isp_operator'), 'active', now());
-select tests.fails($$insert into app.role_assignments (profile_id, role_id, scope_type, granted_by, approved_by, reason)
-                     select tests.id('identity'), id, 'platform', tests.id('identity'), tests.id('security'), 'self elevation'
+select tests.fails($$insert into app.role_assignments (profile_id, role_id, granted_by, approved_by, reason)
+                     select tests.id('identity'), id, tests.id('identity'), tests.id('security'), 'self elevation'
                      from app.roles where key = 'platform_admin'$$,
                    'violates', 'identity admin cannot grant a role to themselves');
 reset role;
@@ -726,7 +715,7 @@ select tests.ok(not exists (select 1 from integration.claim_outbox_events('worke
 
 select tests.login(tests.id('u_mosque_a'));
 set role api_runtime;
-select tests.fails($$select app.register_organization('platform_region', 'X', 'X')$$, 'cannot self-register',
+select tests.fails($$select app.register_organization('sponsor', 'X', 'X')$$, 'cannot self-register',
                    'platform organizations cannot self-register');
 reset role;
 
@@ -956,6 +945,14 @@ select tests.ok((select status = 'resolved' and resolved_at is not null from pri
                 and exists (select 1 from integration.outbox_events where event_type = 'privacy.request.status_changed'
                             and aggregate_id = tests.id('dsr1')),
                 'resolution is recorded, audited and published');
+
+select tests.ok(to_regclass('app.regions') is null and to_regclass('app.region_areas') is null
+                and not exists (select 1 from information_schema.columns
+                                where column_name = 'region_id'
+                                  and table_schema in ('app', 'mosque', 'campaign', 'sponsor', 'ads'))
+                and to_regprocedure('app.has_permission(text, uuid)') is null
+                and not exists (select 1 from app.roles where key = 'regional_operator'),
+                'operational regions are gone: no tables, region columns, region grants or regional role');
 
 \o
 \echo 'ALL P0 DATABASE TESTS PASSED'

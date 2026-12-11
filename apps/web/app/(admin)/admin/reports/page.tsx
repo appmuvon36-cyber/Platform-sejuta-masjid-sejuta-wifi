@@ -1,8 +1,8 @@
 'use client';
 
 import { AdminShell } from '@/components/admin/AdminShell';
-import { RegionMetricsTable } from '@/components/geo/RegionMetricsTable';
-import { downloadRegionMetricsCsv, useGeoRegions } from '@/components/geo/regionMetrics';
+import { ProvinceMetricsTable } from '@/components/geo/ProvinceMetricsTable';
+import { downloadProvinceMetricsCsv, useGeoProvinces } from '@/components/geo/provinceMetrics';
 import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { secondaryButton, Stat } from '@/components/portal/Controls';
 import { useResource } from '@/lib/api/useResource';
@@ -11,11 +11,11 @@ import { FileSpreadsheet, Printer } from 'lucide-react';
 
 const nf = new Intl.NumberFormat('id-ID');
 
-/** National program figures (GET /public/platform) and per-region readiness (GET /admin/geo/regions). */
+/** National program figures (GET /public/platform) and per-province readiness (GET /admin/geo/provinces). */
 export default function AdminReportsPage() {
   const stats = useResource((signal) => getPlatformStats(signal), []);
-  const regions = useGeoRegions();
-  const rows = regions.data ?? [];
+  const provinces = useGeoProvinces();
+  const rows = provinces.data ?? [];
 
   return (
     <AdminShell title="Laporan & Analitik" showBack backHref="/admin/dashboard">
@@ -33,9 +33,9 @@ export default function AdminReportsPage() {
               <Printer className="w-4 h-4" />
               Cetak
             </button>
-            <button type="button" onClick={() => downloadRegionMetricsCsv(rows)} disabled={rows.length === 0} className={secondaryButton}>
+            <button type="button" onClick={() => downloadProvinceMetricsCsv(rows)} disabled={rows.length === 0} className={secondaryButton}>
               <FileSpreadsheet className="w-4 h-4" />
-              Unduh CSV Wilayah
+              Unduh CSV Provinsi
             </button>
           </div>
         </div>
@@ -54,15 +54,15 @@ export default function AdminReportsPage() {
           </section>
         )}
 
-        <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Kesiapan per Wilayah</h2>
-        {regions.error ? (
-          <ApiErrorPanel error={regions.error} onRetry={regions.reload} />
-        ) : regions.loading && !regions.data ? (
-          <LoadingPanel label="Menyusun metrik wilayah..." />
+        <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Kesiapan per Provinsi</h2>
+        {provinces.error ? (
+          <ApiErrorPanel error={provinces.error} onRetry={provinces.reload} />
+        ) : provinces.loading && !provinces.data ? (
+          <LoadingPanel label="Menyusun metrik provinsi..." />
         ) : rows.length === 0 ? (
-          <EmptyPanel title="Belum ada wilayah operasional" />
+          <EmptyPanel title="Belum ada masjid terdaftar" />
         ) : (
-          <RegionMetricsTable rows={rows} />
+          <ProvinceMetricsTable rows={rows} />
         )}
       </div>
     </AdminShell>

@@ -70,7 +70,7 @@ export default function GeoAccountPage() {
         </section>
 
         <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
-          Lingkup wilayah dan akses tim analitik diatur tim platform melalui pengelolaan peran dan akses.
+          Akses tim analitik diatur tim platform melalui pengelolaan peran dan akses.
         </p>
 
         <button

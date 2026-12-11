@@ -10,7 +10,6 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal, cast
 
 from psycopg import AsyncConnection
 
@@ -122,7 +121,7 @@ async def list_active_assignments(
     conn: AsyncConnection[Row], profile_id: uuid.UUID
 ) -> list[RoleAssignment]:
     cursor = await conn.execute(
-        "select a.id as assignment_id, r.key as role, a.scope_type, a.scope_id, r.requires_mfa"
+        "select a.id as assignment_id, r.key as role, r.requires_mfa"
         "  from app.role_assignments a"
         "  join app.roles r on r.id = a.role_id"
         " where a.profile_id = %s"
@@ -135,8 +134,6 @@ async def list_active_assignments(
         RoleAssignment(
             assignment_id=row["assignment_id"],
             role=row["role"],
-            scope_type=cast(Literal["platform", "region"], row["scope_type"]),
-            scope_id=row["scope_id"],
             requires_mfa=bool(row["requires_mfa"]),
         )
         for row in await cursor.fetchall()
@@ -194,8 +191,8 @@ def build_grants(
                 Grant(
                     permission=permission,
                     role=assignment.role,
-                    scope_type=assignment.scope_type,
-                    scope_id=assignment.scope_id,
+                    scope_type="platform",
+                    scope_id=None,
                     requires_mfa=requires_mfa or assignment.requires_mfa,
                 )
             )

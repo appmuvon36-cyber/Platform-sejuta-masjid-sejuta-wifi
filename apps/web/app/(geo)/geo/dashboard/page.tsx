@@ -1,8 +1,8 @@
 'use client';
 
 import { GeoShell } from '@/components/geo/GeoShell';
-import { RegionMetricsTable } from '@/components/geo/RegionMetricsTable';
-import { byPriority, collectionPct, geoTotals, remainingInterests, useGeoRegions } from '@/components/geo/regionMetrics';
+import { ProvinceMetricsTable } from '@/components/geo/ProvinceMetricsTable';
+import { byPriority, collectionPct, geoTotals, remainingInterests, useGeoProvinces } from '@/components/geo/provinceMetrics';
 import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { Stat } from '@/components/portal/Controls';
 import { ChevronRight, Map, ShieldCheck } from 'lucide-react';
@@ -11,8 +11,8 @@ import Link from 'next/link';
 const nf = new Intl.NumberFormat('id-ID');
 
 export default function GeoDashboardPage() {
-  const regions = useGeoRegions();
-  const rows = regions.data ?? [];
+  const provinces = useGeoProvinces();
+  const rows = provinces.data ?? [];
   const totals = geoTotals(rows);
   const top = [...rows].sort(byPriority).slice(0, 4);
 
@@ -20,24 +20,24 @@ export default function GeoDashboardPage() {
     <GeoShell title="Geo & Network" showBack backHref="/">
       <div className="space-y-5">
         <section className="space-y-1">
-          <h1 className="text-lg sm:text-xl font-extrabold text-[#102F60] dark:text-white">Ringkasan Wilayah</h1>
+          <h1 className="text-lg sm:text-xl font-extrabold text-[#102F60] dark:text-white">Ringkasan Provinsi</h1>
           <p className="text-xs text-[#5B6474] dark:text-slate-300">
-            Kesiapan masjid, kampanye, dan minat warga per wilayah operasional yang Anda kelola.
+            Kesiapan masjid, kampanye, dan minat warga per provinsi, berdasarkan alamat masjid.
           </p>
         </section>
 
-        {regions.error ? (
-          <ApiErrorPanel error={regions.error} onRetry={regions.reload} />
-        ) : regions.loading && !regions.data ? (
-          <LoadingPanel label="Memuat metrik wilayah..." />
+        {provinces.error ? (
+          <ApiErrorPanel error={provinces.error} onRetry={provinces.reload} />
+        ) : provinces.loading && !provinces.data ? (
+          <LoadingPanel label="Memuat metrik provinsi..." />
         ) : rows.length === 0 ? (
-          <EmptyPanel title="Belum ada wilayah operasional">
-            Wilayah yang telah dipublikasikan dan berada dalam lingkup penugasan Anda akan tampil di sini.
+          <EmptyPanel title="Belum ada masjid terdaftar">
+            Provinsi tampil di sini setelah ada masjid yang mendaftar dengan alamatnya.
           </EmptyPanel>
         ) : (
           <>
             <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <Stat label="Wilayah Operasional" value={nf.format(totals.regions)} />
+              <Stat label="Provinsi" value={nf.format(totals.provinces)} />
               <Stat label="Masjid Terverifikasi" value={nf.format(totals.mosques_verified)} tone="green" />
               <Stat label="Kampanye Menghimpun Minat" value={nf.format(totals.campaigns_collecting)} tone="amber" />
               <Stat label="Layanan Aktif" value={nf.format(totals.campaigns_active)} tone="green" />
@@ -60,8 +60,8 @@ export default function GeoDashboardPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {top.map((reg) => (
                   <Link
-                    key={reg.id}
-                    href={`/geo/regions/${reg.id}`}
+                    key={reg.code}
+                    href={`/geo/provinces/${reg.code}`}
                     className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 flex items-center justify-between gap-3 hover:border-[#15803D]"
                   >
                     <div className="min-w-0">
@@ -78,8 +78,8 @@ export default function GeoDashboardPage() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Semua Wilayah</h2>
-              <RegionMetricsTable rows={rows} hrefBase="/geo/regions" />
+              <h2 className="text-sm font-extrabold text-[#102F60] dark:text-white">Semua Provinsi</h2>
+              <ProvinceMetricsTable rows={rows} hrefBase="/geo/provinces" />
             </section>
           </>
         )}

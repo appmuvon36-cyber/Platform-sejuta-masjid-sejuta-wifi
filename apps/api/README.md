@@ -52,7 +52,6 @@ default project baru). Token HS256 ditolak.
 | Method | Path | Akses |
 |---|---|---|
 | GET | `/public/geography/{provinces,cities,districts,villages}` | Publik — kode wilayah resmi Kemendagri |
-| GET | `/public/regions` | Publik — wilayah operasional yang dipublikasikan |
 | GET | `/public/platform` | Publik — angka agregat program |
 | GET | `/public/mosques`, `/public/mosques/{id\|slug}` | Publik — hanya masjid terverifikasi & publik, cursor + rate limit |
 | GET | `/public/campaigns`, `/public/campaigns/{id\|slug}` | Publik — kampanye terbit + progres agregat + area kelayakan |

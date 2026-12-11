@@ -1,9 +1,7 @@
-"""Platform review against the real schema: regions, mosque verification,
-organization approval and campaign review/publication."""
+"""Platform review against the real schema: mosque verification, organization
+approval, campaign review/publication and province readiness metrics."""
 
 from __future__ import annotations
-
-import uuid
 
 import httpx
 
@@ -18,7 +16,7 @@ SUKASARI = {
 }
 
 
-async def test_mosque_verification_region_and_campaign_review(
+async def test_mosque_verification_and_campaign_review(
     api: httpx.AsyncClient, world: World
 ) -> None:
     world.geography()
@@ -55,45 +53,13 @@ async def test_mosque_verification_region_and_campaign_review(
     await actors.use("outsider")
     assert (await api.get("/api/v1/admin/mosques")).status_code == 403
 
-    # Regions: created as draft, need an area before publishing.
-    await actors.use("platform")
-    code = f"bdg-{uuid.uuid4().hex[:6]}"
-    region = await api.post(
-        "/api/v1/admin/regions", json={"code": code, "name": "Bandung Raya"}, headers=csrf(api)
-    )
-    assert region.status_code == 201, region.text
-    region_id = region.json()["data"]["id"]
-    early = await api.patch(
-        f"/api/v1/admin/regions/{region_id}", json={"status": "published"}, headers=csrf(api)
-    )
-    assert early.status_code == 409
-    assert early.json()["error"]["code"] == "REGION_AREA_REQUIRED"
-    wrong_city = await api.post(
-        f"/api/v1/admin/regions/{region_id}/areas",
-        json={"province_code": "31", "city_code": "32.73"},
-        headers=csrf(api),
-    )
-    assert wrong_city.status_code == 422
-    area = await api.post(
-        f"/api/v1/admin/regions/{region_id}/areas",
-        json={"province_code": "32", "city_code": "32.73"},
-        headers=csrf(api),
-    )
-    assert area.status_code == 201, area.text
-    assert area.json()["data"]["areas"][0]["city_name"] == "KOTA BANDUNG"
-    published = await api.patch(
-        f"/api/v1/admin/regions/{region_id}", json={"status": "published"}, headers=csrf(api)
-    )
-    assert published.status_code == 200, published.text
-    assert published.json()["data"]["published_at"] is not None
-
     await actors.use("reviewer")
     queue = await api.get("/api/v1/admin/mosques", params={"verification_status": "submitted"})
     assert queue.status_code == 200, queue.text
     [listed] = [m for m in queue.json()["data"] if m["id"] == mosque_id]
-    assert listed["suggested_region"]["id"] == region_id
     assert listed["city_name"] == "KOTA BANDUNG"
-    assert listed["region"] is None
+    assert listed["province_name"] == "JAWA BARAT"
+    assert "region" not in listed
 
     skip = await api.post(
         f"/api/v1/admin/mosques/{mosque_id}/verification",
@@ -107,25 +73,12 @@ async def test_mosque_verification_region_and_campaign_review(
         headers=csrf(api),
     )
     assert review.status_code == 200, review.text
-    no_region = await api.post(
-        f"/api/v1/admin/mosques/{mosque_id}/verification",
-        json={"decision": "verified"},
-        headers=csrf(api),
-    )
-    assert no_region.json()["error"]["code"] == "MOSQUE_REGION_REQUIRED"
     no_note = await api.post(
         f"/api/v1/admin/mosques/{mosque_id}/verification",
         json={"decision": "rejected"},
         headers=csrf(api),
     )
     assert no_note.status_code == 422
-    assigned = await api.put(
-        f"/api/v1/admin/mosques/{mosque_id}/region",
-        json={"region_id": region_id},
-        headers=csrf(api),
-    )
-    assert assigned.status_code == 200, assigned.text
-    assert assigned.json()["data"]["region"]["code"] == code
     verified = await api.post(
         f"/api/v1/admin/mosques/{mosque_id}/verification",
         json={"decision": "verified", "note": "Dokumen DKM sesuai."},
@@ -206,29 +159,24 @@ async def test_mosque_verification_region_and_campaign_review(
     }
     assert {
         "mosque.verification.under_review",
-        "mosque.region.assign",
         "mosque.verification.verified",
         "campaign.approved",
         "campaign.published",
         "campaign.paused",
     } <= actions
 
-    # Geo readiness: aggregate counts per published region, no household data.
-    geo = await api.get("/api/v1/admin/geo/regions")
+    # Geo readiness: aggregate counts per province of the mosque address.
+    geo = await api.get("/api/v1/admin/geo/provinces")
     assert geo.status_code == 200, geo.text
-    [metrics] = [r for r in geo.json()["data"] if r["id"] == region_id]
-    assert metrics["area_count"] >= 1
-    assert metrics["mosques_total"] == 1
-    assert metrics["mosques_verified"] == 1
-    assert metrics["campaigns_collecting"] == 1
-    assert metrics["campaigns_active"] == 0
-    assert metrics["mosques_without_campaign"] == 0
-    assert metrics["valid_interests"] == 0
+    [metrics] = [r for r in geo.json()["data"] if r["code"] == "32"]
+    assert metrics["name"] == "JAWA BARAT"
+    assert metrics["mosques_total"] >= 1
+    assert metrics["mosques_verified"] >= 1
+    assert metrics["campaigns_collecting"] >= 1
+    assert metrics["target_interests"] >= 20
     assert set(metrics) == {
-        "id",
         "code",
         "name",
-        "area_count",
         "mosques_total",
         "mosques_verified",
         "mosques_without_campaign",
@@ -239,5 +187,6 @@ async def test_mosque_verification_region_and_campaign_review(
         "collected_interests",
         "valid_interests",
     }
+    assert (await api.get("/api/v1/admin/regions")).status_code == 404
     await actors.use("outsider")
-    assert (await api.get("/api/v1/admin/geo/regions")).status_code == 403
+    assert (await api.get("/api/v1/admin/geo/provinces")).status_code == 403

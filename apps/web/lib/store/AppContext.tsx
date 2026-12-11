@@ -52,7 +52,6 @@ interface AppContextValue {
     loggedIn: boolean;
     adminName: string;
     roleLabel: string;
-    regionScope: string;
   };
 
   // ISP Partner Management state & actions

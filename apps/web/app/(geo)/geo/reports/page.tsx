@@ -1,8 +1,8 @@
 'use client';
 
 import { GeoShell } from '@/components/geo/GeoShell';
-import { RegionMetricsTable } from '@/components/geo/RegionMetricsTable';
-import { downloadRegionMetricsCsv, geoTotals, useGeoRegions } from '@/components/geo/regionMetrics';
+import { ProvinceMetricsTable } from '@/components/geo/ProvinceMetricsTable';
+import { downloadProvinceMetricsCsv, geoTotals, useGeoProvinces } from '@/components/geo/provinceMetrics';
 import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { secondaryButton, Stat } from '@/components/portal/Controls';
 import { FileSpreadsheet, Printer } from 'lucide-react';
@@ -10,8 +10,8 @@ import { FileSpreadsheet, Printer } from 'lucide-react';
 const nf = new Intl.NumberFormat('id-ID');
 
 export default function GeoReportsPage() {
-  const regions = useGeoRegions();
-  const rows = regions.data ?? [];
+  const provinces = useGeoProvinces();
+  const rows = provinces.data ?? [];
   const totals = geoTotals(rows);
 
   return (
@@ -19,9 +19,9 @@ export default function GeoReportsPage() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-lg sm:text-xl font-extrabold text-[#102F60] dark:text-white">Laporan Kesiapan Wilayah</h1>
+            <h1 className="text-lg sm:text-xl font-extrabold text-[#102F60] dark:text-white">Laporan Kesiapan per Provinsi</h1>
             <p className="text-xs text-[#5B6474] dark:text-slate-300">
-              Data agregat non-PII per wilayah, dihitung langsung dari basis data platform per{' '}
+              Data agregat non-PII per provinsi, dihitung langsung dari basis data platform per{' '}
               {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}.
             </p>
           </div>
@@ -30,19 +30,19 @@ export default function GeoReportsPage() {
               <Printer className="w-4 h-4" />
               Cetak
             </button>
-            <button type="button" onClick={() => downloadRegionMetricsCsv(rows)} disabled={rows.length === 0} className={secondaryButton}>
+            <button type="button" onClick={() => downloadProvinceMetricsCsv(rows)} disabled={rows.length === 0} className={secondaryButton}>
               <FileSpreadsheet className="w-4 h-4" />
               Unduh CSV
             </button>
           </div>
         </div>
 
-        {regions.error ? (
-          <ApiErrorPanel error={regions.error} onRetry={regions.reload} />
-        ) : regions.loading && !regions.data ? (
+        {provinces.error ? (
+          <ApiErrorPanel error={provinces.error} onRetry={provinces.reload} />
+        ) : provinces.loading && !provinces.data ? (
           <LoadingPanel label="Menyusun laporan..." />
         ) : rows.length === 0 ? (
-          <EmptyPanel title="Belum ada wilayah operasional" />
+          <EmptyPanel title="Belum ada masjid terdaftar" />
         ) : (
           <>
             <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -51,7 +51,7 @@ export default function GeoReportsPage() {
               <Stat label="Proses ISP" value={nf.format(totals.campaigns_in_progress)} />
               <Stat label="Layanan Aktif" value={nf.format(totals.campaigns_active)} tone="green" />
             </section>
-            <RegionMetricsTable rows={rows} />
+            <ProvinceMetricsTable rows={rows} />
           </>
         )}
       </div>

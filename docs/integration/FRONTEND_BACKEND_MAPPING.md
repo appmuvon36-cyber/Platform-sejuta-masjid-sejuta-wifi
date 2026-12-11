@@ -12,7 +12,7 @@
 | Sponsor /sponsor/* | /api/v1/sponsor/*, /api/v1/admin/sponsorship/* | Partial; seed state remains |
 | Finance /finance/* | /api/v1/admin/finance/* | Partial; static context remains |
 | Super Admin /admin/* | /api/v1/admin/* | Partial; some static metrics/context |
-| Regional /geo/* | /api/v1/admin/regions/* and operations queues | Partial; report API absent |
+| Geo /geo/* | /api/v1/admin/geo/provinces (metrik per provinsi, ADR 0009) | Integrated |
 | Support /support/* | /api/v1/support/*, /api/v1/notifications/* | Partial; worker delivery absent |
 
 AppContext still imports lib/data/seed.ts and lib/data/portalsSeed.ts and keeps business state in memory. AGENTS.md also lists hardcoded metrics, Math.random IDs, sample installation evidence and picsum patterns. Remove these only alongside real typed API integration, correct loading/error/empty states and tests. Preserve existing UI/design tokens.

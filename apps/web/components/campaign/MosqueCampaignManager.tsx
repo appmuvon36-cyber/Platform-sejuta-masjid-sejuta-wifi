@@ -325,7 +325,7 @@ function CampaignDetail({
 /**
  * Campaign list, drafting, editing and submission for one mosque. Used by the
  * mosque portal (pengurus) and by campaign operators, who manage campaigns
- * for verified mosques in their region (`campaign.create`).
+ * for any verified mosque (`campaign.create`).
  */
 export function MosqueCampaignManager({ mosque: profile, canManage }: { mosque: MosqueProfile; canManage: boolean }) {
   const mosque: MosqueProfile = { ...profile, can_manage: canManage };
@@ -339,7 +339,7 @@ export function MosqueCampaignManager({ mosque: profile, canManage }: { mosque: 
     <div className="space-y-4 max-w-3xl">
       {!verified && (
         <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3.5 text-xs text-amber-900 dark:text-amber-200">
-          Draf kampanye dapat disiapkan sekarang, tetapi hanya dapat diajukan setelah masjid terverifikasi dan ditetapkan ke wilayah program oleh admin.
+          Draf kampanye dapat disiapkan sekarang, tetapi hanya dapat diajukan setelah masjid diverifikasi oleh Team Official Sejuta Masjid Sejuta Wifi.
         </div>
       )}
 

@@ -1,5 +1,5 @@
-"""DTOs for platform review: mosque verification,
-operational regions and campaign review (API_CONTRACTS §4, §10)."""
+"""DTOs for platform review: mosque verification, province readiness
+metrics and campaign review (API_CONTRACTS §4, §10)."""
 
 from __future__ import annotations
 
@@ -9,11 +9,8 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
-from app.core.types import CITY_CODE, PROVINCE_CODE
-
 MosqueStatus = Literal["draft", "submitted", "under_review", "verified", "rejected", "suspended"]
 OrganizationStatus = Literal["pending", "approved", "suspended", "rejected"]
-RegionStatus = Literal["draft", "published", "archived"]
 CampaignStatus = Literal[
     "draft",
     "under_review",
@@ -42,12 +39,6 @@ class _Input(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
-class AdminRegionRef(BaseModel):
-    id: uuid.UUID
-    code: str
-    name: str
-
-
 class AdminMosqueView(BaseModel):
     id: uuid.UUID
     organization_id: uuid.UUID
@@ -63,8 +54,6 @@ class AdminMosqueView(BaseModel):
     submitted_at: datetime | None
     verified_at: datetime | None
     created_at: datetime
-    region: AdminRegionRef | None
-    suggested_region: AdminRegionRef | None
     province_name: str | None
     city_name: str | None
     district_name: str | None
@@ -85,10 +74,6 @@ class MosqueDecision(_Input):
         return self
 
 
-class MosqueRegionChange(_Input):
-    region_id: uuid.UUID
-
-
 class DocumentReview(_Input):
     decision: Literal["approved", "rejected"]
     note: Note | None = None
@@ -100,31 +85,11 @@ class DocumentReview(_Input):
         return self
 
 
-class RegionAreaView(BaseModel):
-    id: uuid.UUID
-    province_code: str
-    province_name: str | None
-    city_code: str | None
-    city_name: str | None
+class GeoProvinceMetrics(BaseModel):
+    """Aggregate, non-PII readiness figures for one province (mosque address)."""
 
-
-class AdminRegionView(BaseModel):
-    id: uuid.UUID
     code: str
     name: str
-    status: RegionStatus
-    published_at: datetime | None
-    mosque_count: int
-    areas: list[RegionAreaView]
-
-
-class GeoRegionMetrics(BaseModel):
-    """Aggregate, non-PII readiness figures for one published region."""
-
-    id: uuid.UUID
-    code: str
-    name: str
-    area_count: int
     mosques_total: int
     mosques_verified: int
     mosques_without_campaign: int
@@ -136,32 +101,11 @@ class GeoRegionMetrics(BaseModel):
     valid_interests: int
 
 
-class RegionCreate(_Input):
-    code: Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{1,62}$")]
-    name: Annotated[str, StringConstraints(min_length=2, max_length=120)]
-
-
-class RegionUpdate(_Input):
-    name: Annotated[str, StringConstraints(min_length=2, max_length=120)] | None = None
-    status: RegionStatus | None = None
-
-
-class RegionAreaCreate(_Input):
-    province_code: Annotated[str, StringConstraints(pattern=PROVINCE_CODE)]
-    city_code: Annotated[str, StringConstraints(pattern=CITY_CODE)] | None = None
-
-    @model_validator(mode="after")
-    def _city_in_province(self) -> Self:
-        if self.city_code is not None and not self.city_code.startswith(self.province_code + "."):
-            raise ValueError("The city must belong to the province.")
-        return self
-
-
 class AdminCampaignView(BaseModel):
     id: uuid.UUID
     mosque_id: uuid.UUID
     mosque_name: str
-    region_name: str | None
+    province_name: str | None
     title: str
     summary: str
     status: CampaignStatus

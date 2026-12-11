@@ -165,8 +165,8 @@ _QUEUES: tuple[tuple[str, str, str, str, str], ...] = (
 )
 
 _ASSIGNMENTS = (
-    "select ra.id, ra.profile_id, r.key as role_key, r.name as role_name, ra.scope_type,"
-    " ra.scope_id, ra.grant_channel, app.staff_display_name(ra.granted_by) as granted_by_name,"
+    "select ra.id, ra.profile_id, r.key as role_key, r.name as role_name, ra.grant_channel,"
+    " app.staff_display_name(ra.granted_by) as granted_by_name,"
     " app.staff_display_name(ra.approved_by) as approved_by_name, ra.reason, ra.valid_from,"
     " ra.expires_at, ra.revoked_at, ra.revoke_reason"
     " from app.role_assignments ra join app.roles r on r.id = ra.role_id"
@@ -511,9 +511,9 @@ async def grant_role(
         role_key, days = match.group(1), match.group(2)
         with domain_errors():
             cursor = await conn.execute(
-                "insert into app.role_assignments (profile_id, role_id, scope_type, granted_by,"
+                "insert into app.role_assignments (profile_id, role_id, granted_by,"
                 " approved_by, reason, expires_at)"
-                " select %(profile)s, r.id, 'platform', %(actor)s, %(approver)s, %(reason)s,"
+                " select %(profile)s, r.id, %(actor)s, %(approver)s, %(reason)s,"
                 " case when %(days)s::int is null then null"
                 "      else now() + make_interval(days => %(days)s::int) end"
                 " from app.roles r where r.key = %(role)s and r.scope_type = 'platform'"

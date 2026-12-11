@@ -15,7 +15,7 @@ import {
   type MosqueUpdateRequest,
 } from '@sejuta/api-client';
 import { MosqueVerificationBadge } from '@sejuta/ui/StatusBadge';
-import { AlertCircle, Building2, Calendar, Edit3, ExternalLink, Eye, MapPin, Send, Users, X } from 'lucide-react';
+import { AlertCircle, Building2, Calendar, Edit3, ExternalLink, Eye, Send, Users, X } from 'lucide-react';
 import { useState } from 'react';
 
 const INPUT_CLASS =
@@ -246,7 +246,6 @@ function ProfileBody({ mosque }: { mosque: MosqueProfile }) {
                 { icon: Users, label: 'Kapasitas Jamaah', value: mosque.capacity_estimate ? `± ${mosque.capacity_estimate.toLocaleString('id-ID')} orang` : '-' },
                 { icon: Calendar, label: 'Diajukan / Terverifikasi', value: `${formatDate(mosque.submitted_at)} / ${formatDate(mosque.verified_at)}` },
                 { icon: Eye, label: 'Tampil di Direktori Publik', value: mosque.public_visibility ? 'Ya' : 'Tidak' },
-                { icon: MapPin, label: 'Wilayah Program', value: mosque.region?.name ?? 'Belum ditetapkan admin' },
               ].map(({ icon: Icon, label, value }) => (
                 <div key={label} className="flex items-start gap-2.5">
                   <Icon className="w-4 h-4 text-[#15803D] mt-0.5 shrink-0" />

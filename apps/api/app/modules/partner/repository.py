@@ -560,9 +560,8 @@ async def get_campaign_allocation_scope(
 ) -> dict[str, Any] | None:
     cursor = await conn.execute(
         """
-        select c.id, c.status, m.region_id
+        select c.id, c.status
           from campaign.campaigns c
-          join mosque.mosques m on m.id = c.mosque_id
          where c.id = %s
         """,
         (campaign_id,),

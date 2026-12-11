@@ -1,8 +1,8 @@
 'use client';
 
 import { AdminShell } from '@/components/admin/AdminShell';
-import { RegionMetricsTable } from '@/components/geo/RegionMetricsTable';
-import { useGeoRegions } from '@/components/geo/regionMetrics';
+import { ProvinceMetricsTable } from '@/components/geo/ProvinceMetricsTable';
+import { useGeoProvinces } from '@/components/geo/provinceMetrics';
 import { PublicMosqueMap } from '@/components/maps/PublicMosqueMap';
 import { ApiErrorPanel, EmptyPanel, LoadingPanel, LoadMoreButton } from '@/components/portal/ApiStates';
 import { Tabs } from '@/components/portal/Controls';
@@ -12,7 +12,7 @@ import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
-type Tab = 'PETA' | 'WILAYAH';
+type Tab = 'PETA' | 'PROVINSI';
 
 export default function AdminGeoPage() {
   const [tab, setTab] = useState<Tab>('PETA');
@@ -20,7 +20,7 @@ export default function AdminGeoPage() {
     (cursor, signal) => listPublicMosques({ cursor, limit: 100 }, signal),
     [],
   );
-  const regions = useGeoRegions();
+  const provinces = useGeoProvinces();
 
   return (
     <AdminShell title="Peta & Jaringan" showBack backHref="/admin/dashboard">
@@ -31,7 +31,7 @@ export default function AdminGeoPage() {
             onChange={setTab}
             options={[
               { id: 'PETA', label: 'Peta Masjid' },
-              { id: 'WILAYAH', label: 'Metrik Wilayah' },
+              { id: 'PROVINSI', label: 'Metrik Provinsi' },
             ]}
           />
           <Link
@@ -56,17 +56,17 @@ export default function AdminGeoPage() {
           </>
         )}
 
-        {tab === 'WILAYAH' &&
-          (regions.error ? (
-            <ApiErrorPanel error={regions.error} onRetry={regions.reload} />
-          ) : regions.loading && !regions.data ? (
-            <LoadingPanel label="Memuat metrik wilayah..." />
-          ) : !regions.data || regions.data.length === 0 ? (
-            <EmptyPanel title="Belum ada wilayah operasional">
-              Publikasikan wilayah di Organisasi → Wilayah Operasional agar metriknya tampil di sini.
+        {tab === 'PROVINSI' &&
+          (provinces.error ? (
+            <ApiErrorPanel error={provinces.error} onRetry={provinces.reload} />
+          ) : provinces.loading && !provinces.data ? (
+            <LoadingPanel label="Memuat metrik provinsi..." />
+          ) : !provinces.data || provinces.data.length === 0 ? (
+            <EmptyPanel title="Belum ada masjid terdaftar">
+              Provinsi tampil di sini setelah ada masjid yang mendaftar dengan alamatnya.
             </EmptyPanel>
           ) : (
-            <RegionMetricsTable rows={regions.data} />
+            <ProvinceMetricsTable rows={provinces.data} />
           ))}
       </div>
     </AdminShell>

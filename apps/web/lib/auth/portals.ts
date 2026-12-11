@@ -44,7 +44,7 @@ export const PORTALS: Record<PortalKey, PortalRule> = {
     dashboardLabel: 'Dashboard Kampanye',
     loginPath: '/campaign/login',
     homePath: '/campaign/dashboard',
-    platformRoles: ['campaign_operator', 'regional_operator'],
+    platformRoles: ['campaign_operator'],
   },
   finance: {
     label: 'Keuangan',
@@ -58,7 +58,7 @@ export const PORTALS: Record<PortalKey, PortalRule> = {
     dashboardLabel: 'Dashboard Geo & Jaringan',
     loginPath: '/geo/login',
     homePath: '/geo/dashboard',
-    platformRoles: ['regional_operator', 'allocation_operator'],
+    platformRoles: ['allocation_operator'],
   },
   support: {
     label: 'Dukungan',
@@ -104,7 +104,6 @@ export const ROLE_LABELS: Record<string, string> = {
   isp_applicant: 'Pendaftar ISP',
   isp_admin: 'Admin ISP',
   isp_operator: 'Operator ISP',
-  regional_operator: 'Operator Wilayah',
   campaign_operator: 'Operator Kampanye',
   partner_operator: 'Operator Kemitraan',
   allocation_operator: 'Operator Alokasi',

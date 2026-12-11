@@ -22,8 +22,8 @@ begin
   end loop;
 end $$;
 
-insert into app.role_assignments (profile_id, role_id, scope_type, grant_channel, reason)
-select tests.id(u), r.id, 'platform', 'bootstrap', 'test bootstrap'
+insert into app.role_assignments (profile_id, role_id, grant_channel, reason)
+select tests.id(u), r.id, 'bootstrap', 'test bootstrap'
 from (values ('spon_op1', 'sponsorship_operator'), ('spon_op2', 'sponsorship_operator'),
              ('fin_op', 'finance_operator'), ('fin_appr', 'finance_approver'),
              ('ads_op1', 'advertising_operator'), ('ads_op2', 'advertising_operator'),

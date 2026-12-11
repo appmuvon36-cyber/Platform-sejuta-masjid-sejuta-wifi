@@ -104,8 +104,6 @@ class MembershipView(BaseModel):
 
 class RoleAssignmentView(BaseModel):
     role: str
-    scope_type: Literal["platform", "region"]
-    scope_id: uuid.UUID | None
 
 
 class MfaStatus(BaseModel):

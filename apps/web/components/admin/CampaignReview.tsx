@@ -152,7 +152,7 @@ export function CampaignReview({ caps }: { caps: Set<string> }) {
                   </div>
                   <p className="text-xs text-[#5B6474] dark:text-slate-300 truncate">
                     {c.mosque_name}
-                    {c.region_name ? ` · ${c.region_name}` : ''}
+                    {c.province_name ? ` · ${c.province_name}` : ''}
                   </p>
                   <div className="h-1.5 rounded-full bg-[#E2E8F0] dark:bg-[#1E3A5F] overflow-hidden">
                     <div className="h-full bg-[#15803D]" style={{ width: `${pct}%` }} />

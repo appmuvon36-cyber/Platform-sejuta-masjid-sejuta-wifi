@@ -21,12 +21,10 @@ import { useDebounced } from '@/lib/api/useDebounced';
 import { useResource } from '@/lib/api/useResource';
 import { useApp } from '@/lib/store/AppContext';
 import {
-  assignMosqueRegion,
   decideMosque,
   getMosqueDocumentLink,
   listAdminMosques,
   listMosqueDocuments,
-  listPublishedRegions,
   reviewMosqueDocument,
   type AdminMosqueView,
   type MosqueDecision,
@@ -135,7 +133,7 @@ export function MosqueReview({ caps }: { caps: Set<string> }) {
                   <p className="text-xs text-[#5B6474] dark:text-slate-300 truncate">{m.organization_legal_name}</p>
                   <p className="text-[11px] text-[#5B6474] dark:text-slate-400 inline-flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5" />
-                    {m.city_name ?? 'Alamat belum lengkap'} · {m.region ? `Wilayah ${m.region.name}` : 'Belum ada wilayah operasional'}
+                    {m.city_name ? [m.city_name, m.province_name].filter(Boolean).join(', ') : 'Alamat belum lengkap'}
                   </p>
                   {m.submitted_at && (
                     <p className="text-[11px] text-[#5B6474] dark:text-slate-400">Diajukan {formatDateTime(m.submitted_at)}</p>
@@ -173,7 +171,6 @@ function MosqueDetail({
   const [note, setNote] = useState('');
   const [noteMissing, setNoteMissing] = useState(false);
   const canVerify = caps.has('mosque.verify');
-  const canAssign = caps.has('mosque.update_scoped');
   const canReviewDocs = caps.has('mosque.document.review');
   const status = MOSQUE_VERIFICATION[mosque.verification_status];
   const decisions = canVerify ? DECISIONS[mosque.verification_status] ?? [] : [];
@@ -212,7 +209,6 @@ function MosqueDetail({
         </p>
       )}
 
-      {canAssign && <RegionAssign mosque={mosque} onChanged={onChanged} />}
       {canReviewDocs && <DocumentList mosqueId={mosque.id} />}
 
       {decisions.length > 0 && (
@@ -228,9 +224,6 @@ function MosqueDetail({
               className={textareaClass}
             />
           </Field>
-          {mosque.verification_status === 'under_review' && !mosque.region && (
-            <p className="text-[11px] text-[#B45309]">Tetapkan wilayah operasional sebelum memverifikasi masjid.</p>
-          )}
           <FormError message={noteMissing ? 'Catatan minimal 3 karakter wajib diisi untuk keputusan ini.' : action.error} />
           <div className="flex flex-wrap gap-2">
             {decisions.map((d) => (
@@ -257,53 +250,6 @@ function Info({ label, children }: { label: string; children: React.ReactNode })
       <p className="text-[11px] font-bold text-[#5B6474] dark:text-slate-400">{label}</p>
       <div className="font-semibold text-[#102F60] dark:text-white break-words">{children}</div>
     </div>
-  );
-}
-
-function RegionAssign({ mosque, onChanged }: { mosque: AdminMosqueView; onChanged: (m: AdminMosqueView) => void }) {
-  const regions = useResource((signal) => listPublishedRegions(signal), []);
-  const action = useAction();
-  const [regionId, setRegionId] = useState(mosque.region?.id ?? mosque.suggested_region?.id ?? '');
-
-  return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-extrabold text-[#102F60] dark:text-white">Wilayah Operasional</h3>
-      {regions.error ? (
-        <ApiErrorPanel error={regions.error} onRetry={regions.reload} />
-      ) : !regions.data ? (
-        <p className="text-[#5B6474]">Memuat wilayah...</p>
-      ) : regions.data.length === 0 ? (
-        <p className="text-[#5B6474] dark:text-slate-300">Belum ada wilayah operasional aktif. Buat dan aktifkan wilayah di tab Wilayah Operasional.</p>
-      ) : (
-        <form
-          className="flex flex-col sm:flex-row gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!regionId) return;
-            void action.run(async () => onChanged(await assignMosqueRegion(mosque.id, regionId)), 'Wilayah operasional masjid disimpan.');
-          }}
-        >
-          <select
-            value={regionId}
-            onChange={(e) => setRegionId(e.target.value)}
-            aria-label="Wilayah operasional"
-            className={`${inputClass} flex-1`}
-          >
-            <option value="">Pilih wilayah</option>
-            {regions.data.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-                {mosque.suggested_region?.id === r.id ? ' (sesuai alamat)' : ''}
-              </option>
-            ))}
-          </select>
-          <button type="submit" disabled={action.busy || !regionId || regionId === mosque.region?.id} className={secondaryButton}>
-            Simpan Wilayah
-          </button>
-        </form>
-      )}
-      <FormError message={action.error} />
-    </section>
   );
 }
 

@@ -18,14 +18,6 @@ function base(me: MeView | null, portal: PortalKey) {
   };
 }
 
-function regionScope(me: MeView | null): string {
-  const assignment = me?.role_assignments.find(
-    (a) => a.role === 'campaign_operator' || a.role === 'regional_operator'
-  );
-  if (!assignment) return '';
-  return assignment.scope_type === 'platform' ? 'Seluruh wilayah' : 'Wilayah penugasan';
-}
-
 export function derivePortalSessions(me: MeView | null) {
   const mosque = base(me, 'mosque');
   const campaign = base(me, 'campaign');
@@ -46,7 +38,6 @@ export function derivePortalSessions(me: MeView | null) {
       loggedIn: campaign.loggedIn,
       adminName: campaign.name,
       roleLabel: campaign.role,
-      regionScope: regionScope(me),
     },
     ispSession: {
       loggedIn: isp.loggedIn,

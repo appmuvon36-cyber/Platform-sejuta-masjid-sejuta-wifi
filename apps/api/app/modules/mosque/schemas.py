@@ -46,12 +46,6 @@ class MosqueUpdateRequest(StrictModel):
     address: AddressInput | None = None
 
 
-class RegionView(BaseModel):
-    id: uuid.UUID
-    code: str
-    name: str
-
-
 class AddressView(BaseModel):
     area: AreaView
     postal_code: str | None
@@ -73,7 +67,6 @@ class MosqueProfile(BaseModel):
     public_visibility: bool
     submitted_at: datetime | None
     verified_at: datetime | None
-    region: RegionView | None
     address: AddressView | None
     version: int
     can_manage: bool

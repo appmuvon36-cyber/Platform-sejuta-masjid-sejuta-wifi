@@ -12,21 +12,21 @@ export default function CampaignReportsPage() {
   const all = (campaigns.data ?? []).filter((c) => c.status !== 'draft');
   const validTotal = all.reduce((sum, c) => sum + c.valid_interest_count, 0);
   const avg = all.length ? Math.round(all.reduce((sum, c) => sum + progressPct(c), 0) / all.length) : 0;
-  const byRegion = new Map<string, { campaigns: number; valid: number; active: number }>();
+  const byProvince = new Map<string, { campaigns: number; valid: number; active: number }>();
   for (const c of all) {
-    const key = c.region_name ?? 'Wilayah belum ditetapkan';
-    const row = byRegion.get(key) ?? { campaigns: 0, valid: 0, active: 0 };
+    const key = c.province_name ?? 'Provinsi belum tercatat';
+    const row = byProvince.get(key) ?? { campaigns: 0, valid: 0, active: 0 };
     row.campaigns += 1;
     row.valid += c.valid_interest_count;
     if (c.status === 'active' || c.status === 'renewed') row.active += 1;
-    byRegion.set(key, row);
+    byProvince.set(key, row);
   }
 
   return (
     <CampaignShell title="Laporan Kampanye" showBack backHref="/campaign/dashboard">
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-          <p className="text-xs text-[#5B6474] dark:text-slate-300">Data langsung dari kampanye di wilayah Anda.</p>
+          <p className="text-xs text-[#5B6474] dark:text-slate-300">Data langsung dari seluruh kampanye platform.</p>
           <button type="button" onClick={() => window.print()} disabled={!campaigns.data} className={secondaryButton}>
             <Printer className="w-4 h-4" /> Cetak / Simpan PDF
           </button>
@@ -49,20 +49,20 @@ export default function CampaignReportsPage() {
               ))}
             </div>
             <section className={`${cardClass} overflow-x-auto`}>
-              <h2 className="text-sm font-bold text-[#102F60] dark:text-white mb-2">Ringkasan per Wilayah</h2>
+              <h2 className="text-sm font-bold text-[#102F60] dark:text-white mb-2">Ringkasan per Provinsi</h2>
               <table className="w-full text-xs">
                 <thead className="text-left text-[#5B6474] dark:text-slate-400">
                   <tr>
-                    <th className="py-2 pr-3">Wilayah</th>
+                    <th className="py-2 pr-3">Provinsi</th>
                     <th className="py-2 pr-3 text-right">Kampanye</th>
                     <th className="py-2 pr-3 text-right">Minat Valid</th>
                     <th className="py-2 text-right">WiFi Aktif</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {[...byRegion.entries()].map(([region, row]) => (
-                    <tr key={region} className="border-t border-[#E2E8F0] dark:border-[#1E3A5F]">
-                      <td className="py-2 pr-3 font-bold">{region}</td>
+                  {[...byProvince.entries()].map(([province, row]) => (
+                    <tr key={province} className="border-t border-[#E2E8F0] dark:border-[#1E3A5F]">
+                      <td className="py-2 pr-3 font-bold">{province}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{row.campaigns}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{row.valid}</td>
                       <td className="py-2 text-right tabular-nums">{row.active}</td>

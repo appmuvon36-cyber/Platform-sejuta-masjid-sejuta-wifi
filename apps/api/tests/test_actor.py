@@ -4,7 +4,7 @@ from app.modules.identity.actor import Actor, Membership, RoleAssignment
 from app.modules.identity.repository import build_grants
 from app.modules.identity.tokens import VerifiedToken
 
-ORG_A, ORG_B, REGION = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+ORG_A, ORG_B = uuid.uuid4(), uuid.uuid4()
 
 
 def _token(aal: str) -> VerifiedToken:
@@ -72,16 +72,16 @@ def test_pending_applicant_org_grants_like_the_database() -> None:
     assert actor.has_permission("mosque.profile.update", organization_id=ORG_A)
 
 
-def test_region_grant_requires_matching_region() -> None:
-    assignment = RoleAssignment(uuid.uuid4(), "regional_operator", "region", REGION, False)
-    actor = _actor([], [assignment], [("regional_operator", "campaign.read", False)])
-    assert actor.has_permission("campaign.read", region_id=REGION)
-    assert not actor.has_permission("campaign.read", region_id=uuid.uuid4())
-    assert not actor.has_permission("campaign.read")
+def test_platform_assignment_grants_everywhere() -> None:
+    assignment = RoleAssignment(uuid.uuid4(), "campaign_operator", False)
+    actor = _actor([], [assignment], [("campaign_operator", "campaign.read_scoped", False)])
+    assert actor.has_permission("campaign.read_scoped")
+    assert actor.has_permission("campaign.read_scoped", organization_id=ORG_A)
+    assert not actor.has_permission("campaign.review")
 
 
 def test_privileged_role_needs_aal2() -> None:
-    assignment = RoleAssignment(uuid.uuid4(), "auditor", "platform", None, True)
+    assignment = RoleAssignment(uuid.uuid4(), "auditor", True)
     perms = [("auditor", "audit_event.read", True)]
     aal1 = _actor([], [assignment], perms, aal="aal1")
     assert aal1.mfa_required

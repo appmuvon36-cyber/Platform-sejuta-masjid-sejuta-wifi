@@ -12,12 +12,6 @@ export const MOSQUE_VERIFICATION: Labelled = {
   suspended: { label: 'Ditangguhkan', tone: 'red' },
 };
 
-export const REGION_STATUS: Labelled = {
-  draft: { label: 'Draf', tone: 'slate' },
-  published: { label: 'Aktif', tone: 'green' },
-  archived: { label: 'Diarsipkan', tone: 'red' },
-};
-
 export const DOCUMENT_REVIEW: Labelled = {
   pending: { label: 'Menunggu Tinjauan', tone: 'amber' },
   approved: { label: 'Disetujui', tone: 'green' },

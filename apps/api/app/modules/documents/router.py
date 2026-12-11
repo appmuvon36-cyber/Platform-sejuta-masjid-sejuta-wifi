@@ -3,7 +3,7 @@
 Metadata lives in ``mosque.mosque_documents``; bytes go to the private
 ``mosque-documents`` bucket through the API, which checks the permission,
 size and magic bytes first. Downloads are short-lived signed URLs, issued
-only to the mosque organization and to reviewers of the mosque's region.
+only to the mosque organization and to platform document reviewers.
 """
 
 from __future__ import annotations
