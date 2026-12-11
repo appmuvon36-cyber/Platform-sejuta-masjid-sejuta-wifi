@@ -6,20 +6,11 @@
 -- without one. The official administrative codes (app.provinces … villages,
 -- app.region_code_imports, app.validate_region_codes) stay: addresses use them.
 
--- 0. Fail closed if anything still relies on a region grant or region org.
+-- 0. Fail closed if anything still relies on a region-scoped grant or region org.
 do $$
 begin
   if exists (select 1 from app.role_assignments where scope_type <> 'platform') then
     raise exception 'REGION_ASSIGNMENTS_EXIST: revoke and review region-scoped role assignments first';
-  end if;
-  if exists (select 1 from app.role_assignments ra join app.roles r on r.id = ra.role_id
-             where r.key = 'regional_operator') then
-    raise exception 'REGIONAL_OPERATOR_ASSIGNED: regional_operator assignments exist';
-  end if;
-  if exists (select 1 from app.approval_requests
-             where operation_type = 'role_elevation' and status in ('pending', 'approved')
-               and evidence_reference like 'role:regional\_operator%') then
-    raise exception 'REGIONAL_OPERATOR_REQUESTED: open regional_operator role requests exist';
   end if;
   if exists (select 1 from app.organizations where organization_type = 'platform_region') then
     raise exception 'REGION_ORGANIZATIONS_EXIST: platform_region organizations exist';
@@ -471,7 +462,19 @@ alter table app.organizations drop constraint organizations_organization_type_ch
 alter table app.organizations add constraint organizations_organization_type_check
   check (organization_type in ('mosque', 'isp', 'sponsor'));
 
--- 5. RBAC catalogue (RBAC §2–§4 as amended by ADR 0009).
+-- 5. RBAC catalogue (RBAC §2–§4 as amended by ADR 0009). Platform-wide
+--    regional_operator assignments (active or revoked) are removed with the
+--    role; each removal is recorded in the append-only audit log first.
+insert into audit.audit_events (actor_type, action, resource_type, resource_id, outcome, reason_code,
+                                metadata_redacted)
+select 'system', 'role.assignment.removed', 'role_assignment', ra.id, 'success',
+       'OPERATIONAL_REGIONS_REMOVED',
+       jsonb_build_object('role', 'regional_operator', 'profile_id', ra.profile_id,
+                          'was_active', ra.revoked_at is null, 'migration', '20261211000000')
+  from app.role_assignments ra join app.roles r on r.id = ra.role_id
+ where r.key = 'regional_operator';
+delete from app.role_assignments
+ where role_id = (select id from app.roles where key = 'regional_operator');
 delete from app.role_permissions
  where role_id = (select id from app.roles where key = 'regional_operator')
     or permission_id = (select id from app.permissions where key = 'region.manage');

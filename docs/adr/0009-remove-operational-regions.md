@@ -20,7 +20,8 @@ belum ada wilayah yang dibuat. UI-nya juga masih tampil di Super Admin (Organisa
    kolom `region_id` di `mosque.mosques`, `sponsor.sponsorships` dan `ads.ad_campaign_placements`, kolom
    `scope_type`/`scope_id` di `app.role_assignments`, fungsi `mosque.region_of` dan `campaign.region_of`,
    role `regional_operator`, permission `region.manage`, dan tipe organisasi `platform_region`.
-   Migrasi gagal tegas bila masih ada penugasan role berlingkup wilayah atau `regional_operator`.
+   Migrasi gagal tegas bila masih ada penugasan role berlingkup wilayah; penugasan `regional_operator`
+   (aktif maupun dicabut) dihapus bersama role-nya dan dicatat di audit log.
 2. `app.has_permission(text)` hanya menilai grant platform. Semua policy RLS yang dulu memberi argumen
    wilayah dibuat ulang tanpa argumen itu; isi policy lainnya tidak berubah.
 3. Pengajuan kampanye hanya mensyaratkan masjid terverifikasi (`MOSQUE_REGION_REQUIRED` dihapus).
