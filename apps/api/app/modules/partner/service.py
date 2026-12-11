@@ -46,7 +46,6 @@ async def decide_application(
     conn: AsyncConnection[Row],
     *,
     partner_id: uuid.UUID,
-    actor_id: uuid.UUID,
     approve: bool,
     reason_code: str,
     reason: str | None,
@@ -54,11 +53,6 @@ async def decide_application(
     partner = await repository.lock_partner_for_decision(conn, partner_id)
     if partner is None:
         raise NotFound()
-    if partner["created_by"] == actor_id:
-        raise Conflict(
-            "The application creator cannot approve or reject their own ISP application.",
-            code="DUAL_CONTROL_REQUIRED",
-        )
     if partner["application_status"] != "under_review":
         raise Conflict(
             "Only applications under review can be approved or rejected.",
@@ -105,11 +99,6 @@ async def review_document(
     document = await repository.lock_partner_document(conn, partner_id, document_id)
     if document is None:
         raise NotFound()
-    if document["uploaded_by"] == actor_id:
-        raise Conflict(
-            "A document uploader cannot review their own document.",
-            code="DUAL_CONTROL_REQUIRED",
-        )
     if document["review_status"] != "pending":
         raise Conflict("Only pending documents can be reviewed.", code="INVALID_STATE_TRANSITION")
     if decision == "approved" and document["scan_status"] != "clean":

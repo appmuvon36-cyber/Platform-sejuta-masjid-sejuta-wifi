@@ -46,10 +46,8 @@ export function apiErrorMessage(error: unknown, fallback = 'Terjadi kesalahan. S
     case 'STEP_UP_REQUIRED':
     case 'MFA_REQUIRED':
       return 'Tindakan ini memerlukan verifikasi ulang dengan aplikasi autentikator.';
-    case 'SELF_APPROVAL_FORBIDDEN':
-      return 'Anda tidak dapat menyetujui permintaan yang Anda ajukan sendiri. Minta petugas lain untuk memutuskan.';
     case 'DUAL_APPROVAL_REQUIRED':
-      return 'Tindakan ini memerlukan persetujuan petugas kedua.';
+      return 'Tindakan ini harus melalui koreksi ledger yang disetujui.';
     case 'ALLOCATION_EXCEEDS_FUNDS':
       return 'Alokasi melebihi sisa dana perjanjian sponsor.';
     case 'LEDGER_UNBALANCED':

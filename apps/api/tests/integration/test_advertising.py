@@ -85,13 +85,6 @@ async def test_ad_campaign_review_publish_and_delivery(
     )
     assert submitted.json()["data"]["campaign"]["status"] == "in_review"
 
-    # Separation of duties: the maker cannot approve their own campaign.
-    own = await api.post(
-        f"/api/v1/admin/advertisements/{ad_id}/review",
-        json={"decision": "approved"},
-        headers=csrf(api),
-    )
-    assert own.status_code == 403
     # Editing after submission is not allowed.
     locked = await api.patch(
         f"/api/v1/admin/advertisements/{ad_id}",
@@ -106,7 +99,7 @@ async def test_ad_campaign_review_publish_and_delivery(
     )
     assert locked.status_code in {403, 409}
 
-    await actors.use("checker")
+    # The maker may review their own campaign (ADR 0010).
     needs_note = await api.post(
         f"/api/v1/admin/advertisements/{ad_id}/review",
         json={"decision": "rejected"},
@@ -120,6 +113,8 @@ async def test_ad_campaign_review_publish_and_delivery(
     )
     assert approved.status_code == 200, approved.text
     assert approved.json()["data"]["creatives"][0]["moderation_state"] == "approved"
+
+    await actors.use("checker")
 
     unverified = await api.post(f"/api/v1/admin/advertisements/{ad_id}/publish", headers=csrf(api))
     assert unverified.status_code == 409

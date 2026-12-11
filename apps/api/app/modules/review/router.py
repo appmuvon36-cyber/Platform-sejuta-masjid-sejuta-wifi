@@ -267,18 +267,13 @@ async def review_document(
             await _load_mosque(conn, mosque_id)
             await ensure_permission(services, request, actor, "mosque.document.review")
             cursor = await conn.execute(
-                "select scan_status, uploaded_by from mosque.mosque_documents"
-                " where id = %s and mosque_id = %s",
+                "select scan_status from mosque.mosque_documents where id = %s and mosque_id = %s",
                 (document_id, mosque_id),
             )
             document = found(await cursor.fetchone())
             if body.decision == "approved" and document["scan_status"] != "clean":
                 raise Conflict(
                     "The document has not passed the malware scan yet.", code="DOCUMENT_NOT_SCANNED"
-                )
-            if document["uploaded_by"] == actor.profile_id:
-                raise Conflict(
-                    "A different person must approve this action.", code="SELF_APPROVAL_FORBIDDEN"
                 )
             await conn.execute(
                 "update mosque.mosque_documents set review_status = %(decision)s,"

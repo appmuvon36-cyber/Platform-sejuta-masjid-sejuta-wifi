@@ -68,7 +68,6 @@ export default function FinancePayoutsPage() {
         ) : (
           <div className="space-y-2">
             {list.data.map((s) => {
-              const mine = s.prepared_by === me?.actor.id;
               return (
                 <div key={s.id} className={`${cardClass} space-y-1.5 text-xs`}>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -104,7 +103,7 @@ export default function FinancePayoutsPage() {
                         Buka Kembali
                       </button>
                     )}
-                    {canApprove && s.status === 'submitted' && !mine && (
+                    {canApprove && s.status === 'submitted' && (
                       <>
                         <button type="button" onClick={() => setDialog({ kind: 'decide', settlement: s, decision: 'approve' })} className={successButton}>Setujui</button>
                         <button type="button" onClick={() => setDialog({ kind: 'decide', settlement: s, decision: 'reject' })} className={dangerButton}>Tolak</button>
@@ -211,7 +210,7 @@ function DecideDialog({ settlement, decision, onClose, onDone }: { settlement: S
         }}
       >
         <p className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px]">
-          Persetujuan independen: penyusun settlement tidak dapat memutuskan settlement-nya sendiri.
+          Keputusan Anda tercatat di log audit dan dikirim ke penyusun settlement.
         </p>
         <Field label={decision === 'reject' ? 'Alasan penolakan' : 'Catatan (opsional)'} htmlFor="st-decision-note">
           <textarea id="st-decision-note" rows={3} required={decision === 'reject'} minLength={decision === 'reject' ? 3 : undefined} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className={textareaClass} />

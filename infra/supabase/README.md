@@ -35,6 +35,7 @@ dan urutan grup migrasi `docs/IMPLEMENTATION_ROADMAP_v1.1.md` §4.
 | `20261209000100_privacy_requests.sql` | ADR 0004 | Permintaan hak subjek data tanpa akun: pengajuan terverifikasi referensi minat + HMAC telepon, pelacakan dengan referensi, tenggat 72 jam dari server, mesin status, audit dan outbox |
 | `20261209110000_household_target_20.sql` | ADR 0005 | Target default kampanye 20 minat valid; kampanye yang belum mencapai target turun dari 25 ke 20, yang sudah ≥ 20 minat valid masuk `target_reached` lewat mesin status |
 | `20261209120000_program_packages.sql` | ADR 0006 | Katalog paket internet program (100/250/300/400 Mbps), paket pilihan wajib di minat warga lewat `household.submit_interest_with_package` |
+| `20261211120000_allow_self_approval.sql` | ADR 0010 | Pembuat boleh menyetujui pekerjaannya sendiri (masjid, kampanye, dokumen, ISP, sponsor, iklan, layanan, keuangan, role); permission, MFA dan audit tetap berlaku |
 
 Migrasi P1 diberi timestamp sesudah 0015/0016 (bukan 0011/0012) karena memakai helper RLS 0015 dan harus
 diterapkan sesudah set P0 yang sudah live. Nomor grup logisnya tetap 0011, 0012 dan 0013.
@@ -59,7 +60,7 @@ select set_config('app.reason_code', '<KODE_ALASAN>', true); -- opsional, untuk 
 - Kolom `*_ciphertext` diisi hasil enkripsi oleh FastAPI (kunci di server, `key_version`), kolom `*_hmac` /
   `deduplication_key` diisi HMAC berkunci. Database tidak pernah menerima PII household dalam bentuk polos.
 - Kode error domain muncul di pesan exception (`DUPLICATE_INTEREST`, `CONSENT_REQUIRED`, `INVALID_STATE_TRANSITION`,
-  `FORBIDDEN`, `SELF_APPROVAL_FORBIDDEN`, `INDEPENDENT_VERIFICATION_REQUIRED`, `REGION_CODE_INVALID`,
+  `FORBIDDEN`, `INDEPENDENT_VERIFICATION_REQUIRED`, `REGION_CODE_INVALID`,
   `REGION_CODE_REQUIRED`, `LOCATION_PIN_REQUIRED`, dst.) untuk dipetakan ke error envelope API.
 
 ## Data referensi dan konfigurasi

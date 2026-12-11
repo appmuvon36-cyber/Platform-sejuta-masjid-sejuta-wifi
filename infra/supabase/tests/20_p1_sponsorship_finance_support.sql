@@ -66,18 +66,14 @@ set role api_runtime;
 select tests.put('sponsor', sponsor.accept_application(tests.id('spa'), 'Dokumen lengkap'));
 select tests.ok((select status from sponsor.applications where id = tests.id('spa')) = 'accepted',
                 'operator accepts the inquiry');
-select tests.fails($$update sponsor.sponsors set verification_status = 'verified' where id = tests.id('sponsor')$$,
-                   'SELF_APPROVAL_FORBIDDEN', 'the onboarding operator cannot verify the sponsor');
 select tests.fails($$insert into sponsor.sponsorships (sponsor_id, program_type, title, agreement_number,
                      committed_amount, start_date, end_date)
                      values (tests.id('sponsor'), 'mosque_wifi', 'Program Uji', 'AGR/TEST/001', 30000000,
                              current_date - 1, current_date + 365)$$,
                    'SPONSOR_NOT_VERIFIED', 'agreements require a verified sponsor');
-reset role;
-
-select tests.login(tests.id('spon_op2'));
-set role api_runtime;
 update sponsor.sponsors set verification_status = 'verified', risk_status = 'low' where id = tests.id('sponsor');
+select tests.ok((select verified_by = created_by from sponsor.sponsors where id = tests.id('sponsor')),
+                'the onboarding operator may verify the sponsor (ADR 0010)');
 reset role;
 select tests.ok((select o.status from app.organizations o join sponsor.sponsors s on s.organization_id = o.id
                  where s.id = tests.id('sponsor')) = 'approved', 'verification approves the sponsor organization');
@@ -89,7 +85,7 @@ select tests.ok(exists (select 1 from app.organization_members om join app.roles
 select tests.ok(exists (select 1 from app.notifications where profile_id = tests.id('spon_applicant')
                         and source_type = 'sponsor'), 'sponsor members are notified of verification');
 
--- Agreement: creator cannot activate
+-- Agreement: the creator may activate it (ADR 0010)
 select tests.login(tests.id('spon_op1'));
 set role api_runtime;
 with x as (
@@ -98,12 +94,12 @@ with x as (
   values (tests.id('sponsor'), 'mosque_wifi', 'Program Uji', 'AGR/TEST/001', 30000000,
           current_date - 1, current_date + 365) returning id)
 select tests.put('sp', id) from x;
-select tests.fails($$update sponsor.sponsorships set status = 'active' where id = tests.id('sp')$$,
-                   'SELF_APPROVAL_FORBIDDEN', 'agreement creator cannot activate it');
+update sponsor.sponsorships set status = 'active' where id = tests.id('sp');
+select tests.ok((select activated_by = created_by from sponsor.sponsorships where id = tests.id('sp')),
+                'agreement creator may activate it (ADR 0010)');
 reset role;
 select tests.login(tests.id('spon_op2'));
 set role api_runtime;
-update sponsor.sponsorships set status = 'active' where id = tests.id('sp');
 select tests.fails($$update sponsor.sponsorships set funded_amount = 1 where id = tests.id('sp')$$,
                    'permission denied', 'funded amount is not writable by the API');
 with x as (
@@ -182,7 +178,7 @@ select tests.ok(tests.count('select 1 from finance.transactions') = 0
                 and tests.count('select 1 from sponsor.sponsorships') = 0, 'ISP roles cannot read finance or sponsorship');
 reset role;
 
--- Reversal: requester cannot approve; approver posts the mirror journal
+-- Reversal: approving needs the approver permission; approver posts the mirror journal
 select tests.login(tests.id('fin_op'));
 set role api_runtime;
 with x as (
@@ -191,7 +187,7 @@ with x as (
   values ('reversal', tests.id('tx1'), current_date, 'Transfer ganda dari bank sponsor', 'MEMO-001', tests.id('fin_op'))
   returning id) select tests.put('adj_rev', id) from x;
 select tests.fails($$update finance.ledger_adjustments set status = 'approved' where id = tests.id('adj_rev')$$,
-                   'finance.ledger_adjustment.approve', 'requester cannot approve own adjustment');
+                   'finance.ledger_adjustment.approve', 'finance operator without the approver role cannot approve');
 reset role;
 select tests.login(tests.id('fin_appr'));
 set role api_runtime;
@@ -219,7 +215,7 @@ select tests.ok((select journal_id is not null from finance.ledger_adjustments w
                 'approved correction posts its journal');
 reset role;
 
--- Settlement dual control
+-- Settlement approval needs the approver permission
 select tests.login(tests.id('fin_op'));
 set role api_runtime;
 with x as (
@@ -228,7 +224,7 @@ with x as (
 select tests.put('stl', id) from x;
 update finance.settlements set status = 'submitted' where id = tests.id('stl');
 select tests.fails($$update finance.settlements set status = 'approved' where id = tests.id('stl')$$,
-                   'finance.settlement.approve', 'preparer cannot approve own settlement');
+                   'finance.settlement.approve', 'finance operator without the approver role cannot approve');
 reset role;
 select tests.login(tests.id('fin_appr'));
 set role api_runtime;
@@ -238,7 +234,7 @@ select tests.ok(exists (select 1 from app.notifications where profile_id = tests
                 'preparer is notified of the decision');
 
 -- ---------------------------------------------------------------------------
--- Advertising: reviewer must differ from creator; delivery only when published
+-- Advertising: review and publish; delivery only when published
 -- ---------------------------------------------------------------------------
 select tests.login(tests.id('ads_op1'));
 set role api_runtime;
@@ -256,12 +252,12 @@ insert into ads.creatives (ad_campaign_id, headline, landing_url)
 values (tests.id('adc'), 'Dukung WiFi Masjid', 'https://example.org/promo');
 insert into ads.ad_campaign_placements (ad_campaign_id, placement_id) values (tests.id('adc'), tests.id('plc'));
 update ads.ad_campaigns set status = 'in_review' where id = tests.id('adc');
-select tests.fails($$update ads.ad_campaigns set status = 'approved' where id = tests.id('adc')$$,
-                   'SELF_APPROVAL_FORBIDDEN', 'submitter cannot approve own ad');
+update ads.ad_campaigns set status = 'approved' where id = tests.id('adc');
+select tests.ok((select approved_by = submitted_by from ads.ad_campaigns where id = tests.id('adc')),
+                'submitter may approve own ad (ADR 0010)');
 reset role;
 select tests.login(tests.id('ads_op2'));
 set role api_runtime;
-update ads.ad_campaigns set status = 'approved' where id = tests.id('adc');
 update ads.advertisers set verification_status = 'verified' where id = tests.id('adv');
 select tests.ok(not exists (select 1 from ads.eligible_ads('home.banner')), 'approved but unpublished ads are not delivered');
 update ads.ad_campaigns set status = 'published' where id = tests.id('adc');

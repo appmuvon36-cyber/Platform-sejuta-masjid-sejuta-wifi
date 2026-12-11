@@ -103,7 +103,7 @@ async def test_mosque_verification_and_campaign_review(
     campaign_id = campaign.json()["data"]["id"]
     sent = await api.post(f"/api/v1/campaigns/{campaign_id}/submit-review", headers=csrf(api))
     assert sent.status_code == 200, sent.text
-    # The mosque cannot review its own campaign.
+    # A mosque admin has no campaign review permission.
     assert (
         await api.post(
             f"/api/v1/admin/campaigns/{campaign_id}/decision",

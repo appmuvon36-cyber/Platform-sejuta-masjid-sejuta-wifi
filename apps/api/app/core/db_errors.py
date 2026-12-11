@@ -74,7 +74,6 @@ _MESSAGES = {
     "LEDGER_UNBALANCED": "Debit and credit lines must balance.",
     "ADVERTISER_NOT_VERIFIED": "The advertiser must be verified before publishing.",
     "SPONSORSHIP_NOT_ACTIVE": "The sponsorship agreement is not active.",
-    "SELF_APPROVAL_FORBIDDEN": "A different person must approve this action.",
 }
 
 
@@ -96,8 +95,6 @@ def translate(exc: Exception) -> AppError | None:
         return ServiceUnavailable(message, code=code)
     if code == "UNAUTHENTICATED":
         return Unauthenticated()
-    if code == "SELF_APPROVAL_FORBIDDEN":
-        return Forbidden(message, code=code)
     if code == "FORBIDDEN" or isinstance(exc, pg_errors.InsufficientPrivilege):
         return Forbidden()
     if isinstance(exc, pg_errors.UniqueViolation):

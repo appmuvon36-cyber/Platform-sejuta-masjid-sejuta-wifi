@@ -93,28 +93,28 @@ grant execute on function tests.id(text), tests.put(text, uuid) to api_runtime;
 insert into auth.users (id, email)
 select ('00000000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid, k || '@test.invalid'
 from (values (1, 'u_mosque_a'), (2, 'u_mosque_b'), (3, 'campaign_op'), (4, 'alloc_op'), (5, 'partner_op'),
-             (6, 'service_verifier'), (7, 'service_activator'), (8, 'privacy'), (9, 'identity'),
-             (10, 'security'), (11, 'isp_a_admin'), (12, 'isp_a_op'), (13, 'isp_b_admin'), (14, 'isp_b_op'),
-             (15, 'platform_admin'), (16, 'household_user'), (17, 'household_op'), (18, 'isp_probe_admin'), (19, 'isp_context_op')) v(n, k);
+             (6, 'service_verifier'), (7, 'privacy'), (8, 'identity'), (9, 'security'), (10, 'isp_a_admin'),
+             (11, 'isp_a_op'), (12, 'isp_b_admin'), (13, 'isp_b_op'), (14, 'platform_admin'), (15, 'household_user'),
+             (16, 'household_op'), (17, 'isp_probe_admin'), (18, 'isp_context_op')) v(n, k);
 
 do $$
 declare k text; n int := 0;
 begin
   foreach k in array array['u_mosque_a', 'u_mosque_b', 'campaign_op', 'alloc_op', 'partner_op', 'service_verifier',
-                           'service_activator', 'privacy', 'identity', 'security', 'isp_a_admin', 'isp_a_op',
+                           'privacy', 'identity', 'security', 'isp_a_admin', 'isp_a_op',
                            'isp_b_admin', 'isp_b_op', 'platform_admin', 'household_user', 'household_op', 'isp_probe_admin', 'isp_context_op'] loop
     n := n + 1;
     perform tests.put(k, ('00000000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid);
   end loop;
 end $$;
 
-select tests.ok((select count(*) from app.profiles) = 19, 'auth trigger provisions a profile per user');
+select tests.ok((select count(*) from app.profiles) = 18, 'auth trigger provisions a profile per user');
 
 insert into app.role_assignments (profile_id, role_id, grant_channel, reason)
 select tests.id(u), r.id, 'bootstrap', 'test bootstrap'
 from (values ('campaign_op', 'campaign_operator'), ('alloc_op', 'allocation_operator'),
              ('partner_op', 'partner_operator'), ('service_verifier', 'service_operator'),
-             ('service_activator', 'service_operator'), ('privacy', 'privacy_officer'),
+             ('privacy', 'privacy_officer'),
              ('identity', 'identity_admin'), ('security', 'security_admin'),
              ('platform_admin', 'platform_admin'), ('household_op', 'household_operator')) a(u, rk)
 join app.roles r on r.key = a.rk;
@@ -441,7 +441,7 @@ values (tests.id('org_isp_a'), tests.id('isp_a_op'), tests.id('role_isp_operator
 select tests.fails($$insert into app.role_assignments (profile_id, role_id, granted_by, approved_by, reason)
                      select tests.id('identity'), id, tests.id('identity'), tests.id('security'), 'self elevation'
                      from app.roles where key = 'platform_admin'$$,
-                   'violates', 'identity admin cannot grant a role to themselves');
+                   'violates', 'a role grant needs an approved role request');
 reset role;
 
 -- Packages: ISP drafts, platform verifies.
@@ -508,14 +508,10 @@ with x as (
           'Only verified provider covering the district (test).', now() + interval '7 days', tests.id('alloc_op'))
   returning id)
 select tests.put('asg_a', id) from x;
-select tests.fails($$update dispatch.isp_assignments set status = 'approved' where id = tests.id('asg_a')$$,
-                   'SELF_APPROVAL_FORBIDDEN', 'allocation operator cannot approve own assignment');
 update campaign.campaigns set status = 'isp_validation' where id = tests.id('campaign');
-reset role;
-
-select tests.login(tests.id('campaign_op'));
-set role api_runtime;
 update dispatch.isp_assignments set status = 'approved' where id = tests.id('asg_a');
+select tests.ok((select approved_by = assigned_by from dispatch.isp_assignments where id = tests.id('asg_a')),
+                'allocation operator may approve own assignment (ADR 0010)');
 reset role;
 
 select tests.login(tests.id('alloc_op'));
@@ -658,17 +654,18 @@ update service.mosque_wifi_services set service_status = 'scheduled' where id = 
 update service.mosque_wifi_services set service_status = 'installed' where id = tests.id('svc');
 update service.mosque_wifi_services set installation_job_id = tests.id('job_m'), service_status = 'activation_pending'
  where id = tests.id('svc');
-select tests.fails($$update service.mosque_wifi_services set service_status = 'active' where id = tests.id('svc')$$,
-                   'INDEPENDENT_VERIFICATION_REQUIRED', 'verifier cannot also activate');
 reset role;
 select tests.ok((select package_snapshot ->> 'package_code' from service.mosque_wifi_services where id = tests.id('svc')) = 'MSJ-50'
                 and not ((select package_snapshot from service.mosque_wifi_services where id = tests.id('svc')) ? 'forged'),
                 'package snapshot is taken by the database');
 
-select tests.login(tests.id('service_activator'));
+-- The operator who verified the installation may also activate it (ADR 0010).
+select tests.login(tests.id('service_verifier'));
 set role api_runtime;
 update service.mosque_wifi_services set service_status = 'active' where id = tests.id('svc');
 reset role;
+select tests.ok((select activated_by = verified_by from service.mosque_wifi_services where id = tests.id('svc')),
+                'the verifier may also activate the service');
 select tests.ok((select service_end_at = service.benefit_end(activated_at, 12) and service_start_at = activated_at
                  from service.mosque_wifi_services where id = tests.id('svc')),
                 '12-month benefit starts at verified activation');

@@ -26,7 +26,6 @@ async def test_sponsor_onboarding_and_agreement_lifecycle(
     actors = Actors(api, world)
     actors.add("applicant")
     actors.add("operator_a", "sponsorship_operator")
-    actors.add("operator_b", "sponsorship_operator")
     world.geography()
     campaign = world.public_campaign(owner=world.user()[2], verifier=world.user()[2])
 
@@ -63,16 +62,7 @@ async def test_sponsor_onboarding_and_agreement_lifecycle(
     sponsor_id = accepted.json()["data"]["sponsor_id"]
     assert sponsor_id
 
-    # The operator who created the sponsor cannot also verify it.
-    self_verify = await api.post(
-        f"/api/v1/admin/sponsorship/sponsors/{sponsor_id}/verification",
-        json={"decision": "verified", "risk_status": "low"},
-        headers=csrf(api),
-    )
-    assert self_verify.status_code == 403
-    assert self_verify.json()["error"]["code"] == "SELF_APPROVAL_FORBIDDEN"
-
-    await actors.use("operator_b")
+    # The operator who onboarded the sponsor may also verify it (ADR 0010).
     verified = await api.post(
         f"/api/v1/admin/sponsorship/sponsors/{sponsor_id}/verification",
         json={"decision": "verified", "risk_status": "low"},
@@ -98,13 +88,7 @@ async def test_sponsor_onboarding_and_agreement_lifecycle(
     assert agreement["status"] == "draft"
     assert agreement["available_amount"] == "0.00"
 
-    # The creator cannot activate their own draft.
-    own = await api.post(
-        f"/api/v1/admin/sponsorship/agreements/{agreement['id']}/activate", headers=csrf(api)
-    )
-    assert own.status_code == 403
-
-    await actors.use("operator_a")
+    # The creator may activate their own draft (ADR 0010).
     activated = await api.post(
         f"/api/v1/admin/sponsorship/agreements/{agreement['id']}/activate", headers=csrf(api)
     )
@@ -126,14 +110,6 @@ async def test_sponsor_onboarding_and_agreement_lifecycle(
     )
     assert proposal.status_code == 201, proposal.text
     allocation_id = proposal.json()["data"]["id"]
-    self_decision = await api.post(
-        f"/api/v1/admin/sponsorship/allocations/{allocation_id}/decision",
-        json={"decision": "approved"},
-        headers=csrf(api),
-    )
-    assert self_decision.status_code == 403
-
-    await actors.use("operator_b")
     over = await api.post(
         f"/api/v1/admin/sponsorship/allocations/{allocation_id}/decision",
         json={"decision": "approved"},

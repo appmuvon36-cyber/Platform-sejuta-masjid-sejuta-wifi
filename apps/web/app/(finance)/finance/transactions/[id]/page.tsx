@@ -78,7 +78,7 @@ export default function FinanceTransactionDetailPage() {
           </section>
         </div>
       )}
-      <ModalCard open={reverseOpen} onClose={() => setReverseOpen(false)} title="Ajukan Pembalikan Transaksi" subtitle="Ledger bersifat append-only: pembalikan memposting jurnal lawan setelah disetujui petugas lain.">
+      <ModalCard open={reverseOpen} onClose={() => setReverseOpen(false)} title="Ajukan Pembalikan Transaksi" subtitle="Ledger bersifat append-only: pembalikan memposting jurnal lawan setelah disetujui.">
         <form
           className="space-y-3"
           onSubmit={(e) => {

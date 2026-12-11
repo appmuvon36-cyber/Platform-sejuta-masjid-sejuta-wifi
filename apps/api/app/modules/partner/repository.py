@@ -82,7 +82,7 @@ async def lock_partner_for_decision(
 ) -> dict[str, Any] | None:
     cursor = await conn.execute(
         """
-        select id, organization_id, application_status, operational_status, created_by
+        select id, organization_id, application_status, operational_status
           from partner.isp_partners
          where id = %s
          for update
@@ -222,7 +222,7 @@ async def lock_partner_document(
 ) -> dict[str, Any] | None:
     cursor = await conn.execute(
         """
-        select id, uploaded_by, scan_status, review_status
+        select id, scan_status, review_status
           from partner.isp_partner_documents
          where id = %s and isp_partner_id = %s
          for update

@@ -109,7 +109,6 @@ async def approve_isp_application(
             command=lambda: service.decide_application(
                 conn,
                 partner_id=application_id,
-                actor_id=actor.profile_id,
                 approve=True,
                 reason_code="APPROVED",
                 reason=body.reason,
@@ -138,7 +137,6 @@ async def reject_isp_application(
             command=lambda: service.decide_application(
                 conn,
                 partner_id=application_id,
-                actor_id=actor.profile_id,
                 approve=False,
                 reason_code=body.reason_code,
                 reason=body.reason,

@@ -1,5 +1,6 @@
 """Admin operations against the real schema (API_CONTRACTS §10, RBAC §7):
-permission-filtered queues, user search, and maker-checker role grants."""
+permission-filtered queues, user search, and role grants (request, approve,
+finalize; one administrator may do all three, ADR 0010)."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ from tests.integration.conftest import World, pytestmark  # noqa: F401
 from tests.integration.helpers import Actors, csrf
 
 
-async def test_role_grant_needs_request_independent_approval_and_finalize(
+async def test_role_grant_needs_request_approval_and_finalize(
     api: httpx.AsyncClient, world: World
 ) -> None:
     actors = Actors(api, world)
@@ -42,7 +43,7 @@ async def test_role_grant_needs_request_independent_approval_and_finalize(
     assert created.status_code == 201, created.text
     request_id = created.json()["data"]["id"]
     assert created.json()["data"]["role_key"] == "support_operator"
-    # Granting before approval is refused, and the requester cannot approve.
+    # Granting before approval is refused; approving needs identity.role.approve.
     early = await api.post(
         "/api/v1/admin/role-assignments",
         json={"approval_request_id": request_id},
@@ -115,3 +116,40 @@ async def test_role_grant_needs_request_independent_approval_and_finalize(
     actors.add("biasa")
     await actors.use("biasa")
     assert (await api.get("/api/v1/admin/operations/queues")).status_code == 403
+
+
+async def test_one_administrator_may_request_approve_and_grant_own_role(
+    api: httpx.AsyncClient, world: World
+) -> None:
+    actors = Actors(api, world)
+    owner = actors.add(
+        "pemilik", "identity_admin", "security_admin", display_name="Pemilik Platform"
+    )
+    await actors.use("pemilik")
+    created = await api.post(
+        "/api/v1/admin/role-requests",
+        json={
+            "profile_id": str(owner),
+            "role_key": "auditor",
+            "reason": "Pemilik memegang semua peran",
+        },
+        headers=csrf(api),
+    )
+    assert created.status_code == 201, created.text
+    request_id = created.json()["data"]["id"]
+    approved = await api.post(
+        f"/api/v1/admin/role-requests/{request_id}/approve",
+        json={"reason": "Disetujui pemilik"},
+        headers=csrf(api),
+    )
+    assert approved.status_code == 200, approved.text
+    granted = await api.post(
+        "/api/v1/admin/role-assignments",
+        json={"approval_request_id": request_id},
+        headers=csrf(api),
+    )
+    assert granted.status_code == 201, granted.text
+    detail = granted.json()["data"]
+    assert "auditor" in detail["user"]["active_roles"]
+    [assignment] = [a for a in detail["role_assignments"] if a["role_key"] == "auditor"]
+    assert assignment["approved_by_name"] == "Pemilik Platform"

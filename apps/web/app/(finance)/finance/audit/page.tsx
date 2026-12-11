@@ -112,7 +112,7 @@ function Adjustments({ canRequest, canApprove, selfId }: { canRequest: boolean; 
                 </p>
                 {a.status === 'pending' && (
                   <div className="flex flex-wrap gap-2 pt-1">
-                    {canApprove && !mine && (
+                    {canApprove && (
                       <>
                         <button type="button" onClick={() => setDeciding({ adjustment: a, action: 'approve' })} className={successButton}>Setujui & Posting</button>
                         <button type="button" onClick={() => setDeciding({ adjustment: a, action: 'reject' })} className={dangerButton}>Tolak</button>
@@ -144,7 +144,7 @@ function Adjustments({ canRequest, canApprove, selfId }: { canRequest: boolean; 
             }}
           >
             <p className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px]">
-              Persetujuan ganda: pengaju tidak dapat menyetujui koreksinya sendiri. Jurnal yang diposting bersifat permanen.
+              Jurnal yang diposting bersifat permanen. Keputusan Anda tercatat di log audit.
             </p>
             <Field label={deciding.action === 'reject' ? 'Alasan penolakan' : 'Catatan (opsional)'} htmlFor="adj-note">
               <textarea id="adj-note" rows={3} required={deciding.action === 'reject'} minLength={deciding.action === 'reject' ? 3 : undefined} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className={textareaClass} />
@@ -189,7 +189,7 @@ function CorrectionForm({ onClose, onDone }: { onClose: () => void; onDone: () =
   const setLine = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
 
   return (
-    <ModalCard open onClose={onClose} title="Ajukan Koreksi Ledger" subtitle="Jurnal koreksi diposting setelah disetujui petugas lain." maxWidthClass="max-w-2xl">
+    <ModalCard open onClose={onClose} title="Ajukan Koreksi Ledger" subtitle="Jurnal koreksi diposting setelah disetujui." maxWidthClass="max-w-2xl">
       <form
         className="space-y-3"
         onSubmit={(e) => {

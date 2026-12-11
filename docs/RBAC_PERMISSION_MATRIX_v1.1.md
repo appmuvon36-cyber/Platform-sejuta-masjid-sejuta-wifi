@@ -195,6 +195,8 @@ Sensitive domains should be split into permissions and approval workflows.
 | Production configuration/security policy change | Security/config operator | Independent approver | Review, versioning, rollback plan |
 | Audit log access to sensitive payloads | Auditor/security role | Data governance approver if payload unmasked | Purpose, time limit, audit |
 
+> Diubah oleh ADR 0010 (2026-12-11): pembuat boleh menyetujui pekerjaannya sendiri, termasuk permintaan role; permission, step-up MFA dan audit log tetap berlaku.
+
 No user may approve their own request. Emergency break-glass access must be time-limited, alert security, require a reason, and undergo retrospective review.
 
 ---

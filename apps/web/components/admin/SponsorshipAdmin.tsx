@@ -632,7 +632,7 @@ function AllocationForm({ agreementId, onCancel, onDone }: { agreementId: string
               },
               key,
             ),
-          'Alokasi diusulkan dan menunggu persetujuan petugas lain.',
+          'Alokasi diusulkan dan menunggu persetujuan.',
           onDone,
         );
       }}

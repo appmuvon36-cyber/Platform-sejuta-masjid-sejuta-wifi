@@ -373,8 +373,6 @@ async def request_role(
     body: RoleRequestCreate, request: Request, services: ServicesDep, actor: RoleRequester
 ) -> Envelope[RoleRequestView]:
     require_recent_mfa(actor, services.settings.step_up_max_age_seconds)
-    if body.profile_id == actor.profile_id:
-        raise Forbidden("You cannot request a role for yourself.")
     evidence = f"role:{body.role_key}" + (f";days:{body.valid_days}" if body.valid_days else "")
     async with services.db.transaction(actor.token.claims) as conn:
         cursor = await conn.execute(
@@ -420,12 +418,7 @@ async def _decide(
 ) -> RoleRequestView:
     require_recent_mfa(actor, services.settings.step_up_max_age_seconds)
     async with services.db.transaction(actor.token.claims) as conn:
-        current = await _get_request(conn, request_id)
-        if current.requested_by == actor.profile_id or current.profile_id == actor.profile_id:
-            raise Forbidden(
-                "A different administrator must decide this request.",
-                code="SELF_APPROVAL_FORBIDDEN",
-            )
+        await _get_request(conn, request_id)
         with domain_errors():
             cursor = await conn.execute(
                 "update app.approval_requests set status = %s, decided_by = %s, decided_at = now(),"

@@ -259,9 +259,9 @@ function UserDialog({
             )}
           </section>
 
-          {mode === 'view' && !isSelf && (
+          {mode === 'view' && (
             <div className="flex flex-wrap gap-2">
-              {canManage && user.status !== 'closed' && (
+              {canManage && !isSelf && user.status !== 'closed' && (
                 <button type="button" onClick={() => setMode('status')} className={secondaryButton}>
                   {user.status === 'active' ? 'Tangguhkan Akun' : 'Aktifkan Kembali'}
                 </button>
@@ -308,12 +308,12 @@ function UserDialog({
                       reason: reason.trim(),
                       valid_days: validDays ? Number(validDays) : null,
                     }),
-                  'Permintaan role diajukan. Petugas keamanan lain perlu menyetujuinya.',
+                  'Permintaan role diajukan. Setujui di tab Permintaan, lalu selesaikan pemberiannya.',
                 );
               }}
             >
               <p className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px]">
-                Pemberian role memakai prinsip empat mata: permintaan ini harus disetujui petugas lain, lalu Anda menyelesaikan pemberiannya dalam 7 hari.
+                Permintaan ini perlu disetujui oleh pemegang izin persetujuan role (boleh Anda sendiri), lalu Anda menyelesaikan pemberiannya dalam 7 hari. Semua langkah tercatat di log audit.
               </p>
               <Field label="Role" htmlFor="role-key">
                 <select id="role-key" required value={roleKey} onChange={(e) => setRoleKey(e.target.value)} className={inputClass}>
@@ -415,7 +415,7 @@ function RequestsTab({ canApprove, selfId }: { canApprove: boolean; selfId: stri
           {requests.data.map((r) => {
             const label = REQUEST_LABELS[r.status];
             const mine = r.requested_by === selfId;
-            const canDecide = canApprove && r.status === 'pending' && !mine && r.profile_id !== selfId;
+            const canDecide = canApprove && r.status === 'pending';
             const canFinalize = mine && r.status === 'approved' && !r.assignment_id;
             return (
               <div key={r.id} className={`${cardClass} space-y-2 text-xs`}>
