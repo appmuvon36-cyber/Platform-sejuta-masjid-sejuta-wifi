@@ -11,12 +11,18 @@ import type {
   InterestStatus,
   InterestStatusChange,
   InterestSubmission,
+  NoticeView,
   PrivacyNoticeView,
   ProgramPackageView,
 } from './generated';
 
 export function getCurrentPrivacyNotice(signal?: AbortSignal): Promise<PrivacyNoticeView> {
   return apiRequest<PrivacyNoticeView>('/privacy/notices/current', { signal });
+}
+
+/** The privacy notice shown where a mosque manager enters their phone number (ADR 0013). */
+export function getMosqueManagerPrivacyNotice(signal?: AbortSignal): Promise<NoticeView> {
+  return apiRequest<NoticeView>('/privacy/notices/mosque-manager', { signal });
 }
 
 /** Paid internet packages a household chooses on the interest form (ADR 0006). */

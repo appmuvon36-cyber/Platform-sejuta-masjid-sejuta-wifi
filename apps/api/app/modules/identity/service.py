@@ -18,6 +18,7 @@ from fastapi import Request, Response
 
 from app.core import csrf
 from app.core.errors import AppError, Forbidden, Unauthenticated, ValidationFailed
+from app.core.notices import MANAGER_NOTICE_CODE, NOTICE_LOCALE
 from app.core.rate_limit import (
     ACCOUNT_CREATE_PER_IP,
     MFA_CHALLENGE_PER_ACTOR,
@@ -585,22 +586,38 @@ async def update_phone(
 ) -> MeView:
     """The signed-in user sets their own phone number (audited, no OTP)."""
     async with services.db.transaction(actor.token.claims) as conn:
+        cursor = await conn.execute(
+            "select id from privacy.consent_notices"
+            " where notice_code = %s and version = %s and locale = %s"
+            "   and effective_at <= now() and retired_at is null",
+            (MANAGER_NOTICE_CODE, body.privacy_notice_version, NOTICE_LOCALE),
+        )
+        notice = await cursor.fetchone()
+        if notice is None:
+            raise ValidationFailed(
+                "The privacy notice version is not current.",
+                code="NOTICE_VERSION_INVALID",
+                details=[{"field": "privacy_notice_version", "reason": "NOTICE_VERSION_INVALID"}],
+            )
         await conn.execute(
             "update app.profiles set phone_number = %s where id = %s",
             (body.phone_number, actor.profile_id),
         )
-        await insert_event(
-            conn,
-            _entry(
-                services,
-                request,
-                action="identity.profile.phone_update",
-                outcome="success",
-                actor_id=actor.profile_id,
-                resource_type="profile",
-                resource_id=actor.profile_id,
-            ),
+        entry = _entry(
+            services,
+            request,
+            action="identity.profile.phone_update",
+            outcome="success",
+            actor_id=actor.profile_id,
+            resource_type="profile",
+            resource_id=actor.profile_id,
         )
+        metadata = {
+            "notice_code": MANAGER_NOTICE_CODE,
+            "notice_version": body.privacy_notice_version,
+            "notice_id": str(notice["id"]),
+        }
+        await insert_event(conn, replace(entry, metadata=metadata))
     return await build_me(services, replace(actor, phone_number=body.phone_number), access_token)
 
 

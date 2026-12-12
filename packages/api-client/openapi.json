@@ -4945,6 +4945,22 @@
         "title": "Envelope[MosqueProfile]",
         "type": "object"
       },
+      "Envelope_NoticeView_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/NoticeView"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[NoticeView]",
+        "type": "object"
+      },
       "Envelope_NotificationSummary_": {
         "properties": {
           "data": {
@@ -9897,6 +9913,47 @@
         "title": "MosqueUpdateRequest",
         "type": "object"
       },
+      "NoticeView": {
+        "description": "A published privacy notice without consent purposes (transparency only).",
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "effective_at": {
+            "format": "date-time",
+            "title": "Effective At",
+            "type": "string"
+          },
+          "locale": {
+            "title": "Locale",
+            "type": "string"
+          },
+          "notice_code": {
+            "title": "Notice Code",
+            "type": "string"
+          },
+          "notice_id": {
+            "format": "uuid",
+            "title": "Notice Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "notice_id",
+          "notice_code",
+          "version",
+          "locale",
+          "content",
+          "effective_at"
+        ],
+        "title": "NoticeView",
+        "type": "object"
+      },
       "NotificationSummary": {
         "properties": {
           "unread": {
@@ -10833,16 +10890,22 @@
       },
       "PhoneUpdate": {
         "additionalProperties": false,
-        "description": "The account's own phone number: digits only, no OTP (decision 2026-12-05).\nMosque managers must set it so the official team can follow them up.",
+        "description": "The account's own phone number: digits only, no OTP (decision 2026-12-05).\nMosque managers must set it so the official team can follow them up. The\nversion of the mosque manager privacy notice shown beside the field is\nrecorded with the change (ADR 0013).",
         "properties": {
           "phone_number": {
             "pattern": "^[0-9]{8,15}$",
             "title": "Phone Number",
             "type": "string"
+          },
+          "privacy_notice_version": {
+            "pattern": "^[0-9A-Za-z.\\-]{1,32}$",
+            "title": "Privacy Notice Version",
+            "type": "string"
           }
         },
         "required": [
-          "phone_number"
+          "phone_number",
+          "privacy_notice_version"
         ],
         "title": "PhoneUpdate",
         "type": "object"
@@ -47802,6 +47865,168 @@
           }
         },
         "summary": "Current Notice",
+        "tags": [
+          "household"
+        ]
+      }
+    },
+    "/api/v1/privacy/notices/mosque-manager": {
+      "get": {
+        "description": "The notice shown where a mosque manager enters their phone number (ADR 0013).",
+        "operationId": "mosque_manager_notice_api_v1_privacy_notices_mosque_manager_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_NoticeView_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Locked"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Precondition Required"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Mosque Manager Notice",
         "tags": [
           "household"
         ]

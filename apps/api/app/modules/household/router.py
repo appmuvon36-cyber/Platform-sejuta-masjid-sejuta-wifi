@@ -29,6 +29,7 @@ from app.core.database import Row
 from app.core.db_errors import domain_errors
 from app.core.envelope import Envelope, envelope
 from app.core.errors import NotFound, ServiceUnavailable
+from app.core.notices import INTEREST_NOTICE_CODE, MANAGER_NOTICE_CODE, NOTICE_LOCALE
 from app.core.pii import canonical_phone, new_public_reference, reference_digest
 from app.core.rate_limit import (
     INTEREST_SUBMIT_PER_IP,
@@ -42,6 +43,7 @@ from app.modules.household.schemas import (
     InterestReceipt,
     InterestStatus,
     InterestSubmission,
+    NoticeView,
     PrivacyNoticeView,
     ProcessingPurposeView,
     ProgramPackageView,
@@ -50,9 +52,6 @@ from app.modules.identity.dependencies import ServicesDep
 
 router = APIRouter(tags=["household"])
 
-# The privacy officer publishes the interest-form notice under this code.
-INTEREST_NOTICE_CODE = "household_interest_privacy"
-NOTICE_LOCALE = "id-ID"
 RECEIPT_MESSAGE = (
     "Minat Anda sudah tercatat. Ini bukan langganan internet dan bukan jaminan pemasangan."
 )
@@ -198,6 +197,29 @@ async def current_notice(services: ServicesDep) -> Envelope[PrivacyNoticeView]:
                 )
                 for p in purposes
             ],
+        )
+    )
+
+
+@router.get("/privacy/notices/mosque-manager")
+async def mosque_manager_notice(services: ServicesDep) -> Envelope[NoticeView]:
+    """The notice shown where a mosque manager enters their phone number (ADR 0013)."""
+    async with services.db.transaction() as conn:
+        cursor = await conn.execute(_CURRENT_NOTICE, (MANAGER_NOTICE_CODE, NOTICE_LOCALE))
+        notice = await cursor.fetchone()
+    if notice is None:
+        raise ServiceUnavailable(
+            "The mosque manager privacy notice is not published yet.",
+            code="PRIVACY_CONFIGURATION_MISSING",
+        )
+    return envelope(
+        NoticeView(
+            notice_id=notice["id"],
+            notice_code=notice["notice_code"],
+            version=notice["version"],
+            locale=notice["locale"],
+            content=notice["content_snapshot"],
+            effective_at=notice["effective_at"],
         )
     )
 

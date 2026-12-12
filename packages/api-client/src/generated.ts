@@ -1178,6 +1178,15 @@ export interface MosqueUpdateRequest {
   address?: AddressInput | null;
 }
 
+export interface NoticeView {
+  notice_id: string;
+  notice_code: string;
+  version: string;
+  locale: string;
+  content: string;
+  effective_at: string;
+}
+
 export interface NotificationSummary {
   unread: number;
 }
@@ -1333,6 +1342,7 @@ export interface PaymentLink {
 
 export interface PhoneUpdate {
   phone_number: string;
+  privacy_notice_version: string;
 }
 
 export interface PlacementCreate {

@@ -4,7 +4,7 @@ import { RichText } from '@/components/content/RichText';
 import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import { formatDate } from '@/lib/api/labels';
 import { useResource } from '@/lib/api/useResource';
-import { ApiError, getCurrentPrivacyNotice, getHelpArticle } from '@sejuta/api-client';
+import { ApiError, getCurrentPrivacyNotice, getHelpArticle, getMosqueManagerPrivacyNotice, type NoticeView } from '@sejuta/api-client';
 import { X } from 'lucide-react';
 
 /** Slug of the published guide that holds the programme terms. */
@@ -34,11 +34,18 @@ function Dialog({ title, onClose, children }: { title: string; onClose: () => vo
   );
 }
 
-/** The current household privacy notice, exactly as residents consent to it. */
-export function PrivacyNoticeDialog({ onClose }: { onClose: () => void }) {
-  const notice = useResource((signal) => getCurrentPrivacyNotice(signal), []);
+function NoticeDialog({
+  title,
+  load,
+  onClose,
+}: {
+  title: string;
+  load: (signal: AbortSignal) => Promise<NoticeView>;
+  onClose: () => void;
+}) {
+  const notice = useResource(load, []);
   return (
-    <Dialog title="Pemberitahuan Privasi" onClose={onClose}>
+    <Dialog title={title} onClose={onClose}>
       {notice.error ? (
         <ApiErrorPanel error={notice.error} onRetry={notice.reload} />
       ) : !notice.data ? (
@@ -52,6 +59,18 @@ export function PrivacyNoticeDialog({ onClose }: { onClose: () => void }) {
         </div>
       )}
     </Dialog>
+  );
+}
+
+/** The current household privacy notice, exactly as residents consent to it. */
+export function PrivacyNoticeDialog({ onClose }: { onClose: () => void }) {
+  return <NoticeDialog title="Pemberitahuan Privasi" load={getCurrentPrivacyNotice} onClose={onClose} />;
+}
+
+/** The privacy notice for mosque managers' phone number and e-mail (ADR 0013). */
+export function MosqueManagerNoticeDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <NoticeDialog title="Pemberitahuan Privasi Pengurus Masjid" load={getMosqueManagerPrivacyNotice} onClose={onClose} />
   );
 }
 

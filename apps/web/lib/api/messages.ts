@@ -34,11 +34,13 @@ export function apiErrorMessage(error: unknown, fallback = 'Terjadi kesalahan. S
     case 'NOTICE_VERSION_INVALID':
       return 'Pemberitahuan privasi telah diperbarui. Muat ulang halaman lalu baca versi terbaru.';
     case 'PRIVACY_CONFIGURATION_MISSING':
-      return 'Pendaftaran minat belum dibuka karena pemberitahuan privasi belum diterbitkan.';
+      return 'Pemberitahuan privasi belum diterbitkan, jadi data ini belum dapat dikirim. Coba lagi nanti.';
     case 'MOSQUE_NOT_VERIFIED':
       return 'Masjid harus terverifikasi sebelum kampanye disetujui.';
     case 'MOSQUE_NOT_ELIGIBLE':
       return 'Masjid sedang ditolak atau ditangguhkan. Perbaiki data masjid sesuai catatan Team Official Sejuta Masjid Sejuta Wifi terlebih dahulu.';
+    case 'MOSQUE_ALREADY_REGISTERED':
+      return 'Masjid dengan nama yang sama sudah terdaftar di lokasi ini. Bila Anda pengurusnya, hubungi Team Official Sejuta Masjid Sejuta Wifi agar ditambahkan sebagai pengurus.';
     case 'PHONE_REQUIRED':
       return 'Isi nomor telepon pengurus terlebih dahulu agar Team Official Sejuta Masjid Sejuta Wifi dapat menghubungi Anda.';
     case 'INVALID_STATE_TRANSITION':

@@ -217,8 +217,11 @@ update campaign.campaigns set status = 'published' where id = tests.id('campaign
 select tests.fails($$update campaign.campaigns set status = 'target_reached' where id = tests.id('campaign')$$,
                    'FORBIDDEN', 'target_reached cannot be set by hand');
 reset role;
-select tests.ok(exists (select 1 from integration.outbox_events where event_type = 'campaign.published'
-                        and aggregate_id = tests.id('campaign')), 'publish writes campaign.published to outbox');
+select tests.ok(exists (select 1 from app.notifications where source_type = 'campaign'
+                        and source_id = tests.id('campaign') and profile_id = tests.id('u_mosque_a')
+                        and title = 'Kampanye Anda sudah terbit'), 'publish notifies the mosque managers in-app');
+select tests.ok(not exists (select 1 from integration.outbox_events where event_type = 'campaign.published'),
+                'publish leaves nothing unconsumed in the outbox');
 select tests.ok((select count(*) from campaign.campaign_events where campaign_id = tests.id('campaign')) = 4,
                 'campaign transitions are recorded');
 
@@ -362,8 +365,9 @@ select tests.ok((select status from campaign.campaigns where id = tests.id('camp
                 'target reached automatically at the valid count');
 select tests.ok((select valid_interest_count from analytics.v_campaign_progress_public
                  where campaign_id = tests.id('campaign')) = 2, 'public progress view shows the real count');
-select tests.ok(exists (select 1 from integration.outbox_events where event_type = 'campaign.target_reached'),
-                'target reached writes outbox event');
+select tests.ok(exists (select 1 from app.notifications where source_id = tests.id('campaign')
+                        and profile_id = tests.id('u_mosque_a') and title = 'Target dukungan tercapai'),
+                'target reached notifies the mosque managers in-app');
 select tests.ok(not exists (select 1 from campaign.reconcile_progress()), 'no counter drift');
 
 -- Phone numbers are digits only

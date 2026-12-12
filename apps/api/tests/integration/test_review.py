@@ -49,7 +49,9 @@ async def test_mosque_verification_and_campaign_review(
     mosque_id = mosque["id"]
     assert mosque["verification_status"] == "submitted"
     phone = await api.put(
-        "/api/v1/auth/me/phone", headers=csrf(api), json={"phone_number": "081298765432"}
+        "/api/v1/auth/me/phone",
+        headers=csrf(api),
+        json={"phone_number": "081298765432", "privacy_notice_version": "1.0"},
     )
     assert phone.status_code == 200, phone.text
     org_id = mosque["organization_id"]

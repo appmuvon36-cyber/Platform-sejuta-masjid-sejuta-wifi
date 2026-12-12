@@ -83,9 +83,12 @@ class ProfileUpdate(_Strict):
 
 class PhoneUpdate(_Strict):
     """The account's own phone number: digits only, no OTP (decision 2026-12-05).
-    Mosque managers must set it so the official team can follow them up."""
+    Mosque managers must set it so the official team can follow them up. The
+    version of the mosque manager privacy notice shown beside the field is
+    recorded with the change (ADR 0013)."""
 
     phone_number: Annotated[str, Field(pattern=PHONE_DIGITS)]
+    privacy_notice_version: Annotated[str, Field(pattern=r"^[0-9A-Za-z.\-]{1,32}$")]
 
 
 class AccountCreated(BaseModel):

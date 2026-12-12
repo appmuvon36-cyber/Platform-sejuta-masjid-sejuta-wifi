@@ -36,7 +36,7 @@ export function MosqueCard({ mosque }: { mosque: MosqueSummary }) {
           <h3 className="font-bold text-base text-[#172033] dark:text-white leading-snug">{mosque.name}</h3>
           <p className="text-xs text-[#5B6474] dark:text-slate-300 flex items-center gap-1">
             <MapPin className="w-3.5 h-3.5 text-[#15803D] shrink-0" />
-            <span>{areaLabel(mosque.area)}</span>
+            <span>{areaLabel(mosque.area, 'village')}</span>
           </p>
         </div>
 

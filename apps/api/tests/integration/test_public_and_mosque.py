@@ -411,12 +411,27 @@ async def test_mosque_registration_profile_board_and_campaign_request(
     )
     assert no_phone.status_code == 409
     assert no_phone.json()["error"]["code"] == "PHONE_REQUIRED"
+    notice = await api.get("/api/v1/privacy/notices/mosque-manager")
+    assert notice.status_code == 200, notice.text
+    assert notice.json()["data"]["notice_code"] == "mosque_manager_privacy"
+    version = notice.json()["data"]["version"]
     bad_phone = await api.put(
-        "/api/v1/auth/me/phone", headers=_csrf(api), json={"phone_number": "+62 812"}
+        "/api/v1/auth/me/phone",
+        headers=_csrf(api),
+        json={"phone_number": "+62 812", "privacy_notice_version": version},
     )
     assert bad_phone.status_code == 422
+    stale_notice = await api.put(
+        "/api/v1/auth/me/phone",
+        headers=_csrf(api),
+        json={"phone_number": "081234567890", "privacy_notice_version": "0.9"},
+    )
+    assert stale_notice.status_code == 422
+    assert stale_notice.json()["error"]["code"] == "NOTICE_VERSION_INVALID"
     phone = await api.put(
-        "/api/v1/auth/me/phone", headers=_csrf(api), json={"phone_number": "081234567890"}
+        "/api/v1/auth/me/phone",
+        headers=_csrf(api),
+        json={"phone_number": "081234567890", "privacy_notice_version": version},
     )
     assert phone.status_code == 200, phone.text
     assert phone.json()["data"]["actor"]["phone_number"] == "081234567890"
@@ -460,6 +475,40 @@ async def test_mosque_registration_profile_board_and_campaign_request(
         "identity.profile.phone_update",
         "mosque.board.delete",
     } <= actions
+
+
+async def test_same_mosque_cannot_be_registered_twice_nearby(
+    api: httpx.AsyncClient, world: World
+) -> None:
+    world.geography()
+
+    async def register(name: str, latitude: float) -> httpx.Response:
+        email, password, _ = world.user()
+        await _login(api, email, password)
+        return await api.post(
+            "/api/v1/mosque/registrations",
+            headers=_csrf(api),
+            json={
+                "organization_legal_name": f"DKM {name}",
+                "name": name,
+                "address": {
+                    **SUKASARI,
+                    "address_line": "Jl. Gegerkalong No. 12",
+                    "latitude": latitude,
+                    "longitude": 107.5901,
+                },
+            },
+        )
+
+    first = await register("Masjid Nurul Falah", -6.8711)
+    assert first.status_code == 201, first.text
+    # The same name about 30 m away (spelling and case ignored) is a duplicate.
+    again = await register("MASJID NURUL-FALAH", -6.87137)
+    assert again.status_code == 409, again.text
+    assert again.json()["error"]["code"] == "MOSQUE_ALREADY_REGISTERED"
+    # A mosque with a common name 1 km away is another mosque.
+    other = await register("Masjid Nurul Falah", -6.8801)
+    assert other.status_code == 201, other.text
 
 
 async def test_other_accounts_cannot_see_or_change_a_mosque(

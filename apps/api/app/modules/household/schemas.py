@@ -71,6 +71,17 @@ class ProcessingPurposeView(BaseModel):
     required: bool
 
 
+class NoticeView(BaseModel):
+    """A published privacy notice without consent purposes (transparency only)."""
+
+    notice_id: uuid.UUID
+    notice_code: str
+    version: str
+    locale: str
+    content: str
+    effective_at: datetime
+
+
 class PrivacyNoticeView(BaseModel):
     notice_id: uuid.UUID
     notice_code: str
