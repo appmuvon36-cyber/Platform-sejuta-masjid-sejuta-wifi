@@ -7,7 +7,9 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from app.modules.mosque.schemas import CampaignDescription, CampaignSummaryText, CampaignTitle
 
 MosqueStatus = Literal["draft", "submitted", "under_review", "verified", "rejected", "suspended"]
 OrganizationStatus = Literal["pending", "approved", "suspended", "rejected"]
@@ -130,6 +132,34 @@ class AdminCampaignView(BaseModel):
 
 # Approving and publishing are one action (POST .../approve, ADR 0012).
 CampaignTarget = Literal["changes_required", "rejected", "collecting", "paused", "cancelled"]
+
+
+class AdminCampaignUpdate(_Input):
+    """The official team corrects a mosque's campaign form (ADR 0015). Only the
+    fields sent change. The target is locked by the database once the campaign
+    has left editing (IMMUTABLE_FIELDS)."""
+
+    version: Annotated[int, Field(ge=1)]
+    title: CampaignTitle | None = None
+    summary: CampaignSummaryText | None = None
+    description: CampaignDescription | None = None
+    collection_deadline: datetime | None = None
+    target_interest_count: Annotated[int | None, Field(ge=1, le=10_000)] = None
+
+    @model_validator(mode="after")
+    def _something_changes(self) -> Self:
+        fields = (
+            self.title,
+            self.summary,
+            self.description,
+            self.collection_deadline,
+            self.target_interest_count,
+        )
+        if all(f is None for f in fields):
+            raise ValueError("Send at least one field to change.")
+        if self.collection_deadline is not None and self.collection_deadline.tzinfo is None:
+            raise ValueError("The collection deadline needs a time zone.")
+        return self
 
 
 class CampaignDecision(_Input):

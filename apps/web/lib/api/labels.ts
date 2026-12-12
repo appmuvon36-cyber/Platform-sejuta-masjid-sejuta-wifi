@@ -129,3 +129,11 @@ export function formatRupiahShort(value: number): string {
   if (abs >= 1e3) return `${(value / 1e3).toLocaleString('id-ID', { maximumFractionDigits: 0 })} rb`;
   return value.toLocaleString('id-ID');
 }
+
+/** An ISO timestamp as the value of a `datetime-local` input, in the browser's time zone. */
+export function toLocalInput(value: string | null | undefined): string {
+  if (!value) return '';
+  const date = new Date(value);
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}

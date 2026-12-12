@@ -3,7 +3,7 @@
 import { CampaignPublicCard } from '@/components/campaign/CampaignPublicCard';
 import { MosquePhotoManager } from '@/components/campaign/MosquePhotoManager';
 import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
-import { areaLabel, campaignBadgeStatus, campaignStatusLabel, formatDate } from '@/lib/api/labels';
+import { areaLabel, campaignBadgeStatus, campaignStatusLabel, formatDate, toLocalInput } from '@/lib/api/labels';
 import { apiErrorMessage } from '@/lib/api/messages';
 import { useResource } from '@/lib/api/useResource';
 import { useApp } from '@/lib/store/AppContext';
@@ -43,13 +43,6 @@ function NationwideSupportNote() {
       <span>Dukungan terbuka untuk warga di seluruh Indonesia. Siapa pun dapat mengisi formulir minat untuk membantu masjid ini mendapatkan Free WiFi.</span>
     </div>
   );
-}
-
-function toLocalInput(value: string | null): string {
-  if (!value) return '';
-  const date = new Date(value);
-  const offset = date.getTimezoneOffset() * 60000;
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
 function CampaignForm({
@@ -158,7 +151,17 @@ function CampaignForm({
           <label htmlFor="campaign-deadline" className="block text-xs font-bold mb-1">
             Batas Pengumpulan Minat <span className="font-normal text-[#5B6474] dark:text-slate-400">(opsional)</span>
           </label>
-          <input id="campaign-deadline" type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={INPUT_CLASS} />
+          <input
+            id="campaign-deadline"
+            type="datetime-local"
+            min={toLocalInput(new Date().toISOString())}
+            value={deadline}
+            onChange={(e) => setDeadline(e.target.value)}
+            className={INPUT_CLASS}
+          />
+          <p className="mt-1 text-[11px] text-[#5B6474] dark:text-slate-400">
+            Kosongkan bila tidak ada batas. Setelah batas ini lewat, warga tidak bisa lagi mendaftar minat.
+          </p>
         </div>
         <MosquePhotoManager mosque={mosque} photos={photos} canManage={mosque.can_manage} />
         <NationwideSupportNote />

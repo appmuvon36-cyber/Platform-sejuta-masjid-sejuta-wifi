@@ -1,5 +1,6 @@
 import { apiRequest, query } from './http';
 import type {
+  AdminCampaignUpdate,
   AdminCampaignView,
   AdminMosqueView,
   CampaignDecision,
@@ -64,6 +65,11 @@ export function listAdminCampaigns(
   signal?: AbortSignal,
 ): Promise<AdminCampaignView[]> {
   return apiRequest(`/admin/campaigns${query({ status: filters.status, q: filters.q })}`, { signal });
+}
+
+/** The official team corrects a mosque's campaign form, e.g. the collection deadline (ADR 0015). */
+export function updateAdminCampaign(campaignId: string, body: AdminCampaignUpdate): Promise<CampaignDetailView> {
+  return apiRequest(`/admin/campaigns/${id(campaignId)}`, { method: 'PATCH', body });
 }
 
 export function decideCampaign(campaignId: string, body: CampaignDecision): Promise<CampaignDetailView> {

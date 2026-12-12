@@ -19,7 +19,8 @@ from psycopg.errors import InsufficientPrivilege
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool, PoolTimeout
 
-from app.core.errors import ServiceUnavailable
+from app.core.db_errors import translate
+from app.core.errors import Forbidden, ServiceUnavailable
 from app.core.request_context import get_request_id
 
 logger = logging.getLogger("smsw.database")
@@ -106,17 +107,23 @@ class Database:
         try:
             async with self._pool.connection() as conn, conn.transaction():
                 # smsw_api is NOINHERIT; only the transaction receives api_runtime.
-                await self._activate_runtime_role(conn, claims)
-                yield conn
+                try:
+                    await self._activate_runtime_role(conn, claims)
+                except InsufficientPrivilege as exc:
+                    # A login role that is not allowed to SET ROLE api_runtime.
+                    logger.error(
+                        "database runtime role activation denied",
+                        extra={"error_type": type(exc).__name__},
+                    )
+                    raise ServiceUnavailable() from exc
+                try:
+                    yield conn
+                except InsufficientPrivilege as exc:
+                    # Raised by guards and RLS inside the unit of work
+                    # (FORBIDDEN, IMMUTABLE_FIELDS, ...): a refusal, not an outage.
+                    raise (translate(exc) or Forbidden()) from exc
         except PoolTimeout as exc:
             logger.error("database unavailable", extra={"error_type": type(exc).__name__})
-            raise ServiceUnavailable() from exc
-        except InsufficientPrivilege as exc:
-            # Includes a login role that is not allowed to SET ROLE api_runtime.
-            logger.error(
-                "database runtime role activation denied",
-                extra={"error_type": type(exc).__name__},
-            )
             raise ServiceUnavailable() from exc
         except OperationalError as exc:
             # Class 55 (object not in prerequisite state) carries domain errors

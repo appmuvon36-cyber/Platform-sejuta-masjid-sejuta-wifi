@@ -136,6 +136,71 @@ async def test_mosque_verification_and_campaign_review(
     assert latest["to_status"] == "paused"
     assert latest["reason_code"] == "Menunggu konfirmasi wilayah"
 
+    # Team Official corrects the form of a published campaign (ADR 0015):
+    # an expired deadline is extended, the text fixed; the target stays locked.
+    world.execute(
+        "update campaign.campaigns set published_at = now() - interval '2 hours',"
+        " collection_deadline = now() - interval '1 hour'"
+        " where id = %s",
+        (campaign_id,),
+    )
+    version = (await api.get(f"/api/v1/campaigns/{campaign_id}")).json()["data"]["version"]
+    past = await api.patch(
+        f"/api/v1/admin/campaigns/{campaign_id}",
+        headers=csrf(api),
+        json={"version": version, "collection_deadline": "2020-01-01T00:00:00Z"},
+    )
+    assert past.status_code == 422
+    empty = await api.patch(
+        f"/api/v1/admin/campaigns/{campaign_id}", headers=csrf(api), json={"version": version}
+    )
+    assert empty.status_code == 422
+    extended = await api.patch(
+        f"/api/v1/admin/campaigns/{campaign_id}",
+        headers=csrf(api),
+        json={
+            "version": version,
+            "collection_deadline": "2099-03-12T16:59:00Z",
+            "summary": "Ringkasan diperbaiki oleh Team Official.",
+        },
+    )
+    assert extended.status_code == 200, extended.text
+    edited = extended.json()["data"]
+    assert edited["collection_deadline"].startswith("2099-03-12T16:59")
+    assert edited["summary"] == "Ringkasan diperbaiki oleh Team Official."
+    assert edited["status"] == "paused"
+    stale = await api.patch(
+        f"/api/v1/admin/campaigns/{campaign_id}",
+        headers=csrf(api),
+        json={"version": version, "title": "Judul dari versi lama"},
+    )
+    assert stale.status_code == 409
+    locked = await api.patch(
+        f"/api/v1/admin/campaigns/{campaign_id}",
+        headers=csrf(api),
+        json={"version": edited["version"], "target_interest_count": 10},
+    )
+    assert locked.status_code == 409
+    assert locked.json()["error"]["code"] == "IMMUTABLE_FIELDS"
+    [audit_meta] = [
+        row[0]
+        for row in world.fetch(
+            "select metadata_redacted from audit.audit_events"
+            " where action = 'campaign.admin_update' and resource_id = %s",
+            (campaign_id,),
+        )
+    ]
+    assert audit_meta["fields"] == ["collection_deadline", "summary"]
+    assert audit_meta["deadline_to"].startswith("2099-03-12T16:59")
+    await actors.use("dkm")
+    manager_edit = await api.patch(
+        f"/api/v1/admin/campaigns/{campaign_id}",
+        headers=csrf(api),
+        json={"version": edited["version"], "title": "Diubah pengurus lewat admin"},
+    )
+    assert manager_edit.status_code == 403
+    await actors.use("reviewer")
+
     # A draft left over from the old flow is filed and published by one approval.
     await actors.use("dkm")
     second = await api.post(

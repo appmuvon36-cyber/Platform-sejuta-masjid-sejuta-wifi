@@ -12,8 +12,9 @@ import {
   primaryButton,
   secondaryButton,
   successButton,
+  textareaClass,
 } from '@/components/portal/Controls';
-import { campaignStatusLabel, formatDate, formatDateTime } from '@/lib/api/labels';
+import { campaignStatusLabel, formatDate, formatDateTime, toLocalInput } from '@/lib/api/labels';
 import { campaignTone } from '@/lib/api/reviewLabels';
 import { useAction } from '@/lib/api/useAction';
 import { useDebounced } from '@/lib/api/useDebounced';
@@ -23,12 +24,14 @@ import {
   decideCampaign,
   getCampaign,
   listAdminCampaigns,
+  updateAdminCampaign,
   type AdminCampaignStatus,
   type AdminCampaignView,
   type CampaignDecision,
+  type CampaignDetailView,
 } from '@sejuta/api-client';
 import { ModalCard } from '@sejuta/ui/ModalCard';
-import { Megaphone, Search } from 'lucide-react';
+import { Megaphone, Pencil, Search } from 'lucide-react';
 import React, { useState } from 'react';
 
 type Target = CampaignDecision['to_status'];
@@ -72,6 +75,11 @@ const OPTIONS: Record<string, Option[]> = {
   changes_required: [{ to: 'cancelled', label: 'Batalkan', permission: 'campaign.publish', tone: 'danger', needsReason: true }],
   target_reached: [{ to: 'cancelled', label: 'Batalkan', permission: 'campaign.publish', tone: 'danger', needsReason: true }],
 };
+
+/** Closed campaigns are history and are not edited (the API refuses too). */
+const CLOSED = new Set(['cancelled', 'rejected', 'expired']);
+/** The database locks the target once a campaign has left editing. */
+const TARGET_EDITABLE = new Set(['draft', 'changes_required']);
 
 const BUTTON: Record<Tone, string> = {
   success: successButton,
@@ -257,6 +265,16 @@ function CampaignDetail({ campaignId, caps, onChanged }: { campaignId: string; c
         <p className="text-[#5B6474] dark:text-slate-300">Terbuka untuk warga di seluruh Indonesia, tanpa batas wilayah.</p>
       </section>
 
+      {caps.has('campaign.review') && !CLOSED.has(c.status) && (
+        <CampaignEditSection
+          campaign={c}
+          onSaved={() => {
+            detail.reload();
+            onChanged();
+          }}
+        />
+      )}
+
       {caps.has('mosque.contact.read') && <MosqueManagerContacts mosqueId={c.mosque_id} />}
 
       {(canApprove || options.length > 0) && (
@@ -310,5 +328,170 @@ function CampaignDetail({ campaignId, caps, onChanged }: { campaignId: string; c
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * Team Official corrects the mosque's campaign form in any open status, for
+ * example to extend the interest collection deadline (ADR 0015). Only changed
+ * fields are sent; every change is audited by the API.
+ */
+function CampaignEditSection({ campaign, onSaved }: { campaign: CampaignDetailView; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(campaign.title);
+  const [summary, setSummary] = useState(campaign.summary);
+  const [description, setDescription] = useState(campaign.description ?? '');
+  const [deadline, setDeadline] = useState(toLocalInput(campaign.collection_deadline));
+  const [target, setTarget] = useState(String(campaign.target_interest_count));
+  const [invalid, setInvalid] = useState<string | null>(null);
+  const action = useAction();
+  const targetEditable = TARGET_EDITABLE.has(campaign.status);
+  const deadlinePassed = campaign.collection_deadline !== null && new Date(campaign.collection_deadline) <= new Date();
+
+  const reset = () => {
+    setTitle(campaign.title);
+    setSummary(campaign.summary);
+    setDescription(campaign.description ?? '');
+    setDeadline(toLocalInput(campaign.collection_deadline));
+    setTarget(String(campaign.target_interest_count));
+    setInvalid(null);
+    action.clearError();
+  };
+
+  const save = (e: React.FormEvent) => {
+    e.preventDefault();
+    setInvalid(null);
+    const body: Parameters<typeof updateAdminCampaign>[1] = { version: campaign.version };
+    if (title.trim() !== campaign.title) body.title = title.trim();
+    if (summary.trim() !== campaign.summary) body.summary = summary.trim();
+    if (description.trim() !== (campaign.description ?? '')) body.description = description.trim();
+    if (deadline && deadline !== toLocalInput(campaign.collection_deadline)) {
+      const at = new Date(deadline);
+      if (at <= new Date()) {
+        setInvalid('Batas pengumpulan harus setelah waktu sekarang.');
+        return;
+      }
+      body.collection_deadline = at.toISOString();
+    }
+    const targetValue = Number(target);
+    if (targetEditable && targetValue !== campaign.target_interest_count) {
+      if (!Number.isInteger(targetValue) || targetValue < 1 || targetValue > 10000) {
+        setInvalid('Target minat harus bilangan bulat 1 sampai 10.000.');
+        return;
+      }
+      body.target_interest_count = targetValue;
+    }
+    if (Object.keys(body).length === 1) {
+      setInvalid('Belum ada perubahan untuk disimpan.');
+      return;
+    }
+    void action.run(() => updateAdminCampaign(campaign.id, body), 'Form kampanye diperbarui.', () => {
+      setOpen(false);
+      onSaved();
+    });
+  };
+
+  if (!open) {
+    return (
+      <section className="space-y-2">
+        {deadlinePassed && (
+          <p className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-[#B45309] dark:text-amber-300 font-semibold">
+            Batas pengumpulan minat sudah lewat, warga tidak bisa lagi mendaftar. Perpanjang batasnya lewat Edit Form Kampanye.
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            reset();
+            setOpen(true);
+          }}
+          className={secondaryButton}
+        >
+          <Pencil className="w-3.5 h-3.5" />
+          Edit Form Kampanye
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-3 p-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F]">
+      <h3 className="text-sm font-extrabold text-[#102F60] dark:text-white">Edit Form Kampanye</h3>
+      <Field label="Judul Kampanye *" htmlFor="admin-campaign-title">
+        <input
+          id="admin-campaign-title"
+          required
+          minLength={5}
+          maxLength={160}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+      <Field label="Ringkasan *" htmlFor="admin-campaign-summary">
+        <textarea
+          id="admin-campaign-summary"
+          required
+          minLength={10}
+          maxLength={500}
+          rows={2}
+          value={summary}
+          onChange={(e) => setSummary(e.target.value)}
+          className={textareaClass}
+        />
+      </Field>
+      <Field label="Deskripsi" htmlFor="admin-campaign-description">
+        <textarea
+          id="admin-campaign-description"
+          maxLength={10000}
+          rows={4}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className={textareaClass}
+        />
+      </Field>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <Field
+          label="Batas Pengumpulan Minat"
+          htmlFor="admin-campaign-deadline"
+          hint="Setelah batas ini lewat, warga tidak bisa lagi mendaftar minat."
+        >
+          <input
+            id="admin-campaign-deadline"
+            type="datetime-local"
+            min={toLocalInput(new Date().toISOString())}
+            value={deadline}
+            onChange={(e) => setDeadline(e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field
+          label="Target Minat Rumah Tangga"
+          htmlFor="admin-campaign-target"
+          hint={targetEditable ? undefined : 'Target terkunci setelah kampanye diajukan.'}
+        >
+          <input
+            id="admin-campaign-target"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={10000}
+            disabled={!targetEditable}
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+            className={`${inputClass} disabled:opacity-60`}
+          />
+        </Field>
+      </div>
+      <FormError message={invalid ?? action.error} />
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" disabled={action.busy} className={primaryButton}>
+          Simpan Perubahan
+        </button>
+        <button type="button" disabled={action.busy} onClick={() => setOpen(false)} className={secondaryButton}>
+          Batal
+        </button>
+      </div>
+    </form>
   );
 }

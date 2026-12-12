@@ -14,6 +14,7 @@ database guards.
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Request, Response, status
@@ -22,7 +23,7 @@ from psycopg import AsyncConnection
 from app.core.database import Row
 from app.core.db_errors import domain_errors
 from app.core.envelope import Envelope, envelope
-from app.core.errors import Conflict
+from app.core.errors import Conflict, ValidationFailed
 from app.core.rows import found
 from app.core.services import Services
 from app.modules.audit.service import record_success
@@ -31,6 +32,7 @@ from app.modules.identity.dependencies import ActorDep, ServicesDep, ensure_perm
 from app.modules.mosque.schemas import CampaignDetailView
 from app.modules.mosque.service import campaign_detail
 from app.modules.review.schemas import (
+    AdminCampaignUpdate,
     AdminCampaignView,
     AdminMosqueView,
     CampaignDecision,
@@ -557,6 +559,85 @@ async def approve_campaign(
                     campaign_id,
                     {"from": from_status, "via": "approve"},
                 )
+            return envelope(await campaign_detail(conn, campaign_id))
+
+
+# A closed campaign is history; it is not edited.
+_CLOSED = ("cancelled", "rejected", "expired")
+
+
+@router.patch("/campaigns/{campaign_id}")
+async def update_campaign(
+    campaign_id: uuid.UUID,
+    body: AdminCampaignUpdate,
+    request: Request,
+    services: ServicesDep,
+    actor: ActorDep,
+) -> Envelope[CampaignDetailView]:
+    """The official team corrects a mosque's campaign form in any open status,
+    for example to extend the interest collection deadline (ADR 0015)."""
+    if body.collection_deadline is not None and body.collection_deadline <= datetime.now(UTC):
+        raise ValidationFailed(
+            "The collection deadline must be in the future.",
+            details=[{"field": "collection_deadline", "reason": "DEADLINE_NOT_IN_FUTURE"}],
+        )
+    with domain_errors():
+        async with services.db.transaction(actor.token.claims) as conn:
+            cursor = await conn.execute(
+                "select status, title, summary, description, collection_deadline,"
+                "       target_interest_count from campaign.campaigns where id = %s",
+                (campaign_id,),
+            )
+            current = found(await cursor.fetchone())
+            await ensure_permission(services, request, actor, "campaign.review")
+            if current["status"] in _CLOSED:
+                raise Conflict(
+                    "A closed campaign cannot be edited.", code="INVALID_STATE_TRANSITION"
+                )
+            changes = {
+                name: value
+                for name, value in body.model_dump(exclude={"version"}).items()
+                if value is not None and value != current[name]
+            }
+            cursor = await conn.execute(
+                "update campaign.campaigns"
+                "   set title = coalesce(%(title)s, title),"
+                "       summary = coalesce(%(summary)s, summary),"
+                "       description = case when %(description)s::text is null then description"
+                "                          else nullif(%(description)s, '') end,"
+                "       collection_deadline = coalesce(%(deadline)s, collection_deadline),"
+                "       target_interest_count = coalesce(%(target)s, target_interest_count)"
+                " where id = %(id)s and version = %(version)s returning id",
+                {
+                    "id": campaign_id,
+                    "version": body.version,
+                    "title": body.title,
+                    "summary": body.summary,
+                    "description": body.description,
+                    "deadline": body.collection_deadline,
+                    "target": body.target_interest_count,
+                },
+            )
+            if await cursor.fetchone() is None:
+                raise Conflict("The campaign was changed by someone else.", code="VERSION_CONFLICT")
+            metadata: dict[str, Any] = {"fields": sorted(changes), "status": current["status"]}
+            if "collection_deadline" in changes:
+                old_deadline = current["collection_deadline"]
+                metadata["deadline_from"] = old_deadline.isoformat() if old_deadline else None
+                metadata["deadline_to"] = changes["collection_deadline"].isoformat()
+            if "target_interest_count" in changes:
+                metadata["target_from"] = current["target_interest_count"]
+                metadata["target_to"] = changes["target_interest_count"]
+            await _audit(
+                conn,
+                services,
+                request,
+                actor,
+                "campaign.admin_update",
+                "campaign",
+                campaign_id,
+                metadata,
+            )
             return envelope(await campaign_detail(conn, campaign_id))
 
 

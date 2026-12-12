@@ -197,6 +197,15 @@ export interface AdjustmentView {
   lines: Array<AdjustmentLineView>;
 }
 
+export interface AdminCampaignUpdate {
+  version: number;
+  title?: string | null;
+  summary?: string | null;
+  description?: string | null;
+  collection_deadline?: string | null;
+  target_interest_count?: number | null;
+}
+
 export interface AdminCampaignView {
   id: string;
   mosque_id: string;
