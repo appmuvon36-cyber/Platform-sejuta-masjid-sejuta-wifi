@@ -6,6 +6,8 @@ import type {
   CampaignDetailView,
   DocumentReview,
   GeoProvinceMetrics,
+  ManagerContact,
+  MosqueContactRow,
   MosqueDecision,
   PlatformOverview,
 } from './generated';
@@ -28,6 +30,19 @@ export function getAdminMosque(mosqueId: string, signal?: AbortSignal): Promise<
 
 export function decideMosque(mosqueId: string, body: MosqueDecision): Promise<AdminMosqueView> {
   return apiRequest(`/admin/mosques/${id(mosqueId)}/verification`, { method: 'POST', body });
+}
+
+/** Account phone and email of a mosque's active managers (audited read). */
+export function listMosqueManagerContacts(mosqueId: string, signal?: AbortSignal): Promise<ManagerContact[]> {
+  return apiRequest(`/admin/mosques/${id(mosqueId)}/contacts`, { signal });
+}
+
+/** Follow-up list: every mosque with its managers' phone and email (audited read). */
+export function listMosqueContacts(
+  filters: { status?: MosqueVerificationStatus; q?: string },
+  signal?: AbortSignal,
+): Promise<MosqueContactRow[]> {
+  return apiRequest(`/admin/mosque-contacts${query({ verification_status: filters.status, q: filters.q })}`, { signal });
 }
 
 export function reviewMosqueDocument(mosqueId: string, documentId: string, body: DocumentReview): Promise<void> {
@@ -53,4 +68,9 @@ export function listAdminCampaigns(
 
 export function decideCampaign(campaignId: string, body: CampaignDecision): Promise<CampaignDetailView> {
   return apiRequest(`/admin/campaigns/${id(campaignId)}/decision`, { method: 'POST', body });
+}
+
+/** One "Setujui": verifies a pending mosque, then approves and publishes the campaign. */
+export function approveCampaign(campaignId: string): Promise<CampaignDetailView> {
+  return apiRequest(`/admin/campaigns/${id(campaignId)}/approve`, { method: 'POST' });
 }

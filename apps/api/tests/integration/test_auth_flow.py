@@ -35,6 +35,7 @@ async def test_login_sets_hardened_cookies_and_audits(api: httpx.AsyncClient, wo
         "id": str(user_id),
         "email": email,
         "display_name": "Ahmad",
+        "phone_number": None,
         "status": "active",
         "active_organization_id": None,
     }

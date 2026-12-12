@@ -56,6 +56,7 @@ class Actor:
     assignments: tuple[RoleAssignment, ...]
     grants: tuple[Grant, ...] = field(default=())
     active_organization_id: uuid.UUID | None = None
+    phone_number: str | None = None
 
     @property
     def session_id(self) -> uuid.UUID:

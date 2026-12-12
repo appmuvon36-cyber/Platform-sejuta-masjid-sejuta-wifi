@@ -21,18 +21,12 @@ const CAMPAIGN_NEEDS_ACTION = new Set(['draft', 'changes_required', 'cancelled',
 const CAMPAIGN_IN_REVIEW = new Set(['under_review', 'approved']);
 const CAMPAIGN_COLLECTING = new Set(['published', 'collecting', 'paused']);
 
-function profileStep(mosque: MosqueProfile): Step {
-  const title = 'Lengkapi profil & ajukan verifikasi';
+/** Step 1: registering the mosque is the verification request (ADR 0012). */
+function registrationStep(mosque: MosqueProfile): Step {
+  const title = 'Daftarkan masjid';
   switch (mosque.verification_status) {
     case 'verified':
       return { title, state: 'done', detail: 'Masjid sudah terverifikasi dan tampil di direktori publik.' };
-    case 'submitted':
-    case 'under_review':
-      return {
-        title,
-        state: 'waiting',
-        detail: 'Data masjid sedang ditinjau Team Official Sejuta Masjid Sejuta Wifi. Anda akan mendapat notifikasi.',
-      };
     case 'suspended':
       return {
         title,
@@ -40,23 +34,26 @@ function profileStep(mosque: MosqueProfile): Step {
         detail: 'Masjid sedang ditangguhkan. Hubungi Team Official melalui Tiket Bantuan.',
         action: { href: '/support/tickets/new', label: 'Buat Tiket Bantuan' },
       };
-    default:
+    case 'rejected':
       return {
         title,
         state: 'current',
-        detail:
-          mosque.verification_status === 'rejected'
-            ? 'Perbaiki data sesuai catatan Team Official, lalu ajukan verifikasi kembali.'
-            : 'Isi alamat, titik lokasi, dan dokumen masjid, lalu ajukan verifikasi.',
-        action: { href: '/mosque/profile', label: 'Lengkapi Profil' },
+        detail: 'Perbaiki data masjid sesuai catatan Team Official. Setelah disimpan, masjid otomatis diverifikasi ulang.',
+        action: { href: '/mosque/profile', label: 'Perbaiki Profil' },
+      };
+    default:
+      return {
+        title,
+        state: 'done',
+        detail: 'Pendaftaran diterima. Team Official memverifikasi masjid sekaligus saat menyetujui kampanye Anda.',
       };
   }
 }
 
-function campaignStep(verified: boolean, campaign: CampaignSummary | undefined): Step {
+function campaignStep(mosque: MosqueProfile, campaign: CampaignSummary | undefined): Step {
   const title = 'Ajukan kampanye Free WiFi';
-  if (!verified) {
-    return { title, state: 'locked', detail: 'Terbuka setelah masjid terverifikasi.' };
+  if (mosque.verification_status === 'rejected' || mosque.verification_status === 'suspended') {
+    return { title, state: 'locked', detail: 'Terbuka kembali setelah data masjid diperbaiki.' };
   }
   if (!campaign || CAMPAIGN_NEEDS_ACTION.has(campaign.status)) {
     return {
@@ -64,8 +61,8 @@ function campaignStep(verified: boolean, campaign: CampaignSummary | undefined):
       state: 'current',
       detail:
         campaign?.status === 'changes_required'
-          ? 'Kampanye perlu diperbaiki sesuai catatan Team Official, lalu ajukan kembali.'
-          : 'Buat kampanye dengan foto masjid dan ajukan untuk ditinjau.',
+          ? 'Kampanye perlu diperbaiki sesuai catatan Team Official. Ubah lalu tekan Simpan & Ajukan Ulang.'
+          : 'Isi judul, ringkasan, dan foto masjid, lalu tekan Ajukan Kampanye. Cukup satu langkah.',
       action: { href: '/mosque/campaigns', label: campaign ? 'Kelola Kampanye' : 'Ajukan Kampanye' },
     };
   }
@@ -73,7 +70,7 @@ function campaignStep(verified: boolean, campaign: CampaignSummary | undefined):
     return {
       title,
       state: 'waiting',
-      detail: 'Kampanye sedang ditinjau. Setelah terbit, warga bisa mulai mendaftar minat.',
+      detail: 'Kampanye menunggu persetujuan Team Official. Setelah disetujui, kampanye langsung terbit dan warga bisa mendaftar minat.',
     };
   }
   return { title, state: 'done', detail: 'Kampanye sudah terbit di halaman publik.' };
@@ -115,11 +112,7 @@ export function MosqueWorkflowGuide({
   mosque: MosqueProfile;
   campaign: CampaignSummary | undefined;
 }) {
-  const steps = [
-    profileStep(mosque),
-    campaignStep(mosque.verification_status === 'verified', campaign),
-    interestStep(campaign),
-  ];
+  const steps = [registrationStep(mosque), campaignStep(mosque, campaign), interestStep(campaign)];
   const doneCount = steps.filter((s) => s.state === 'done').length;
 
   return (

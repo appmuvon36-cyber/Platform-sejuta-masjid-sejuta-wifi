@@ -151,8 +151,21 @@ async def register(
                 capacity=body.capacity_estimate,
                 address=body.address,
             )
+            # Registering is the verification request: there is no separate
+            # "submit for verification" step (ADR 0012).
+            if not await repo.submit_verification(conn, mosque_id):
+                raise RuntimeError("a new mosque could not be submitted")
             await insert_event(
-                conn, _audit(request, services, actor, "mosque.register", "mosque", mosque_id)
+                conn,
+                _audit(
+                    request,
+                    services,
+                    actor,
+                    "mosque.register",
+                    "mosque",
+                    mosque_id,
+                    {"verification_status": "submitted"},
+                ),
             )
             row = await _load_mosque(conn, mosque_id)
     # The new membership grants mosque_admin; reflect it without a new login.
@@ -216,6 +229,18 @@ async def update_profile(
             )
             if not updated:
                 raise Conflict("The profile was changed by someone else.", code="VERSION_CONFLICT")
+            # A rejected mosque goes back to the official team as soon as its
+            # managers correct it; there is no separate resubmit button.
+            if row["verification_status"] == "rejected" and actor.has_permission(
+                "mosque.profile.update", organization_id=row["organization_id"]
+            ):
+                await repo.submit_verification(conn, mosque_id)
+                await insert_event(
+                    conn,
+                    _audit(
+                        request, services, actor, "mosque.verification.submit", "mosque", mosque_id
+                    ),
+                )
             changed = sorted(
                 k for k, v in body.model_dump(exclude={"version"}).items() if v is not None
             )
@@ -230,33 +255,6 @@ async def update_profile(
                     mosque_id,
                     {"fields": changed},
                 ),
-            )
-            return _profile(await _load_mosque(conn, mosque_id), actor)
-
-
-async def submit_for_verification(
-    services: Services, request: Request, actor: Actor, mosque_id: uuid.UUID
-) -> MosqueProfile:
-    with domain_errors():
-        async with services.db.transaction(actor.token.claims) as conn:
-            row = await _load_mosque(conn, mosque_id)
-            await ensure_permission(
-                services,
-                request,
-                actor,
-                "mosque.profile.update",
-                organization_id=row["organization_id"],
-            )
-            if row["address_id"] is None:
-                raise Conflict("Complete the mosque address first.", code="ADDRESS_REQUIRED")
-            if not await repo.submit_verification(conn, mosque_id):
-                raise Conflict(
-                    "This action is not allowed in the current state.",
-                    code="INVALID_STATE_TRANSITION",
-                )
-            await insert_event(
-                conn,
-                _audit(request, services, actor, "mosque.verification.submit", "mosque", mosque_id),
             )
             return _profile(await _load_mosque(conn, mosque_id), actor)
 
@@ -370,6 +368,14 @@ async def list_campaigns(
         return [_campaign(r) for r in await repo.list_campaigns(conn, mosque_id)]
 
 
+def _require_phone(actor: Actor) -> None:
+    """Mosque managers file campaigns only once their phone number is on the
+    account, so the official team can follow them up (owner decision 2026-12-12).
+    Platform campaign operators act for the mosque and are not asked."""
+    if not actor.has_permission("campaign.create") and actor.phone_number is None:
+        raise Conflict("Add your phone number to your account first.", code="PHONE_REQUIRED")
+
+
 async def create_campaign(
     services: Services,
     request: Request,
@@ -377,6 +383,8 @@ async def create_campaign(
     mosque_id: uuid.UUID,
     body: CampaignCreateRequest,
 ) -> CampaignDetailView:
+    """Files a campaign in one action: it is created and sent to the official
+    team at once (ADR 0012), who approve and publish it in one decision."""
     with domain_errors():
         async with services.db.transaction(actor.token.claims) as conn:
             mosque = await _load_mosque(conn, mosque_id)
@@ -388,6 +396,7 @@ async def create_campaign(
                     "campaign.request.create",
                     organization_id=mosque["organization_id"],
                 )
+            _require_phone(actor)
             campaign_id = await repo.insert_campaign(
                 conn,
                 {
@@ -410,6 +419,12 @@ async def create_campaign(
                     campaign_id,
                     {"mosque_id": str(mosque_id)},
                 ),
+            )
+            if not await repo.set_campaign_status(conn, campaign_id, "under_review", ["draft"]):
+                raise RuntimeError("a new campaign could not be filed")
+            await insert_event(
+                conn,
+                _audit(request, services, actor, "campaign.submit_review", "campaign", campaign_id),
             )
             return await campaign_detail(conn, campaign_id)
 
@@ -476,7 +491,8 @@ async def transition(
     from_statuses: list[str],
     action: str,
 ) -> CampaignDetailView:
-    """Mosque-side transitions: submit for review, or cancel an unsent draft."""
+    """Mosque-side transitions: file a draft or a corrected campaign, or
+    cancel one that has not been approved."""
     with domain_errors():
         async with services.db.transaction(actor.token.claims) as conn:
             _, mosque = await _load_campaign_scope(conn, campaign_id)
@@ -488,6 +504,8 @@ async def transition(
                     "campaign.request.create",
                     organization_id=mosque["organization_id"],
                 )
+            if to_status == "under_review":
+                _require_phone(actor)
             if not await repo.set_campaign_status(conn, campaign_id, to_status, from_statuses):
                 raise Conflict(
                     "This action is not allowed in the current state.",

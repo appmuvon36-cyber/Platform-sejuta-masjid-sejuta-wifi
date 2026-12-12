@@ -64,7 +64,7 @@ class AdminMosqueView(BaseModel):
 
 
 class MosqueDecision(_Input):
-    decision: Literal["under_review", "verified", "rejected", "suspended"]
+    decision: Literal["verified", "rejected", "suspended"]
     note: Note | None = None
 
     @model_validator(mode="after")
@@ -128,9 +128,8 @@ class AdminCampaignView(BaseModel):
     created_at: datetime
 
 
-CampaignTarget = Literal[
-    "approved", "changes_required", "rejected", "published", "collecting", "paused", "cancelled"
-]
+# Approving and publishing are one action (POST .../approve, ADR 0012).
+CampaignTarget = Literal["changes_required", "rejected", "collecting", "paused", "cancelled"]
 
 
 class CampaignDecision(_Input):
@@ -144,3 +143,30 @@ class CampaignDecision(_Input):
         ):
             raise ValueError("A short reason is required for this decision.")
         return self
+
+
+class ManagerContact(BaseModel):
+    """Account contact of one active mosque manager (mosque.contact.read)."""
+
+    profile_id: uuid.UUID
+    display_name: str | None
+    role: str
+    phone_number: str | None
+    email: str | None
+
+
+class MosqueContactRow(BaseModel):
+    """One mosque in the official team's follow-up list with its managers."""
+
+    mosque_id: uuid.UUID
+    mosque_name: str
+    organization_legal_name: str
+    verification_status: MosqueStatus
+    city_name: str | None
+    province_name: str | None
+    registered_at: datetime
+    campaign_count: int
+    latest_campaign_id: uuid.UUID | None
+    latest_campaign_title: str | None
+    latest_campaign_status: CampaignStatus | None
+    managers: list[ManagerContact]

@@ -1,6 +1,10 @@
 """Platform review (API_CONTRACTS §4, §10): mosque verification (the
 organization status follows it in the database), mosque document review,
-province readiness metrics and campaign review/publication.
+province readiness metrics, campaign approval/publication and the mosque
+managers' contact list for follow-up.
+
+Since ADR 0012 a registered mosque is already submitted, and one "approve"
+decision publishes a campaign (verifying its mosque first when needed).
 
 Every endpoint needs a platform-wide grant (operational regions were removed,
 ADR 0009). Each change is checked here (with audited denials) and again by the
@@ -33,6 +37,8 @@ from app.modules.review.schemas import (
     CampaignStatus,
     DocumentReview,
     GeoProvinceMetrics,
+    ManagerContact,
+    MosqueContactRow,
     MosqueDecision,
     MosqueStatus,
     PlatformOverview,
@@ -131,20 +137,48 @@ select
                          'cancelled', 'expired'))::int as valid_interests
 """
 
+_CONTACTS = (
+    "select mosque_id, profile_id, display_name, role_key as role, phone_number, email"
+    "  from mosque.manager_contacts(%s)"
+)
+
+_CONTACT_LIST = """
+select m.id as mosque_id, m.name as mosque_name, o.legal_name as organization_legal_name,
+       m.verification_status, ct.name as city_name, p.name as province_name,
+       m.created_at as registered_at,
+       (select count(*) from campaign.campaigns c where c.mosque_id = m.id) as campaign_count,
+       lc.id as latest_campaign_id, lc.title as latest_campaign_title,
+       lc.status as latest_campaign_status
+  from mosque.mosques m
+  join app.organizations o on o.id = m.organization_id
+  left join app.addresses a on a.id = m.address_id
+  left join app.provinces p on p.code = a.province_code
+  left join app.cities ct on ct.code = a.city_code
+  left join lateral (select c.id, c.title, c.status from campaign.campaigns c
+                      where c.mosque_id = m.id order by c.created_at desc limit 1) lc on true
+ where (%(status)s::text is null or m.verification_status = %(status)s)
+   and (%(pattern)s::text is null or m.name ilike %(pattern)s or o.legal_name ilike %(pattern)s
+        or ct.name ilike %(pattern)s)
+ order by m.created_at desc
+ limit 200
+"""
+
 # Mosque verification: decision -> allowed current statuses (DB guard agrees).
+# 'under_review' is kept only for mosques that were already in it.
+_PENDING_MOSQUE = ["submitted", "under_review"]
 _MOSQUE_FROM: dict[str, list[str]] = {
-    "under_review": ["submitted"],
-    "verified": ["under_review", "suspended"],
-    "rejected": ["under_review"],
+    "verified": [*_PENDING_MOSQUE, "suspended"],
+    "rejected": _PENDING_MOSQUE,
     "suspended": ["verified"],
 }
 
-# Campaign decisions: target -> (permission, allowed current statuses).
+# One approval files (when still a draft), approves and publishes a campaign.
+_APPROVABLE = ["draft", "changes_required", "under_review", "approved"]
+
+# Other campaign decisions: target -> (permission, allowed current statuses).
 _CAMPAIGN_RULES: dict[str, tuple[str, list[str]]] = {
-    "approved": ("campaign.review", ["under_review"]),
     "changes_required": ("campaign.review", ["under_review"]),
     "rejected": ("campaign.review", ["under_review"]),
-    "published": ("campaign.publish", ["approved"]),
     "collecting": ("campaign.publish", ["published", "paused"]),
     "paused": ("campaign.publish", ["published", "collecting"]),
     "cancelled": (
@@ -199,6 +233,41 @@ async def _audit(
     )
 
 
+async def _contacts(
+    conn: AsyncConnection[Row], mosque_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[ManagerContact]]:
+    by_mosque: dict[uuid.UUID, list[ManagerContact]] = {m: [] for m in mosque_ids}
+    if not mosque_ids:
+        return by_mosque
+    cursor = await conn.execute(_CONTACTS, (mosque_ids,))
+    for row in await cursor.fetchall():
+        by_mosque[row["mosque_id"]].append(ManagerContact.model_validate(row))
+    return by_mosque
+
+
+async def _audit_contact_read(
+    conn: AsyncConnection[Row],
+    services: Services,
+    request: Request,
+    actor: Actor,
+    mosque_ids: list[uuid.UUID],
+    view: str,
+) -> None:
+    """Every response that reveals managers' phone or email is audited."""
+    if not mosque_ids:
+        return
+    await record_success(
+        conn,
+        services,
+        request,
+        actor,
+        action="mosque.contact.read",
+        resource_type="mosque",
+        resource_id=mosque_ids[0] if len(mosque_ids) == 1 else None,
+        metadata={"view": view, "mosque_ids": [str(m) for m in mosque_ids]},
+    )
+
+
 # --- mosques -------------------------------------------------------------------------
 
 
@@ -230,6 +299,44 @@ async def get_mosque(
     await ensure_permission(services, request, actor, "mosque.read_scoped")
     async with services.db.transaction(actor.token.claims) as conn:
         return envelope(_mosque_view(await _load_mosque(conn, mosque_id)))
+
+
+@router.get("/mosques/{mosque_id}/contacts")
+async def mosque_contacts(
+    mosque_id: uuid.UUID, request: Request, services: ServicesDep, actor: ActorDep
+) -> Envelope[list[ManagerContact]]:
+    """Account phone and email of the mosque's active managers (audited read)."""
+    await ensure_permission(services, request, actor, "mosque.contact.read")
+    async with services.db.transaction(actor.token.claims) as conn:
+        await _load_mosque(conn, mosque_id)
+        contacts = (await _contacts(conn, [mosque_id]))[mosque_id]
+        await _audit_contact_read(conn, services, request, actor, [mosque_id], "detail")
+    return envelope(contacts)
+
+
+@router.get("/mosque-contacts")
+async def list_mosque_contacts(
+    request: Request,
+    services: ServicesDep,
+    actor: ActorDep,
+    verification_status: MosqueStatus | None = None,
+    q: Search = None,
+) -> Envelope[list[MosqueContactRow]]:
+    """Follow-up list: every mosque with its managers' phone and email, newest
+    registration first (audited read)."""
+    await ensure_permission(services, request, actor, "mosque.read_scoped")
+    await ensure_permission(services, request, actor, "mosque.contact.read")
+    async with services.db.transaction(actor.token.claims) as conn:
+        cursor = await conn.execute(
+            _CONTACT_LIST, {"status": verification_status, "pattern": _pattern(q)}
+        )
+        rows = await cursor.fetchall()
+        ids = [r["mosque_id"] for r in rows]
+        contacts = await _contacts(conn, ids)
+        await _audit_contact_read(conn, services, request, actor, ids, "list")
+    return envelope(
+        [MosqueContactRow.model_validate({**r, "managers": contacts[r["mosque_id"]]}) for r in rows]
+    )
 
 
 @router.post("/mosques/{mosque_id}/verification")
@@ -370,6 +477,87 @@ async def list_campaigns(
         )
         rows = await cursor.fetchall()
     return envelope([AdminCampaignView.model_validate(r) for r in rows])
+
+
+async def _step(
+    conn: AsyncConnection[Row], campaign_id: uuid.UUID, to_status: str, from_status: str
+) -> None:
+    cursor = await conn.execute(
+        "update campaign.campaigns set status = %(to)s"
+        " where id = %(id)s and status = %(from)s returning id",
+        {"to": to_status, "id": campaign_id, "from": from_status},
+    )
+    if await cursor.fetchone() is None:
+        raise Conflict(
+            "This action is not allowed in the current state.", code="INVALID_STATE_TRANSITION"
+        )
+
+
+@router.post("/campaigns/{campaign_id}/approve")
+async def approve_campaign(
+    campaign_id: uuid.UUID, request: Request, services: ServicesDep, actor: ActorDep
+) -> Envelope[CampaignDetailView]:
+    """One "Setujui": verifies the mosque when it is still pending, then files
+    (if still a draft), approves and publishes the campaign, in one transaction.
+    Each step is audited; households can register interest as soon as it ends."""
+    with domain_errors():
+        async with services.db.transaction(actor.token.claims) as conn:
+            cursor = await conn.execute(
+                "select c.status, c.mosque_id, m.verification_status as mosque_status"
+                "  from campaign.campaigns c join mosque.mosques m on m.id = c.mosque_id"
+                " where c.id = %s",
+                (campaign_id,),
+            )
+            current = found(await cursor.fetchone())
+            await ensure_permission(services, request, actor, "campaign.review")
+            await ensure_permission(services, request, actor, "campaign.publish")
+            status = current["status"]
+            if status not in _APPROVABLE:
+                raise Conflict(
+                    "This action is not allowed in the current state.",
+                    code="INVALID_STATE_TRANSITION",
+                )
+            mosque_id = current["mosque_id"]
+            if current["mosque_status"] in _PENDING_MOSQUE:
+                await ensure_permission(services, request, actor, "mosque.verify")
+                await conn.execute(
+                    "update mosque.mosques set verification_status = 'verified' where id = %s",
+                    (mosque_id,),
+                )
+                await _audit(
+                    conn,
+                    services,
+                    request,
+                    actor,
+                    "mosque.verification.verified",
+                    "mosque",
+                    mosque_id,
+                    {"from": current["mosque_status"], "via": "campaign_approval"},
+                )
+            elif current["mosque_status"] != "verified":
+                raise Conflict("The mosque is rejected or suspended.", code="MOSQUE_NOT_ELIGIBLE")
+            await conn.execute("select set_config('app.reason_code', '', true)")
+            steps: list[tuple[str, str]] = []
+            if status in ("draft", "changes_required"):
+                steps.append((status, "under_review"))
+                status = "under_review"
+            if status == "under_review":
+                steps.append(("under_review", "approved"))
+            steps.append(("approved", "published"))
+            for from_status, to_status in steps:
+                await _step(conn, campaign_id, to_status, from_status)
+                action = "submit_review" if to_status == "under_review" else to_status
+                await _audit(
+                    conn,
+                    services,
+                    request,
+                    actor,
+                    f"campaign.{action}",
+                    "campaign",
+                    campaign_id,
+                    {"from": from_status, "via": "approve"},
+                )
+            return envelope(await campaign_detail(conn, campaign_id))
 
 
 @router.post("/campaigns/{campaign_id}/decision")

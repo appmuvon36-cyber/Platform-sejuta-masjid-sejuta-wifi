@@ -1,8 +1,10 @@
 'use client';
 
+import { ProfilePhoneForm } from '@/components/auth/ProfilePhoneForm';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useResource } from '@/lib/api/useResource';
 import { getMyMosques, type MosqueMembershipView, type MosqueProfile } from '@sejuta/api-client';
+import { Phone } from 'lucide-react';
 import Link from 'next/link';
 import React, { createContext, useContext, useMemo } from 'react';
 
@@ -48,8 +50,34 @@ export function useMosqueWorkspace(): MosqueWorkspaceValue {
 }
 
 /**
- * Render `children` with the active mosque, or a prompt to register one when
- * the actor's organization has no mosque profile yet.
+ * Onboarding after registration: a mosque manager must put a phone number on
+ * the account before using the portal, so the official team can follow up
+ * the registration, campaign and installation (owner decision 2026-12-12).
+ */
+function ManagerPhoneStep() {
+  return (
+    <div className="max-w-xl mx-auto rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-5 sm:p-6 space-y-4 shadow-xs">
+      <div className="flex items-start gap-3">
+        <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-[#15803D] flex items-center justify-center shrink-0">
+          <Phone className="w-5 h-5" />
+        </div>
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-base font-extrabold text-[#102F60] dark:text-white">Lengkapi Nomor Telepon Pengurus</h2>
+          <p className="text-xs text-[#5B6474] dark:text-slate-300 leading-relaxed">
+            Wajib diisi sekali. Team Official Sejuta Masjid Sejuta Wifi akan menghubungi nomor ini untuk menindaklanjuti pendaftaran masjid,
+            kampanye, dan pemasangan WiFi.
+          </p>
+        </div>
+      </div>
+      <ProfilePhoneForm submitLabel="Simpan & Lanjutkan" />
+    </div>
+  );
+}
+
+/**
+ * Render `children` with the active mosque, a prompt to register one when
+ * the actor's organization has no mosque profile yet, or the phone step when
+ * the manager's account has no phone number.
  */
 export function WithMosque({
   children,
@@ -57,6 +85,10 @@ export function WithMosque({
   children: (mosque: MosqueProfile, workspace: MosqueWorkspaceValue) => React.ReactNode;
 }) {
   const workspace = useMosqueWorkspace();
+  const { me } = useAuth();
+  if (workspace.mosque && me && !me.actor.phone_number) {
+    return <ManagerPhoneStep />;
+  }
   if (!workspace.mosque) {
     return (
       <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-8 text-center space-y-3">

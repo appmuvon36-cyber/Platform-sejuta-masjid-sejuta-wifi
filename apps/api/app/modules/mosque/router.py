@@ -30,7 +30,8 @@ router = APIRouter(tags=["mosque"])
 async def register_mosque(
     body: MosqueRegistrationRequest, request: Request, services: ServicesDep, actor: ActorDep
 ) -> Envelope[MosqueProfile]:
-    """Self-registration: creates a pending organization and a draft mosque profile."""
+    """Self-registration: creates a pending organization and a mosque profile that
+    is submitted for verification at once (no separate submit step, ADR 0012)."""
     return envelope(await service.register(services, request, actor, body))
 
 
@@ -57,13 +58,6 @@ async def update_mosque(
     actor: ActorDep,
 ) -> Envelope[MosqueProfile]:
     return envelope(await service.update_profile(services, request, actor, mosque_id, body))
-
-
-@router.post("/mosques/{mosque_id}/submit-verification")
-async def submit_verification(
-    mosque_id: uuid.UUID, request: Request, services: ServicesDep, actor: ActorDep
-) -> Envelope[MosqueProfile]:
-    return envelope(await service.submit_for_verification(services, request, actor, mosque_id))
 
 
 @router.get("/mosques/{mosque_id}/board-members")
@@ -127,7 +121,8 @@ async def request_campaign(
     services: ServicesDep,
     actor: ActorDep,
 ) -> Envelope[CampaignDetailView]:
-    """Creates a draft campaign request (target fixed by platform default, 25)."""
+    """Files a campaign in one action: created and sent for approval at once
+    (target fixed by the platform default, 20)."""
     return envelope(await service.create_campaign(services, request, actor, mosque_id, body))
 
 
@@ -170,7 +165,7 @@ async def submit_review(
 async def cancel_campaign(
     campaign_id: uuid.UUID, request: Request, services: ServicesDep, actor: ActorDep
 ) -> Envelope[CampaignDetailView]:
-    """Mosque-side cancel of a request that has not been reviewed yet."""
+    """Mosque-side cancel of a draft or of a campaign sent back for changes."""
     return envelope(
         await service.transition(
             services,

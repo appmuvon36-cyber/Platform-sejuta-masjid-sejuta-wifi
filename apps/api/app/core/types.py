@@ -12,6 +12,8 @@ PROVINCE_CODE = r"^[0-9]{2}$"
 CITY_CODE = r"^[0-9]{2}\.[0-9]{2}$"
 DISTRICT_CODE = r"^[0-9]{2}\.[0-9]{2}\.[0-9]{2}$"
 VILLAGE_CODE = r"^[0-9]{2}\.[0-9]{2}\.[0-9]{2}\.[0-9]{4}$"
+# Product decision (2026-12-05): no OTP; a phone number is digits only.
+PHONE_DIGITS = r"^[0-9]{8,15}$"
 # Either a UUID or a slug: public pages address mosques/campaigns by slug.
 RESOURCE_REF = r"^([0-9a-fA-F-]{36}|[a-z0-9]+(-[a-z0-9]+)*)$"
 

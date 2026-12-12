@@ -72,6 +72,9 @@ class Actors:
         self._credentials[name] = (email, password, profile_id, bool(roles))
         return profile_id
 
+    def email(self, name: str) -> str:
+        return self._credentials[name][0]
+
     async def use(self, name: str) -> httpx.AsyncClient:
         email, password, _, privileged = self._credentials[name]
         await sign_in(self.api, email, password, mfa=privileged)

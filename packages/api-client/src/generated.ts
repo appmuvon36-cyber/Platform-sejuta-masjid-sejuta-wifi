@@ -50,6 +50,7 @@ export interface ActorView {
   id: string;
   email: string | null;
   display_name: string | null;
+  phone_number: string | null;
   status: string;
   active_organization_id: string | null;
 }
@@ -523,7 +524,7 @@ export interface CampaignCreateRequest {
 }
 
 export interface CampaignDecision {
-  to_status: "approved" | "changes_required" | "rejected" | "published" | "collecting" | "paused" | "cancelled";
+  to_status: "changes_required" | "rejected" | "collecting" | "paused" | "cancelled";
   reason?: string | null;
 }
 
@@ -995,6 +996,14 @@ export interface ManagedGalleryItemView {
   hidden_reason: string | null;
 }
 
+export interface ManagerContact {
+  profile_id: string;
+  display_name: string | null;
+  role: string;
+  phone_number: string | null;
+  email: string | null;
+}
+
 export interface MeView {
   actor: ActorView;
   memberships: Array<MembershipView>;
@@ -1063,8 +1072,23 @@ export interface MosqueCampaignView {
   editable: boolean;
 }
 
+export interface MosqueContactRow {
+  mosque_id: string;
+  mosque_name: string;
+  organization_legal_name: string;
+  verification_status: "draft" | "submitted" | "under_review" | "verified" | "rejected" | "suspended";
+  city_name: string | null;
+  province_name: string | null;
+  registered_at: string;
+  campaign_count: number;
+  latest_campaign_id: string | null;
+  latest_campaign_title: string | null;
+  latest_campaign_status: "draft" | "under_review" | "changes_required" | "approved" | "rejected" | "published" | "collecting" | "paused" | "target_reached" | "isp_validation" | "customer_confirmation" | "installation" | "activation_pending" | "active" | "renewal_review" | "renewed" | "expired" | "cancelled" | null;
+  managers: Array<ManagerContact>;
+}
+
 export interface MosqueDecision {
-  decision: "under_review" | "verified" | "rejected" | "suspended";
+  decision: "verified" | "rejected" | "suspended";
   note?: string | null;
 }
 
@@ -1305,6 +1329,10 @@ export interface PasswordStatus {
 
 export interface PaymentLink {
   transaction_id: string;
+}
+
+export interface PhoneUpdate {
+  phone_number: string;
 }
 
 export interface PlacementCreate {

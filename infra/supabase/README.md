@@ -37,6 +37,7 @@ dan urutan grup migrasi `docs/IMPLEMENTATION_ROADMAP_v1.1.md` §4.
 | `20261209120000_program_packages.sql` | ADR 0006 | Katalog paket internet program (100/250/300/400 Mbps), paket pilihan wajib di minat warga lewat `household.submit_interest_with_package` |
 | `20261211120000_allow_self_approval.sql` | ADR 0010 | Pembuat boleh menyetujui pekerjaannya sendiri (masjid, kampanye, dokumen, ISP, sponsor, iklan, layanan, keuangan, role); permission, MFA dan audit tetap berlaku |
 | `20261211130000_verified_mosques_public.sql` | ADR 0011 | Verifikasi masjid langsung menampilkannya di direktori publik (pengurus tetap bisa menyembunyikan); masjid terverifikasi yang masih tersembunyi ditampilkan sekali, tercatat di audit log |
+| `20261212000000_simplified_campaign_flow.sql` | ADR 0012 | Registrasi = pengajuan verifikasi (draf lama jadi `submitted`), verifikasi `submitted → verified/rejected` langsung, masjid ditolak tetap bisa diperbaiki (organisasi `pending`), kampanye boleh diajukan sebelum verifikasi tetapi disetujui/terbit hanya untuk masjid terverifikasi, reviewer boleh mengajukan draf saat menyetujui, `campaign_events.occurred_at` = `clock_timestamp()`, izin `mosque.contact.read` + fungsi `mosque.manager_contacts` (telepon & email pengurus) |
 
 Migrasi P1 diberi timestamp sesudah 0015/0016 (bukan 0011/0012) karena memakai helper RLS 0015 dan harus
 diterapkan sesudah set P0 yang sudah live. Nomor grup logisnya tetap 0011, 0012 dan 0013.

@@ -10,10 +10,8 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.core.types import AddressInput, StrictModel
+from app.core.types import PHONE_DIGITS, AddressInput, StrictModel
 
-# Product decision (2026-12-05): no OTP; the phone number is digits only.
-PHONE_DIGITS = r"^[0-9]{8,15}$"
 PUBLIC_REFERENCE = r"^HIF-[A-Za-z0-9_-]{24}$"
 _PURPOSE_CODE = r"^[a-z][a-z_]{2,62}$"
 PACKAGE_CODE = r"^[A-Z0-9][A-Z0-9_-]{1,39}$"

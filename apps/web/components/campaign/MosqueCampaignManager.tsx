@@ -70,6 +70,8 @@ function CampaignForm({
   const photos = useResource((signal) => listMosqueGallery(mosque.id, signal), [mosque.id]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Version after a save whose filing failed, so a retry does not conflict with itself.
+  const [version, setVersion] = useState(campaign?.version ?? 0);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,14 +81,18 @@ function CampaignForm({
     try {
       let saved: CampaignDetailView;
       if (campaign) {
-        saved = await updateCampaign(campaign.id, {
-          version: campaign.version,
+        // A draft or a campaign sent back for changes: save, then file it again.
+        const updated = await updateCampaign(campaign.id, {
+          version,
           title: title.trim(),
           summary: summary.trim(),
           description: description.trim() || null,
           collection_deadline: collectionDeadline,
         });
+        setVersion(updated.version);
+        saved = await submitCampaignReview(campaign.id);
       } else {
+        // One action: the server creates the campaign and sends it for approval.
         saved = await createCampaign(mosque.id, {
           title: title.trim(),
           summary: summary.trim(),
@@ -108,7 +114,7 @@ function CampaignForm({
         className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-5 space-y-3"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-[#102F60] dark:text-white">{campaign ? 'Ubah Draf Kampanye' : 'Ajukan Kampanye Free WiFi'}</h2>
+          <h2 className="text-base font-bold text-[#102F60] dark:text-white">{campaign ? 'Perbaiki & Ajukan Kampanye' : 'Ajukan Kampanye Free WiFi'}</h2>
           <button type="button" onClick={onClose} aria-label="Tutup" className="min-w-[44px] min-h-[44px] flex items-center justify-center">
             <X className="w-4 h-4" />
           </button>
@@ -170,11 +176,16 @@ function CampaignForm({
             deadline={deadline ? new Date(deadline).toISOString() : null}
           />
           <p className="text-[11px] text-[#5B6474] dark:text-slate-400">
-            Kampanye tampil di publik setelah ditinjau dan diterbitkan oleh Team Official Sejuta Masjid Sejuta Wifi.
+            Setelah diajukan, Team Official Sejuta Masjid Sejuta Wifi cukup menyetujui kampanye dan kampanye langsung terbit di halaman publik.
           </p>
         </div>
-        <button type="submit" disabled={busy} className="w-full min-h-[44px] rounded-xl bg-[#15803D] hover:bg-emerald-800 disabled:opacity-60 text-white text-sm font-bold">
-          {busy ? 'Menyimpan...' : campaign ? 'Simpan Perubahan' : 'Simpan sebagai Draf'}
+        <button
+          type="submit"
+          disabled={busy}
+          className="w-full min-h-[44px] rounded-xl bg-[#15803D] hover:bg-emerald-800 disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2"
+        >
+          <Send className="w-4 h-4" />
+          {busy ? 'Mengirim...' : campaign ? 'Simpan & Ajukan Ulang' : 'Ajukan Kampanye'}
         </button>
       </form>
     </div>
@@ -200,14 +211,13 @@ function CampaignDetail({
   const [busy, setBusy] = useState(false);
   const campaign = detail.data;
 
-  const act = async (action: 'submit' | 'cancel') => {
+  const cancel = async () => {
     if (!campaign) return;
     setError(null);
     setBusy(true);
     try {
-      if (action === 'submit') await submitCampaignReview(campaign.id);
-      else await cancelCampaign(campaign.id);
-      showToast(action === 'submit' ? 'Kampanye diajukan untuk ditinjau admin.' : 'Kampanye dibatalkan.');
+      await cancelCampaign(campaign.id);
+      showToast('Kampanye dibatalkan.');
       detail.reload();
       onChanged();
     } catch (err) {
@@ -267,23 +277,15 @@ function CampaignDetail({
                   <button
                     type="button"
                     onClick={() => setEditing(true)}
-                    className="min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold text-[#102F60] dark:text-white"
-                  >
-                    Ubah Draf
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void act('submit')}
-                    className="min-h-[44px] rounded-xl bg-[#15803D] hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                    className="min-h-[44px] rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
                   >
                     <Send className="w-4 h-4" />
-                    Ajukan untuk Ditinjau
+                    {campaign.status === 'changes_required' ? 'Perbaiki & Ajukan Ulang' : 'Ajukan Kampanye'}
                   </button>
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => void act('cancel')}
+                    onClick={() => void cancel()}
                     className="min-h-[44px] rounded-xl border border-red-200 dark:border-red-800 text-xs font-bold text-[#B91C1C] dark:text-red-300 inline-flex items-center justify-center gap-1.5"
                   >
                     <XCircle className="w-4 h-4" />
@@ -312,7 +314,7 @@ function CampaignDetail({
           onClose={() => setEditing(false)}
           onSaved={() => {
             setEditing(false);
-            showToast('Draf kampanye tersimpan.');
+            showToast('Kampanye diajukan. Team Official Sejuta Masjid Sejuta Wifi akan menyetujui dan menerbitkannya.');
             detail.reload();
             onChanged();
           }}
@@ -323,9 +325,9 @@ function CampaignDetail({
 }
 
 /**
- * Campaign list, drafting, editing and submission for one mosque. Used by the
+ * Campaign list and one-action filing for one mosque (ADR 0012). Used by the
  * mosque portal (pengurus) and by campaign operators, who manage campaigns
- * for any verified mosque (`campaign.create`).
+ * for any mosque (`campaign.create`).
  */
 export function MosqueCampaignManager({ mosque: profile, canManage }: { mosque: MosqueProfile; canManage: boolean }) {
   const mosque: MosqueProfile = { ...profile, can_manage: canManage };
@@ -333,13 +335,19 @@ export function MosqueCampaignManager({ mosque: profile, canManage }: { mosque: 
   const campaigns = useResource((signal) => listMosqueCampaigns(mosque.id, signal), [mosque.id]);
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
-  const verified = mosque.verification_status === 'verified';
+  const pending = mosque.verification_status === 'submitted' || mosque.verification_status === 'under_review';
+  const blocked = mosque.verification_status === 'rejected' || mosque.verification_status === 'suspended';
 
   return (
     <div className="space-y-4 max-w-3xl">
-      {!verified && (
+      {pending && (
+        <div className="rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 p-3.5 text-xs text-[#102F60] dark:text-sky-200">
+          Kampanye dapat langsung diajukan. Team Official Sejuta Masjid Sejuta Wifi memverifikasi masjid sekaligus saat menyetujui kampanye.
+        </div>
+      )}
+      {blocked && (
         <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3.5 text-xs text-amber-900 dark:text-amber-200">
-          Draf kampanye dapat disiapkan sekarang, tetapi hanya dapat diajukan setelah masjid diverifikasi oleh Team Official Sejuta Masjid Sejuta Wifi.
+          Kampanye belum dapat diajukan karena masjid sedang ditolak atau ditangguhkan. Perbaiki data masjid di Profil Masjid terlebih dahulu.
         </div>
       )}
 
@@ -374,7 +382,7 @@ export function MosqueCampaignManager({ mosque: profile, canManage }: { mosque: 
         </div>
       )}
 
-      {mosque.can_manage && (
+      {mosque.can_manage && !blocked && (
         <button
           type="button"
           onClick={() => setCreating(true)}
@@ -392,7 +400,7 @@ export function MosqueCampaignManager({ mosque: profile, canManage }: { mosque: 
           onClose={() => setCreating(false)}
           onSaved={(saved) => {
             setCreating(false);
-            showToast('Draf kampanye dibuat.');
+            showToast('Kampanye diajukan. Team Official Sejuta Masjid Sejuta Wifi akan menyetujui dan menerbitkannya.');
             campaigns.reload();
             setOpenId(saved.id);
           }}

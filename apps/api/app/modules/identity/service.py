@@ -58,6 +58,7 @@ from app.modules.identity.schemas import (
     PasswordRecoveryRequest,
     PasswordResetRequest,
     PasswordStatus,
+    PhoneUpdate,
     ProfileUpdate,
     RoleAssignmentView,
     SessionCreateRequest,
@@ -157,6 +158,7 @@ async def build_me(services: Services, actor: Actor, access_token: str | None) -
             id=actor.profile_id,
             email=_claim_str(actor.token.claims, "email"),
             display_name=actor.display_name,
+            phone_number=actor.phone_number,
             status=actor.status,
             active_organization_id=actor.active_organization_id,
         ),
@@ -572,6 +574,34 @@ async def update_profile(
             ),
         )
     return await build_me(services, replace(actor, display_name=name), access_token)
+
+
+async def update_phone(
+    services: Services,
+    request: Request,
+    actor: Actor,
+    access_token: str | None,
+    body: PhoneUpdate,
+) -> MeView:
+    """The signed-in user sets their own phone number (audited, no OTP)."""
+    async with services.db.transaction(actor.token.claims) as conn:
+        await conn.execute(
+            "update app.profiles set phone_number = %s where id = %s",
+            (body.phone_number, actor.profile_id),
+        )
+        await insert_event(
+            conn,
+            _entry(
+                services,
+                request,
+                action="identity.profile.phone_update",
+                outcome="success",
+                actor_id=actor.profile_id,
+                resource_type="profile",
+                resource_id=actor.profile_id,
+            ),
+        )
+    return await build_me(services, replace(actor, phone_number=body.phone_number), access_token)
 
 
 # --- password recovery and change -----------------------------------------------

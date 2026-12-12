@@ -8,14 +8,9 @@ import { WithMosque, useMosqueWorkspace } from '@/components/mosque/MosqueWorksp
 import { areaLabel, formatDate, mosqueBadgeStatus, MOSQUE_TYPE_LABELS } from '@/lib/api/labels';
 import { apiErrorMessage } from '@/lib/api/messages';
 import { useApp } from '@/lib/store/AppContext';
-import {
-  submitMosqueVerification,
-  updateMosque,
-  type MosqueProfile,
-  type MosqueUpdateRequest,
-} from '@sejuta/api-client';
+import { updateMosque, type MosqueProfile, type MosqueUpdateRequest } from '@sejuta/api-client';
 import { MosqueVerificationBadge } from '@sejuta/ui/StatusBadge';
-import { AlertCircle, Building2, Calendar, Edit3, ExternalLink, Eye, Send, Users, X } from 'lucide-react';
+import { AlertCircle, Building2, Calendar, Edit3, ExternalLink, Eye, Users, X } from 'lucide-react';
 import { useState } from 'react';
 
 const INPUT_CLASS =
@@ -175,28 +170,9 @@ function EditDialog({ mosque, onClose }: { mosque: MosqueProfile; onClose: () =>
 }
 
 function ProfileBody({ mosque }: { mosque: MosqueProfile }) {
-  const { reload } = useMosqueWorkspace();
-  const { showToast } = useApp();
   const [tab, setTab] = useState<'informasi' | 'lokasi'>('informasi');
   const [editOpen, setEditOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const canSubmit = mosque.can_manage && ['draft', 'rejected'].includes(mosque.verification_status);
   const location = mosque.address?.location;
-
-  const submitVerification = async () => {
-    setError(null);
-    setSubmitting(true);
-    try {
-      await submitMosqueVerification(mosque.id);
-      reload();
-      showToast('Pengajuan verifikasi masjid terkirim.');
-    } catch (err) {
-      setError(apiErrorMessage(err));
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   return (
     <div className="space-y-5 max-w-3xl">
@@ -213,10 +189,10 @@ function ProfileBody({ mosque }: { mosque: MosqueProfile }) {
             <MosqueVerificationBadge status={mosqueBadgeStatus(mosque.verification_status)} />
           </div>
 
-          {error && (
-            <div role="alert" className="rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 p-3 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
+          {mosque.verification_status === 'rejected' && mosque.can_manage && (
+            <div role="status" className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3 text-xs text-amber-900 dark:text-amber-200">
+              {mosque.verification_note ? <p className="font-bold mb-1">Catatan Team Official: {mosque.verification_note}</p> : null}
+              Perbaiki data melalui Ubah Profil. Setelah disimpan, masjid otomatis dikirim kembali untuk diverifikasi.
             </div>
           )}
 
@@ -287,26 +263,15 @@ function ProfileBody({ mosque }: { mosque: MosqueProfile }) {
           )}
 
           {mosque.can_manage && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <div className="pt-1">
               <button
                 type="button"
                 onClick={() => setEditOpen(true)}
-                className="min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold text-[#102F60] dark:text-white inline-flex items-center justify-center gap-1.5"
+                className="w-full sm:w-auto sm:px-6 min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-[#1E3A5F] text-xs font-bold text-[#102F60] dark:text-white inline-flex items-center justify-center gap-1.5"
               >
                 <Edit3 className="w-4 h-4" />
                 Ubah Profil
               </button>
-              {canSubmit && (
-                <button
-                  type="button"
-                  onClick={() => void submitVerification()}
-                  disabled={submitting}
-                  className="min-h-[44px] rounded-xl bg-[#15803D] hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
-                >
-                  <Send className="w-4 h-4" />
-                  {submitting ? 'Mengirim...' : 'Ajukan Verifikasi'}
-                </button>
-              )}
             </div>
           )}
         </div>

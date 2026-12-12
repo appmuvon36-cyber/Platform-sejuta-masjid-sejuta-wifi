@@ -31,10 +31,6 @@ export function updateMosque(mosqueId: string, body: MosqueUpdateRequest): Promi
   return apiRequest<MosqueProfile>(`/mosques/${id(mosqueId)}`, { method: 'PATCH', body });
 }
 
-export function submitMosqueVerification(mosqueId: string): Promise<MosqueProfile> {
-  return apiRequest<MosqueProfile>(`/mosques/${id(mosqueId)}/submit-verification`, { method: 'POST' });
-}
-
 export function listBoardMembers(mosqueId: string, signal?: AbortSignal): Promise<BoardMemberView[]> {
   return apiRequest<BoardMemberView[]>(`/mosques/${id(mosqueId)}/board-members`, { signal });
 }
@@ -62,6 +58,7 @@ export function listMosqueCampaigns(mosqueId: string, signal?: AbortSignal): Pro
   return apiRequest<MosqueCampaignView[]>(`/mosques/${id(mosqueId)}/campaigns`, { signal });
 }
 
+/** Files a campaign in one action: it is created and sent for approval at once. */
 export function createCampaign(mosqueId: string, body: CampaignCreateRequest): Promise<CampaignDetailView> {
   return apiRequest<CampaignDetailView>(`/mosques/${id(mosqueId)}/campaigns`, { method: 'POST', body });
 }
@@ -74,6 +71,7 @@ export function updateCampaign(campaignId: string, body: CampaignUpdateRequest):
   return apiRequest<CampaignDetailView>(`/campaigns/${id(campaignId)}`, { method: 'PATCH', body });
 }
 
+/** Sends a draft or a corrected campaign back for approval. */
 export function submitCampaignReview(campaignId: string): Promise<CampaignDetailView> {
   return apiRequest<CampaignDetailView>(`/campaigns/${id(campaignId)}/submit-review`, { method: 'POST' });
 }

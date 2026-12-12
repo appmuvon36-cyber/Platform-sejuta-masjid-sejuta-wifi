@@ -6,6 +6,7 @@ import type {
   EnrollView,
   MeView,
   PasswordStatus,
+  PhoneUpdate,
   ProfileUpdate,
   SessionEstablished,
   SessionView,
@@ -82,6 +83,11 @@ export function createAccount(input: AccountCreateRequest): Promise<AccountCreat
 /** The signed-in user changes their own display name. */
 export function updateMyProfile(body: ProfileUpdate): Promise<MeView> {
   return apiRequest<MeView>('/auth/me/profile', { method: 'PATCH', body });
+}
+
+/** Own phone number, digits only (no OTP). Mosque managers must set it. */
+export function updateMyPhone(body: PhoneUpdate): Promise<MeView> {
+  return apiRequest<MeView>('/auth/me/phone', { method: 'PUT', body });
 }
 
 /** The signed-in user's active sessions across devices. */

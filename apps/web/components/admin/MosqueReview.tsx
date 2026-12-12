@@ -1,5 +1,6 @@
 'use client';
 
+import { MosqueManagerContacts } from '@/components/admin/ManagerContacts';
 import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import {
   Badge,
@@ -8,7 +9,6 @@ import {
   cardClass,
   dangerButton,
   inputClass,
-  primaryButton,
   secondaryButton,
   successButton,
   textareaClass,
@@ -37,12 +37,16 @@ import React, { useState } from 'react';
 
 type Decision = MosqueDecision['decision'];
 
-const DECISIONS: Record<string, { decision: Decision; label: string; tone: 'success' | 'danger' | 'primary' }[]> = {
-  submitted: [{ decision: 'under_review', label: 'Mulai Peninjauan', tone: 'primary' }],
-  under_review: [
-    { decision: 'verified', label: 'Verifikasi Masjid', tone: 'success' },
-    { decision: 'rejected', label: 'Tolak Pengajuan', tone: 'danger' },
-  ],
+// Registering is the verification request (ADR 0012): a submitted mosque is
+// decided in one step. 'under_review' remains only for older registrations.
+const PENDING_DECISIONS: { decision: Decision; label: string; tone: 'success' | 'danger' }[] = [
+  { decision: 'verified', label: 'Verifikasi Masjid', tone: 'success' },
+  { decision: 'rejected', label: 'Tolak Pengajuan', tone: 'danger' },
+];
+
+const DECISIONS: Record<string, { decision: Decision; label: string; tone: 'success' | 'danger' }[]> = {
+  submitted: PENDING_DECISIONS,
+  under_review: PENDING_DECISIONS,
   verified: [{ decision: 'suspended', label: 'Tangguhkan', tone: 'danger' }],
   suspended: [{ decision: 'verified', label: 'Pulihkan Verifikasi', tone: 'success' }],
 };
@@ -54,7 +58,6 @@ const STATUS_FILTERS: { id: '' | MosqueVerificationStatus; label: string }[] = [
   { id: 'verified', label: 'Terverifikasi' },
   { id: 'rejected', label: 'Ditolak' },
   { id: 'suspended', label: 'Ditangguhkan' },
-  { id: 'draft', label: 'Draf' },
 ];
 
 function areaText(m: AdminMosqueView): string {
@@ -209,6 +212,8 @@ function MosqueDetail({
         </p>
       )}
 
+      {caps.has('mosque.contact.read') && <MosqueManagerContacts mosqueId={mosque.id} />}
+
       {canReviewDocs && <DocumentList mosqueId={mosque.id} />}
 
       {decisions.length > 0 && (
@@ -232,7 +237,7 @@ function MosqueDetail({
                 type="button"
                 disabled={action.busy}
                 onClick={() => decide(d.decision)}
-                className={d.tone === 'success' ? successButton : d.tone === 'danger' ? dangerButton : primaryButton}
+                className={d.tone === 'success' ? successButton : dangerButton}
               >
                 {d.label}
               </button>

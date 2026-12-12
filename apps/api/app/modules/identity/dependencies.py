@@ -103,6 +103,7 @@ async def resolve_actor(
         assignments=tuple(assignments),
         grants=tuple(repo.build_grants(memberships, assignments, permissions)),
         active_organization_id=active_organization_id,
+        phone_number=profile.phone_number,
     )
 
 

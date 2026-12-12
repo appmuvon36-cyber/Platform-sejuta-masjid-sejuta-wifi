@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
 
+from app.core.types import PHONE_DIGITS
 from app.core.url_safety import is_safe_redirect_path
 
 
@@ -80,6 +81,13 @@ class ProfileUpdate(_Strict):
     display_name: DisplayName
 
 
+class PhoneUpdate(_Strict):
+    """The account's own phone number: digits only, no OTP (decision 2026-12-05).
+    Mosque managers must set it so the official team can follow them up."""
+
+    phone_number: Annotated[str, Field(pattern=PHONE_DIGITS)]
+
+
 class AccountCreated(BaseModel):
     status: Literal["confirmation_pending"]
     message: str
@@ -89,6 +97,7 @@ class ActorView(BaseModel):
     id: uuid.UUID
     email: str | None
     display_name: str | None
+    phone_number: str | None
     status: str
     active_organization_id: uuid.UUID | None
 

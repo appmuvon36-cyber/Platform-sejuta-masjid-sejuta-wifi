@@ -23,6 +23,7 @@ _GRANTING_ORG = frozenset({"pending", "approved"})
 class ProfileRecord:
     id: uuid.UUID
     display_name: str | None
+    phone_number: str | None
     status: str
 
 
@@ -83,12 +84,18 @@ async def set_active_organization(
 
 async def get_profile(conn: AsyncConnection[Row], profile_id: uuid.UUID) -> ProfileRecord | None:
     cursor = await conn.execute(
-        "select id, display_name, status from app.profiles where id = %s", (profile_id,)
+        "select id, display_name, phone_number, status from app.profiles where id = %s",
+        (profile_id,),
     )
     row = await cursor.fetchone()
     if row is None:
         return None
-    return ProfileRecord(id=row["id"], display_name=row["display_name"], status=row["status"])
+    return ProfileRecord(
+        id=row["id"],
+        display_name=row["display_name"],
+        phone_number=row["phone_number"],
+        status=row["status"],
+    )
 
 
 async def list_memberships(conn: AsyncConnection[Row], profile_id: uuid.UUID) -> list[Membership]:

@@ -1,5 +1,6 @@
 'use client';
 
+import { MosqueManagerContacts } from '@/components/admin/ManagerContacts';
 import { ApiErrorPanel, EmptyPanel, LoadingPanel } from '@/components/portal/ApiStates';
 import {
   Badge,
@@ -18,6 +19,7 @@ import { useAction } from '@/lib/api/useAction';
 import { useDebounced } from '@/lib/api/useDebounced';
 import { useResource } from '@/lib/api/useResource';
 import {
+  approveCampaign,
   decideCampaign,
   getCampaign,
   listAdminCampaigns,
@@ -39,16 +41,20 @@ interface Option {
   needsReason: boolean;
 }
 
+/**
+ * "Setujui" is one action (ADR 0012): it verifies the mosque when still
+ * pending, then approves and publishes the campaign. It is offered for
+ * campaigns that were filed, sent back for changes, left as drafts by the old
+ * flow, or approved but not yet published.
+ */
+const APPROVABLE = new Set(['draft', 'changes_required', 'under_review', 'approved']);
+
 const OPTIONS: Record<string, Option[]> = {
   under_review: [
-    { to: 'approved', label: 'Setujui', permission: 'campaign.review', tone: 'success', needsReason: false },
     { to: 'changes_required', label: 'Minta Perbaikan', permission: 'campaign.review', tone: 'secondary', needsReason: true },
     { to: 'rejected', label: 'Tolak', permission: 'campaign.review', tone: 'danger', needsReason: true },
   ],
-  approved: [
-    { to: 'published', label: 'Terbitkan', permission: 'campaign.publish', tone: 'success', needsReason: false },
-    { to: 'cancelled', label: 'Batalkan', permission: 'campaign.publish', tone: 'danger', needsReason: true },
-  ],
+  approved: [{ to: 'cancelled', label: 'Batalkan', permission: 'campaign.publish', tone: 'danger', needsReason: true }],
   published: [
     { to: 'collecting', label: 'Buka Pengumpulan Minat', permission: 'campaign.publish', tone: 'success', needsReason: false },
     { to: 'paused', label: 'Jeda', permission: 'campaign.publish', tone: 'secondary', needsReason: true },
@@ -191,6 +197,20 @@ function CampaignDetail({ campaignId, caps, onChanged }: { campaignId: string; c
   if (!detail.data) return <LoadingPanel />;
   const c = detail.data;
   const options = (OPTIONS[c.status] ?? []).filter((o) => caps.has(o.permission));
+  const canApprove = APPROVABLE.has(c.status) && caps.has('campaign.review') && caps.has('campaign.publish');
+
+  const approve = () => {
+    setReasonMissing(false);
+    void action.run(
+      () => approveCampaign(c.id),
+      'Kampanye disetujui dan langsung terbit. Warga sudah bisa mengisi formulir minat.',
+      () => {
+        setReason('');
+        detail.reload();
+        onChanged();
+      },
+    );
+  };
 
   const decide = (o: Option) => {
     const trimmed = reason.trim();
@@ -237,14 +257,28 @@ function CampaignDetail({ campaignId, caps, onChanged }: { campaignId: string; c
         <p className="text-[#5B6474] dark:text-slate-300">Terbuka untuk warga di seluruh Indonesia, tanpa batas wilayah.</p>
       </section>
 
-      {options.length > 0 && (
+      {caps.has('mosque.contact.read') && <MosqueManagerContacts mosqueId={c.mosque_id} />}
+
+      {(canApprove || options.length > 0) && (
         <section className="space-y-2">
           <h3 className="text-sm font-extrabold text-[#102F60] dark:text-white">Keputusan</h3>
-          <Field label="Alasan singkat (wajib untuk perbaikan, tolak, jeda, atau batal)" htmlFor="campaign-reason">
-            <input id="campaign-reason" maxLength={64} value={reason} onChange={(e) => setReason(e.target.value)} className={inputClass} />
-          </Field>
+          {canApprove && (
+            <p className="text-[#5B6474] dark:text-slate-300">
+              Setujui akan langsung menerbitkan kampanye di halaman publik. Bila masjid belum terverifikasi, masjid ikut diverifikasi.
+            </p>
+          )}
+          {options.length > 0 && (
+            <Field label="Alasan singkat (wajib untuk perbaikan, tolak, jeda, atau batal)" htmlFor="campaign-reason">
+              <input id="campaign-reason" maxLength={64} value={reason} onChange={(e) => setReason(e.target.value)} className={inputClass} />
+            </Field>
+          )}
           <FormError message={reasonMissing ? 'Alasan minimal 3 karakter wajib diisi untuk keputusan ini.' : action.error} />
           <div className="flex flex-wrap gap-2">
+            {canApprove && (
+              <button type="button" disabled={action.busy} onClick={approve} className={successButton}>
+                Setujui
+              </button>
+            )}
             {options.map((o) => (
               <button key={o.to} type="button" disabled={action.busy} onClick={() => decide(o)} className={BUTTON[o.tone]}>
                 {o.label}

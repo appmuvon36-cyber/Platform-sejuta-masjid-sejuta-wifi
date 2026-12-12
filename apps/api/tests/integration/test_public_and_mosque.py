@@ -7,7 +7,6 @@ import uuid
 from typing import Any
 
 import httpx
-import psycopg
 
 from app.core.pagination import encode_cursor
 from tests.integration.conftest import World, pytestmark  # noqa: F401
@@ -358,7 +357,9 @@ async def test_mosque_registration_profile_board_and_campaign_request(
     )
     assert registration.status_code == 201, registration.text
     mosque = registration.json()["data"]
-    assert mosque["verification_status"] == "draft"
+    # Registering is the verification request (ADR 0012).
+    assert mosque["verification_status"] == "submitted"
+    assert mosque["submitted_at"] is not None
     assert mosque["organization_status"] == "pending"
     assert mosque["slug"].startswith("masjid-al-ikhlas-")
     mosque_id = mosque["id"]
@@ -397,51 +398,47 @@ async def test_mosque_registration_profile_board_and_campaign_request(
     listed = await api.get(f"/api/v1/mosques/{mosque_id}/board-members")
     assert [m["full_name"] for m in listed.json()["data"]] == ["H. Ahmad"]
 
-    submitted = await api.post(
-        f"/api/v1/mosques/{mosque_id}/submit-verification", headers=_csrf(api)
-    )
-    assert submitted.json()["data"]["verification_status"] == "submitted"
+    gone = await api.post(f"/api/v1/mosques/{mosque_id}/submit-verification", headers=_csrf(api))
+    assert gone.status_code in (404, 405)
 
+    request_body = {
+        "title": "Internet Rumah Sarijadi",
+        "summary": "Kumpulkan 20 minat warga sekitar masjid.",
+    }
+    # A manager must put a phone number on the account before filing.
+    no_phone = await api.post(
+        f"/api/v1/mosques/{mosque_id}/campaigns", headers=_csrf(api), json=request_body
+    )
+    assert no_phone.status_code == 409
+    assert no_phone.json()["error"]["code"] == "PHONE_REQUIRED"
+    bad_phone = await api.put(
+        "/api/v1/auth/me/phone", headers=_csrf(api), json={"phone_number": "+62 812"}
+    )
+    assert bad_phone.status_code == 422
+    phone = await api.put(
+        "/api/v1/auth/me/phone", headers=_csrf(api), json={"phone_number": "081234567890"}
+    )
+    assert phone.status_code == 200, phone.text
+    assert phone.json()["data"]["actor"]["phone_number"] == "081234567890"
+    assert (await api.get("/api/v1/auth/me")).json()["data"]["actor"][
+        "phone_number"
+    ] == "081234567890"
+
+    # One action files the campaign, even before the mosque is verified.
     campaign = await api.post(
-        f"/api/v1/mosques/{mosque_id}/campaigns",
-        headers=_csrf(api),
-        json={
-            "title": "Internet Rumah Sarijadi",
-            "summary": "Kumpulkan 20 minat warga sekitar masjid.",
-        },
+        f"/api/v1/mosques/{mosque_id}/campaigns", headers=_csrf(api), json=request_body
     )
     assert campaign.status_code == 201, campaign.text
     detail = campaign.json()["data"]
-    assert detail["status"] == "draft"
+    assert detail["status"] == "under_review"
+    assert detail["submitted_at"] is not None
+    assert detail["editable"] is False
     assert detail["target_interest_count"] == 20
     assert "eligibility_areas" not in detail
-
-    early = await api.post(f"/api/v1/campaigns/{detail['id']}/submit-review", headers=_csrf(api))
-    assert early.status_code == 409
-    assert early.json()["error"]["code"] == "MOSQUE_NOT_VERIFIED"
-
-    # Platform side (not in this module): verify the mosque. No region is needed.
-    _, _, verifier = world.user()
-    with psycopg.connect(world.owner_dsn, autocommit=True) as conn:
-        conn.execute(
-            "select set_config('request.jwt.claims', %s, false)", (f'{{"sub": "{verifier}"}}',)
-        )
-        conn.execute(
-            "update mosque.mosques set verification_status = 'under_review' where id = %s",
-            (mosque_id,),
-        )
-        conn.execute(
-            "update mosque.mosques set verification_status = 'verified' where id = %s", (mosque_id,)
-        )
-    await _login(api, email, password)  # organization is now approved
-    reviewed = await api.post(f"/api/v1/campaigns/{detail['id']}/submit-review", headers=_csrf(api))
-    assert reviewed.status_code == 200, reviewed.text
-    assert reviewed.json()["data"]["status"] == "under_review"
-    assert reviewed.json()["data"]["editable"] is False
     locked = await api.patch(
         f"/api/v1/campaigns/{detail['id']}",
         headers=_csrf(api),
-        json={"version": reviewed.json()["data"]["version"], "title": "Judul Baru Kampanye"},
+        json={"version": detail["version"], "title": "Judul Baru Kampanye"},
     )
     assert locked.status_code == 409
 
@@ -460,6 +457,7 @@ async def test_mosque_registration_profile_board_and_campaign_request(
         "mosque.profile.update",
         "campaign.create",
         "campaign.submit_review",
+        "identity.profile.phone_update",
         "mosque.board.delete",
     } <= actions
 

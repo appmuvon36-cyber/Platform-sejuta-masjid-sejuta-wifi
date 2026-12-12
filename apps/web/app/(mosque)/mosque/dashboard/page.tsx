@@ -13,12 +13,13 @@ import { Building2, FileText, LifeBuoy, Send, ShieldCheck, Users, Wifi } from 'l
 import Link from 'next/link';
 
 const VERIFICATION_HINTS: Record<string, string> = {
-  draft: 'Lengkapi profil dan alamat masjid, lalu ajukan verifikasi agar masjid dapat membuat kampanye.',
-  submitted: 'Pengajuan verifikasi sudah dikirim dan menunggu tinjauan admin platform.',
-  under_review: 'Admin platform sedang meninjau data masjid Anda.',
+  submitted:
+    'Pendaftaran masjid sudah diterima dan sedang diverifikasi Team Official Sejuta Masjid Sejuta Wifi. Anda sudah bisa langsung mengajukan kampanye.',
+  under_review:
+    'Pendaftaran masjid sedang diverifikasi Team Official Sejuta Masjid Sejuta Wifi. Anda sudah bisa langsung mengajukan kampanye.',
   verified: 'Masjid terverifikasi dan tampil di direktori publik.',
-  rejected: 'Pengajuan verifikasi ditolak. Perbaiki data sesuai catatan admin lalu ajukan kembali.',
-  suspended: 'Masjid sedang ditangguhkan. Hubungi admin platform.',
+  rejected: 'Pendaftaran masjid perlu diperbaiki. Ubah profil sesuai catatan, lalu simpan; masjid otomatis diverifikasi ulang.',
+  suspended: 'Masjid sedang ditangguhkan. Hubungi Team Official Sejuta Masjid Sejuta Wifi melalui Tiket Bantuan.',
 };
 
 function DashboardBody({ mosque }: { mosque: MosqueProfile }) {
@@ -45,12 +46,12 @@ function DashboardBody({ mosque }: { mosque: MosqueProfile }) {
         <p className="text-xs text-[#5B6474] dark:text-slate-300">{VERIFICATION_HINTS[mosque.verification_status] ?? ''}</p>
         {mosque.verification_note && (
           <p className="text-xs rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-2 text-amber-900 dark:text-amber-200">
-            <strong>Catatan admin:</strong> {mosque.verification_note}
+            <strong>Catatan Team Official:</strong> {mosque.verification_note}
           </p>
         )}
-        {['draft', 'rejected'].includes(mosque.verification_status) && (
+        {mosque.verification_status === 'rejected' && (
           <Link href="/mosque/profile" className="text-xs font-bold text-[#1769C2] hover:underline">
-            Lengkapi profil &amp; ajukan verifikasi →
+            Perbaiki profil masjid →
           </Link>
         )}
       </section>

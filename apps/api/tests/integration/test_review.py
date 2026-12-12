@@ -1,5 +1,7 @@
-"""Platform review against the real schema: mosque verification, organization
-approval, campaign review/publication and province readiness metrics."""
+"""Platform review against the real schema: the short flow of ADR 0012
+(registration is the verification request, one campaign action for the
+manager, one approval that verifies, approves and publishes), managers'
+contacts, organization approval and province readiness metrics."""
 
 from __future__ import annotations
 
@@ -45,52 +47,14 @@ async def test_mosque_verification_and_campaign_review(
     assert registered.status_code == 201, registered.text
     mosque = registered.json()["data"]
     mosque_id = mosque["id"]
-    submitted = await api.post(
-        f"/api/v1/mosques/{mosque_id}/submit-verification", headers=csrf(api)
+    assert mosque["verification_status"] == "submitted"
+    phone = await api.put(
+        "/api/v1/auth/me/phone", headers=csrf(api), json={"phone_number": "081298765432"}
     )
-    assert submitted.status_code == 200, submitted.text
-
-    await actors.use("outsider")
-    assert (await api.get("/api/v1/admin/mosques")).status_code == 403
-
-    await actors.use("reviewer")
-    queue = await api.get("/api/v1/admin/mosques", params={"verification_status": "submitted"})
-    assert queue.status_code == 200, queue.text
-    [listed] = [m for m in queue.json()["data"] if m["id"] == mosque_id]
-    assert listed["city_name"] == "KOTA BANDUNG"
-    assert listed["province_name"] == "JAWA BARAT"
-    assert "region" not in listed
-
-    skip = await api.post(
-        f"/api/v1/admin/mosques/{mosque_id}/verification",
-        json={"decision": "verified"},
-        headers=csrf(api),
-    )
-    assert skip.status_code == 409
-    review = await api.post(
-        f"/api/v1/admin/mosques/{mosque_id}/verification",
-        json={"decision": "under_review"},
-        headers=csrf(api),
-    )
-    assert review.status_code == 200, review.text
-    no_note = await api.post(
-        f"/api/v1/admin/mosques/{mosque_id}/verification",
-        json={"decision": "rejected"},
-        headers=csrf(api),
-    )
-    assert no_note.status_code == 422
-    verified = await api.post(
-        f"/api/v1/admin/mosques/{mosque_id}/verification",
-        json={"decision": "verified", "note": "Dokumen DKM sesuai."},
-        headers=csrf(api),
-    )
-    assert verified.status_code == 200, verified.text
-    assert verified.json()["data"]["verification_status"] == "verified"
-    assert verified.json()["data"]["verification_note"] == "Dokumen DKM sesuai."
-    assert verified.json()["data"]["organization_status"] == "approved"
+    assert phone.status_code == 200, phone.text
     org_id = mosque["organization_id"]
 
-    await actors.use("dkm")
+    # One action files the campaign while the mosque still awaits verification.
     campaign = await api.post(
         f"/api/v1/mosques/{mosque_id}/campaigns",
         headers=csrf(api),
@@ -100,40 +64,60 @@ async def test_mosque_verification_and_campaign_review(
         },
     )
     assert campaign.status_code == 201, campaign.text
+    assert campaign.json()["data"]["status"] == "under_review"
     campaign_id = campaign.json()["data"]["id"]
-    sent = await api.post(f"/api/v1/campaigns/{campaign_id}/submit-review", headers=csrf(api))
-    assert sent.status_code == 200, sent.text
-    # A mosque admin has no campaign review permission.
+    # A mosque admin cannot approve, decide or read contacts.
     assert (
-        await api.post(
-            f"/api/v1/admin/campaigns/{campaign_id}/decision",
-            json={"to_status": "approved"},
-            headers=csrf(api),
-        )
+        await api.post(f"/api/v1/admin/campaigns/{campaign_id}/approve", headers=csrf(api))
     ).status_code == 403
+    assert (await api.get("/api/v1/admin/mosque-contacts")).status_code == 403
+
+    await actors.use("outsider")
+    assert (await api.get("/api/v1/admin/mosques")).status_code == 403
+    assert (await api.get(f"/api/v1/admin/mosques/{mosque_id}/contacts")).status_code == 403
 
     await actors.use("reviewer")
-    pending = await api.get("/api/v1/admin/campaigns", params={"status": "under_review"})
-    assert campaign_id in [c["id"] for c in pending.json()["data"]]
-    too_early = await api.post(
-        f"/api/v1/admin/campaigns/{campaign_id}/decision",
-        json={"to_status": "published"},
-        headers=csrf(api),
-    )
-    assert too_early.status_code == 409
-    approved = await api.post(
+    queue = await api.get("/api/v1/admin/mosques", params={"verification_status": "submitted"})
+    assert queue.status_code == 200, queue.text
+    [listed] = [m for m in queue.json()["data"] if m["id"] == mosque_id]
+    assert listed["city_name"] == "KOTA BANDUNG"
+    assert listed["province_name"] == "JAWA BARAT"
+    assert "region" not in listed
+
+    # The follow-up list shows the manager's account phone and email.
+    contacts = await api.get("/api/v1/admin/mosque-contacts", params={"q": "Al-Hidayah"})
+    assert contacts.status_code == 200, contacts.text
+    [row] = [r for r in contacts.json()["data"] if r["mosque_id"] == mosque_id]
+    assert row["latest_campaign_id"] == campaign_id
+    assert row["latest_campaign_status"] == "under_review"
+    [manager] = row["managers"]
+    assert manager["role"] == "mosque_admin"
+    assert manager["phone_number"] == "081298765432"
+    assert manager["email"] == actors.email("dkm")
+    detail_contacts = await api.get(f"/api/v1/admin/mosques/{mosque_id}/contacts")
+    assert detail_contacts.status_code == 200, detail_contacts.text
+    assert detail_contacts.json()["data"][0]["email"] == actors.email("dkm")
+
+    gone = await api.post(
         f"/api/v1/admin/campaigns/{campaign_id}/decision",
         json={"to_status": "approved"},
         headers=csrf(api),
     )
-    assert approved.status_code == 200, approved.text
-    live = await api.post(
-        f"/api/v1/admin/campaigns/{campaign_id}/decision",
-        json={"to_status": "published"},
-        headers=csrf(api),
-    )
+    assert gone.status_code == 422
+    # One "Setujui" verifies the mosque, approves and publishes the campaign.
+    live = await api.post(f"/api/v1/admin/campaigns/{campaign_id}/approve", headers=csrf(api))
     assert live.status_code == 200, live.text
-    assert live.json()["data"]["published_at"] is not None
+    published = live.json()["data"]
+    assert published["status"] == "published"
+    assert published["approved_at"] is not None
+    assert published["published_at"] is not None
+    assert [e["to_status"] for e in published["events"]][:2] == ["published", "approved"]
+    again = await api.post(f"/api/v1/admin/campaigns/{campaign_id}/approve", headers=csrf(api))
+    assert again.status_code == 409
+    verified = await api.get(f"/api/v1/admin/mosques/{mosque_id}")
+    assert verified.json()["data"]["verification_status"] == "verified"
+    assert verified.json()["data"]["organization_status"] == "approved"
+
     reasonless = await api.post(
         f"/api/v1/admin/campaigns/{campaign_id}/decision",
         json={"to_status": "paused"},
@@ -150,6 +134,37 @@ async def test_mosque_verification_and_campaign_review(
     assert latest["to_status"] == "paused"
     assert latest["reason_code"] == "Menunggu konfirmasi wilayah"
 
+    # A draft left over from the old flow is filed and published by one approval.
+    await actors.use("dkm")
+    second = await api.post(
+        f"/api/v1/mosques/{mosque_id}/campaigns",
+        headers=csrf(api),
+        json={"title": "Internet Rumah Tahap Dua", "summary": "Kampanye tahap kedua masjid."},
+    )
+    assert second.status_code == 201, second.text
+    second_id = second.json()["data"]["id"]
+    world.execute(
+        "update campaign.campaigns set status = 'changes_required' where id = %s", (second_id,)
+    )
+    await actors.use("reviewer")
+    redone = await api.post(f"/api/v1/admin/campaigns/{second_id}/approve", headers=csrf(api))
+    assert redone.status_code == 200, redone.text
+    assert redone.json()["data"]["status"] == "published"
+
+    # Rejection needs a note; a submitted mosque is decided directly.
+    no_note = await api.post(
+        f"/api/v1/admin/mosques/{mosque_id}/verification",
+        json={"decision": "suspended"},
+        headers=csrf(api),
+    )
+    assert no_note.status_code == 422
+    obsolete = await api.post(
+        f"/api/v1/admin/mosques/{mosque_id}/verification",
+        json={"decision": "under_review"},
+        headers=csrf(api),
+    )
+    assert obsolete.status_code == 422
+
     actions = {
         row[0]
         for row in world.fetch(
@@ -158,8 +173,10 @@ async def test_mosque_verification_and_campaign_review(
         )
     }
     assert {
-        "mosque.verification.under_review",
+        "mosque.register",
         "mosque.verification.verified",
+        "mosque.contact.read",
+        "campaign.submit_review",
         "campaign.approved",
         "campaign.published",
         "campaign.paused",
@@ -215,3 +232,49 @@ async def test_mosque_verification_and_campaign_review(
     await actors.use("outsider")
     assert (await api.get("/api/v1/admin/geo/provinces")).status_code == 403
     assert (await api.get("/api/v1/admin/overview")).status_code == 403
+
+
+async def test_rejected_mosque_returns_to_review_when_corrected(
+    api: httpx.AsyncClient, world: World
+) -> None:
+    world.geography()
+    actors = Actors(api, world)
+    actors.add("dkm", display_name="Pengurus DKM")
+    actors.add("reviewer", "campaign_operator", display_name="Operator Kampanye")
+
+    await actors.use("dkm")
+    registered = await api.post(
+        "/api/v1/mosque/registrations",
+        headers=csrf(api),
+        json={
+            "organization_legal_name": "DKM Masjid At-Taqwa",
+            "name": "Masjid At-Taqwa",
+            "address": {
+                **SUKASARI,
+                "address_line": "Jl. Sarimanah 9",
+                "latitude": -6.88,
+                "longitude": 107.58,
+            },
+        },
+    )
+    assert registered.status_code == 201, registered.text
+    mosque_id = registered.json()["data"]["id"]
+
+    await actors.use("reviewer")
+    rejected = await api.post(
+        f"/api/v1/admin/mosques/{mosque_id}/verification",
+        json={"decision": "rejected", "note": "Alamat belum lengkap."},
+        headers=csrf(api),
+    )
+    assert rejected.status_code == 200, rejected.text
+    assert rejected.json()["data"]["verification_status"] == "rejected"
+
+    await actors.use("dkm")
+    current = (await api.get(f"/api/v1/mosques/{mosque_id}")).json()["data"]
+    corrected = await api.patch(
+        f"/api/v1/mosques/{mosque_id}",
+        headers=csrf(api),
+        json={"version": current["version"], "description": "Alamat sudah dilengkapi."},
+    )
+    assert corrected.status_code == 200, corrected.text
+    assert corrected.json()["data"]["verification_status"] == "submitted"

@@ -1,5 +1,6 @@
 'use client';
 
+import { WhatsAppButton } from '@/components/admin/WhatsAppButton';
 import { AreaCascadeSelect, EMPTY_AREA, type AreaSelection } from '@/components/forms/AreaCascadeSelect';
 import { LocationPicker } from '@/components/maps/LocationPicker';
 import { osmPointUrl, type LatLngPoint } from '@/lib/maps/geo';
@@ -21,7 +22,6 @@ import {
   CONTACT_CHANNELS,
   INTEREST_STATUS,
   INVALID_REASONS,
-  whatsappUrl,
 } from '@/lib/api/householdLabels';
 import { formatDate, formatDateTime, formatRupiah } from '@/lib/api/labels';
 import { useAction } from '@/lib/api/useAction';
@@ -47,7 +47,7 @@ import {
   type InterestSubmission,
 } from '@sejuta/api-client';
 import { ModalCard } from '@sejuta/ui/ModalCard';
-import { MessageCircle, Phone, Plus, Search } from 'lucide-react';
+import { Phone, Plus, Search } from 'lucide-react';
 import React, { useState } from 'react';
 
 type Target = InterestStatusChange['to_status'];
@@ -72,24 +72,6 @@ const STATUS_FILTERS: ('' | HouseholdInterestState)[] = ['', 'valid', 'contacted
 
 function areaText(r: HouseholdInterestRow): string {
   return [r.village_name && `Kel. ${r.village_name}`, r.district_name && `Kec. ${r.district_name}`, r.city_name].filter(Boolean).join(', ');
-}
-
-function WhatsAppButton({ phone, compact = false }: { phone: string; compact?: boolean }) {
-  return (
-    <a
-      href={whatsappUrl(phone)}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={(e) => e.stopPropagation()}
-      aria-label={`Hubungi ${phone} lewat WhatsApp`}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#15803D] text-white font-bold ${
-        compact ? 'min-h-[32px] px-2.5 text-[11px]' : 'min-h-[40px] px-4 text-xs'
-      }`}
-    >
-      <MessageCircle className="w-4 h-4" />
-      WhatsApp
-    </a>
-  );
 }
 
 export function HouseholdInterests({ canVerify }: { canVerify: boolean }) {

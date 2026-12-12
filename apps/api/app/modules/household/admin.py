@@ -27,11 +27,10 @@ from app.core.pagination import as_datetime, as_uuid, decode_cursor, next_cursor
 from app.core.pii import canonical_phone
 from app.core.rows import found
 from app.core.services import Services
-from app.core.types import CITY_CODE, DISTRICT_CODE, PROVINCE_CODE
+from app.core.types import CITY_CODE, DISTRICT_CODE, PHONE_DIGITS, PROVINCE_CODE
 from app.modules.audit.service import record_success
 from app.modules.household.router import run_submission, submission_params
 from app.modules.household.schemas import (
-    PHONE_DIGITS,
     AssistedInterestCreate,
     AssistedInterestCreated,
     BulkInterestStatusChange,

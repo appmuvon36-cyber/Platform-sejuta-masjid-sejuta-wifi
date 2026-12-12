@@ -1,6 +1,7 @@
 'use client';
 
 import { AccountSecurityPanel } from '@/components/auth/AccountSecurityPanel';
+import { ProfilePhoneForm } from '@/components/auth/ProfilePhoneForm';
 import { MosqueShell } from '@/components/mosque/MosqueShell';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useApp } from '@/lib/store/AppContext';
@@ -20,6 +21,9 @@ export default function MosqueSettingsPage() {
   return (
     <MosqueShell title="Pengaturan" showBack>
       <div className="max-w-2xl space-y-4">
+        <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] p-4 shadow-xs">
+          <ProfilePhoneForm />
+        </div>
         <div className="rounded-2xl bg-white dark:bg-[#142646] border border-[#E2E8F0] dark:border-[#1E3A5F] divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F] shadow-xs">
           <Link
             href="/mosque/profile"

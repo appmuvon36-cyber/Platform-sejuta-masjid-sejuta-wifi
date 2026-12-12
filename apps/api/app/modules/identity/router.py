@@ -31,6 +31,7 @@ from app.modules.identity.schemas import (
     PasswordRecoveryRequest,
     PasswordResetRequest,
     PasswordStatus,
+    PhoneUpdate,
     ProfileUpdate,
     RoleView,
     SessionCreateRequest,
@@ -121,6 +122,15 @@ async def update_profile(
 ) -> Envelope[MeView]:
     token, _ = extract_token(request)
     return envelope(await service.update_profile(services, request, actor, token, body))
+
+
+@router.put("/me/phone")
+async def update_phone(
+    body: PhoneUpdate, request: Request, services: ServicesDep, actor: ActorDep
+) -> Envelope[MeView]:
+    """Own phone number, digits only. Mosque managers must set it (onboarding)."""
+    token, _ = extract_token(request)
+    return envelope(await service.update_phone(services, request, actor, token, body))
 
 
 @router.get("/sessions")
