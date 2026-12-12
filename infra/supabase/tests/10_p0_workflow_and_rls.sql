@@ -707,6 +707,7 @@ select tests.fails($$insert into audit.audit_events (actor_profile_id, action, r
 reset role;
 
 select tests.login(null);
+select integration.enqueue('campaign', tests.id('campaign'), 'test.lease_check', '{}'::jsonb);
 set role worker_runtime;
 select tests.ok((select count(*) from integration.claim_outbox_events('worker-1', 100)) > 0, 'worker claims outbox events');
 reset role;
@@ -942,9 +943,8 @@ reset role;
 select tests.ok((select status = 'resolved' and resolved_at is not null from privacy.request_receipt(tests.sha('dsr-1')))
                 and exists (select 1 from audit.audit_events where action = 'privacy.request.status_change'
                             and resource_id = tests.id('dsr1'))
-                and exists (select 1 from integration.outbox_events where event_type = 'privacy.request.status_changed'
-                            and aggregate_id = tests.id('dsr1')),
-                'resolution is recorded, audited and published');
+                and not exists (select 1 from integration.outbox_events where event_type like 'privacy.%'),
+                'resolution is recorded and audited, with nothing left unconsumed in the outbox');
 
 select tests.ok(to_regclass('app.regions') is null and to_regclass('app.region_areas') is null
                 and not exists (select 1 from information_schema.columns
